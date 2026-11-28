@@ -1,0 +1,1351 @@
+{
+  "themes": [
+    {
+      "id": "pastel-candy",
+      "variants": [
+        {
+          "title": "Pastel Candy",
+          "dir": "pastel-candy/pastel-candy",
+          "shots": {
+            "album": "pastel-candy/pastel-candy/album.png",
+            "menu": "pastel-candy/pastel-candy/menu.png",
+            "home": "pastel-candy/pastel-candy/home.png",
+            "queue": "pastel-candy/pastel-candy/queue.png",
+            "settings": "pastel-candy/pastel-candy/settings.png"
+          },
+          "zooms": {
+            "table": "pastel-candy/pastel-candy/zoom-table.png",
+            "hero": "pastel-candy/pastel-candy/zoom-hero.png",
+            "player": "pastel-candy/pastel-candy/zoom-player.png",
+            "lyrics": "pastel-candy/pastel-candy/zoom-lyrics.png",
+            "menu": "pastel-candy/pastel-candy/zoom-menu.png",
+            "sidebar": "pastel-candy/pastel-candy/zoom-sidebar.png",
+            "queue": "pastel-candy/pastel-candy/zoom-queue.png",
+            "settings": "pastel-candy/pastel-candy/zoom-settings.png"
+          },
+          "unreadable": 3,
+          "low": 98,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 2.09,
+              "fg": "#8a757d",
+              "bg": "#dd9ef7",
+              "box": {
+                "x": 102.25,
+                "y": 169.671875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home"
+            },
+            {
+              "text": "The Wild Rover",
+              "ratio": 2.32,
+              "fg": "#ff758f",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1033.5,
+                "y": 413.75,
+                "width": 100,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Play",
+              "ratio": 2.56,
+              "fg": "#ffffff",
+              "bg": "#ff758f",
+              "box": {
+                "x": 476.5,
+                "y": 256.25,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "pastel-candy/pastel-candy/zoom-worst-1.png"
+            },
+            {
+              "text": "Ctrl",
+              "ratio": 3.29,
+              "fg": "#8a757d",
+              "bg": "#c6e7f7",
+              "box": {
+                "x": 872,
+                "y": 150.09375,
+                "width": 19,
+                "height": 14
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "F",
+              "ratio": 3.29,
+              "fg": "#8a757d",
+              "bg": "#c6e7f7",
+              "box": {
+                "x": 906,
+                "y": 150.09375,
+                "width": 7,
+                "height": 14
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Traditional",
+              "ratio": 3.43,
+              "fg": "#8a757d",
+              "bg": "#d6eaf6",
+              "box": {
+                "x": 125,
+                "y": 778.796875,
+                "width": 60,
+                "height": 15
+              },
+              "scene": "album",
+              "zoom": "pastel-candy/pastel-candy/zoom-worst-2.png"
+            },
+            {
+              "text": "0:56",
+              "ratio": 3.43,
+              "fg": "#8a757d",
+              "bg": "#d6eaf6",
+              "box": {
+                "x": 468.890625,
+                "y": 780.34375,
+                "width": 24,
+                "height": 14
+              },
+              "scene": "album",
+              "zoom": "pastel-candy/pastel-candy/zoom-worst-3.png"
+            },
+            {
+              "text": "3:12",
+              "ratio": 3.43,
+              "fg": "#8a757d",
+              "bg": "#d6eaf6",
+              "box": {
+                "x": 787.109375,
+                "y": 780.34375,
+                "width": 24,
+                "height": 14
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Traditional",
+              "ratio": 3.67,
+              "fg": "#8a757d",
+              "bg": "#e1f0fa",
+              "box": {
+                "x": 603.234375,
+                "y": 387.171875,
+                "width": 68,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "164,772,530",
+              "ratio": 3.67,
+              "fg": "#8a757d",
+              "bg": "#e1f0fa",
+              "box": {
+                "x": 755,
+                "y": 387.171875,
+                "width": 83,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "3:12",
+              "ratio": 3.67,
+              "fg": "#8a757d",
+              "bg": "#e1f0fa",
+              "box": {
+                "x": 932,
+                "y": 387.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Home",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 102.25,
+                "y": 134.171875,
+                "width": 38,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Search",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 102.25,
+                "y": 169.671875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Recents",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 102.25,
+                "y": 205.171875,
+                "width": 53,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Library",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 77.5,
+                "y": 247.296875,
+                "width": 41,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Songs",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 102.25,
+                "y": 278.171875,
+                "width": 41,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Albums",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 102.25,
+                "y": 313.671875,
+                "width": 49,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Artists",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 102.25,
+                "y": 349.171875,
+                "width": 42,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Playlists",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 102.25,
+                "y": 384.671875,
+                "width": 53,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Pinned",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 88,
+                "y": 434.796875,
+                "width": 39,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Quiet Hours",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 120,
+                "y": 469.75,
+                "width": 77,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Playlist",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 120,
+                "y": 489.25,
+                "width": 41,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Suite bergamasque",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 120,
+                "y": 525.25,
+                "width": 128,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Album",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 120,
+                "y": 544.75,
+                "width": 36,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Frédéric Chopin",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 120,
+                "y": 580.75,
+                "width": 104,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Artist",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 120,
+                "y": 600.25,
+                "width": 30,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "The Four Seasons",
+              "ratio": 3.8,
+              "fg": "#8a757d",
+              "bg": "#e6f4fc",
+              "box": {
+                "x": 120,
+                "y": 636.25,
+                "width": 116,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Traditional",
+              "ratio": 3.81,
+              "fg": "#8a757d",
+              "bg": "#f2f2f7",
+              "box": {
+                "x": 603.234375,
+                "y": 471.171875,
+                "width": 68,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "46,330,915",
+              "ratio": 3.81,
+              "fg": "#8a757d",
+              "bg": "#f2f2f7",
+              "box": {
+                "x": 755,
+                "y": 471.171875,
+                "width": 76,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "4:27",
+              "ratio": 3.81,
+              "fg": "#8a757d",
+              "bg": "#f2f2f7",
+              "box": {
+                "x": 932,
+                "y": 471.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Album",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 431.5,
+                "y": 157,
+                "width": 37,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Traditional",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 431.5,
+                "y": 223.5,
+                "width": 60,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "•",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 495,
+                "y": 223.5,
+                "width": 7,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "1912",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 505.5,
+                "y": 223.5,
+                "width": 24,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "12 songs",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 543.5,
+                "y": 223.5,
+                "width": 48,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "43m 58s",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 605.5,
+                "y": 223.5,
+                "width": 49,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "1",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 269,
+                "y": 345.1875,
+                "width": 6,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "38,914,207",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 345.171875,
+                "width": 76,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "3:44",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 345.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "3",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 267.5,
+                "y": 429.1875,
+                "width": 9,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "21,608,449",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 429.171875,
+                "width": 77,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "4:01",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 429.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "5",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 268,
+                "y": 513.1875,
+                "width": 8,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "29,447,186",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 513.171875,
+                "width": 73,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "3:18",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 513.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "6",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 267.5,
+                "y": 555.1875,
+                "width": 9,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "18,905,344",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 555.171875,
+                "width": 76,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "3:32",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 555.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "7",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 268,
+                "y": 597.1875,
+                "width": 8,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "9,662,801",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 597.171875,
+                "width": 68,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "2:56",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 597.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "8",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 267.5,
+                "y": 639.1875,
+                "width": 9,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "24,118,673",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 639.171875,
+                "width": 72,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "4:14",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 639.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "9",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 267.5,
+                "y": 681.1875,
+                "width": 9,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "87,504,962",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 681.171875,
+                "width": 76,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "3:51",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 681.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "10",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 264.5,
+                "y": 723.1875,
+                "width": 15,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "11,236,058",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 723.171875,
+                "width": 73,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "3:09",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 723.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "12",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 264.5,
+                "y": 807.1875,
+                "width": 15,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "7,491,325",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 807.171875,
+                "width": 64,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "3:28",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 807.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Lyrics",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 979,
+                "y": 124.796875,
+                "width": 35,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "trusty",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 982.5,
+                "y": 354.04998779296875,
+                "width": 64,
+                "height": 25
+              },
+              "scene": "album"
+            },
+            {
+              "text": "tree",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1046.5,
+                "y": 354.04998779296875,
+                "width": 39,
+                "height": 25
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Alex Rivera",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 285.5,
+                "y": 151,
+                "width": 66,
+                "height": 15
+              },
+              "scene": "home"
+            },
+            {
+              "text": "Song · Traditional",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 336.5,
+                "y": 241,
+                "width": 98,
+                "height": 15
+              },
+              "scene": "home"
+            },
+            {
+              "text": "Song · Frédéric Chopin",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 672.5,
+                "y": 241,
+                "width": 129,
+                "height": 15
+              },
+              "scene": "home"
+            },
+            {
+              "text": "Song · Claude Debussy",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 672.5,
+                "y": 296.5,
+                "width": 130,
+                "height": 15
+              },
+              "scene": "home"
+            },
+            {
+              "text": "Song · Erik Satie",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 672.5,
+                "y": 352,
+                "width": 92,
+                "height": 15
+              },
+              "scene": "home"
+            },
+            {
+              "text": "Song · Edvard Grieg",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 672.5,
+                "y": 407.5,
+                "width": 112,
+                "height": 15
+              },
+              "scene": "home"
+            },
+            {
+              "text": "Song · Antonio Vivaldi",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 672.5,
+                "y": 463,
+                "width": 122,
+                "height": 15
+              },
+              "scene": "home"
+            },
+            {
+              "text": "4",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 267.5,
+                "y": 471.1875,
+                "width": 9,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "46,330,915",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 755,
+                "y": 471.171875,
+                "width": 76,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "4:27",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 932,
+                "y": 471.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Queue",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 979,
+                "y": 124.796875,
+                "width": 37,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Clear",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1177,
+                "y": 123.984375,
+                "width": 33,
+                "height": 16
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "History",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 986,
+                "y": 228.09375,
+                "width": 42,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Loch Lomond",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1033.5,
+                "y": 257.75,
+                "width": 89,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "The Water Is Wide",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1033.5,
+                "y": 309.75,
+                "width": 121,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Now playing",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 986,
+                "y": 384.09375,
+                "width": 71,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "·",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1060.5,
+                "y": 384.09375,
+                "width": 4,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "From",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1068,
+                "y": 384.09375,
+                "width": 30,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Quiet Hours",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1101.5,
+                "y": 384.09375,
+                "width": 68,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Up next",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 986,
+                "y": 488.09375,
+                "width": 44,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Frédéric Chopin",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1033.5,
+                "y": 537.25,
+                "width": 91,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Claude Debussy",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1033.5,
+                "y": 589.25,
+                "width": 92,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Erik Satie",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1033.5,
+                "y": 641.25,
+                "width": 54,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Edvard Grieg",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 1033.5,
+                "y": 693.25,
+                "width": 74,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Theme",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 309.5,
+                "y": 311,
+                "width": 40,
+                "height": 15
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "System",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 343,
+                "y": 447.65625,
+                "width": 45,
+                "height": 16
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Dark",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 513.5,
+                "y": 447.65625,
+                "width": 28,
+                "height": 16
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Light",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 674.5,
+                "y": 447.65625,
+                "width": 30,
+                "height": 16
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Catppuccin Frappé",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 784.5,
+                "y": 447.65625,
+                "width": 118,
+                "height": 16
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Icon pack",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 309.5,
+                "y": 601.6875,
+                "width": 55,
+                "height": 15
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Iconoir",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 508.1875,
+                "y": 693.84375,
+                "width": 42,
+                "height": 16
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Remix",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 673.3125,
+                "y": 693.84375,
+                "width": 37,
+                "height": 16
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Solar",
+              "ratio": 3.86,
+              "fg": "#8a757d",
+              "bg": "#fff0f3",
+              "box": {
+                "x": 838.9375,
+                "y": 693.84375,
+                "width": 31,
+                "height": 16
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Home",
+              "ratio": 3.91,
+              "fg": "#5c4d52",
+              "bg": "#dd9ef7",
+              "box": {
+                "x": 102.25,
+                "y": 134.171875,
+                "width": 38,
+                "height": 17
+              },
+              "scene": "home"
+            },
+            {
+              "text": "Appearance",
+              "ratio": 3.91,
+              "fg": "#5c4d52",
+              "bg": "#dd9ef7",
+              "box": {
+                "x": 536.25,
+                "y": 193.984375,
+                "width": 75,
+                "height": 16
+              },
+              "scene": "settings"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
