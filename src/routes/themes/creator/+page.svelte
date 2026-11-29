@@ -53,6 +53,8 @@
 	type Saved = { name: string; author: string; variants: Variant[]; active: number };
 
 	const STORE = 'sonora-theme-creator';
+	/** How tall the colour editor is before it has been measured. Its height never changes once open. */
+	const EDITOR = 360;
 	/** How long a located token keeps the focus while the page scrolls to it. */
 	const HOLD = 1000;
 	/** Where the submit page picks up the files the creator hands it. */
@@ -166,14 +168,11 @@
 			open = null;
 		};
 		const escape = (event: KeyboardEvent) => event.key === 'Escape' && (open = null);
-		const grown = new ResizeObserver(follow);
-		if (editor) grown.observe(editor);
 		side?.addEventListener('scroll', follow);
 		addEventListener('resize', follow);
 		addEventListener('pointerdown', away, true);
 		addEventListener('keydown', escape);
 		return () => {
-			grown.disconnect();
 			side?.removeEventListener('scroll', follow);
 			removeEventListener('resize', follow);
 			removeEventListener('pointerdown', away, true);
@@ -349,7 +348,7 @@
 			open = null;
 			return;
 		}
-		const height = editor?.offsetHeight ?? 360;
+		const height = editor?.offsetHeight ?? EDITOR;
 		const wide = matchMedia('(min-width: 1101px)').matches;
 		const top = wide ? box.top - 8 : box.bottom + 6;
 		spot = {
@@ -760,11 +759,13 @@
 							>{ratio(item.ratio)}</span
 						>
 					</div>
+				{:else}
+					<p class="clear">Readable everywhere it shows</p>
 				{/each}
 			</div>
-			{#if edited.has(token)}
-				<button type="button" class="link" onclick={() => reset(token)}>Reset</button>
-			{/if}
+			<button type="button" class="link" disabled={!edited.has(token)} onclick={() => reset(token)}
+				>Reset</button
+			>
 		</div>
 	{/if}
 </section>
@@ -1342,8 +1343,26 @@
 		background: var(--secondary-hover);
 	}
 
+	/* a fixed height, so pairs crossing a threshold never resize the editor under the pointer */
+	.editor-list {
+		height: 74px;
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+
 	.editor-list .pairing {
 		padding: 2px 0;
+	}
+
+	.clear {
+		padding-top: 4px;
+		font-size: 12px;
+		color: #4ade80;
+	}
+
+	.link:disabled {
+		opacity: 0.4;
+		cursor: default;
 	}
 
 	@media (max-width: 1100px) {
