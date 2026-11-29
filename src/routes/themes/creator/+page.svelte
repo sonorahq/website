@@ -1,0 +1,1135 @@
+<script lang="ts">
+	import { goto, replaceState } from '$app/navigation';
+	import { onMount, untrack } from 'svelte';
+	import Glyph from '$lib/components/Glyph.svelte';
+	import TokenMap from '$lib/components/TokenMap.svelte';
+	import {
+		adjust,
+		contrast,
+		dark as isDark,
+		hex,
+		normal,
+		over,
+		parse,
+		unadjust,
+		valid,
+		type Rgba,
+		type Shift
+	} from '$lib/color';
+	import {
+		archive,
+		bring,
+		DEFAULT_SOURCE,
+		install,
+		pack,
+		payload,
+		sources,
+		type Imported,
+		type Packed
+	} from '$lib/creator';
+	import { FIELDS } from '$lib/mock/theme';
+	import { format, VARIANT_LIMIT } from '$lib/theme-file';
+	import { groups, pairings, type Pairing } from '$lib/theme-tokens';
+
+	/**
+	 * One variant being made. Edits land in `base`, undone by the sliders' `shift`, so the
+	 * sliders can keep moving everything without losing an edit. `original` is what each token's
+	 * reset goes back to.
+	 */
+	type Variant = {
+		label: string;
+		source: string;
+		base: Record<string, string>;
+		original: Record<string, string>;
+		shift: Shift;
+	};
+
+	/** What the page keeps in the visitor's browser between visits. */
+	type Saved = { name: string; author: string; variants: Variant[]; active: number };
+
+	/** A pairing as it reads with the colours on show. */
+	type Reading = Pairing & { ratio: number; level: 'good' | 'low' | 'bad' };
+
+	const STORE = 'sonora-theme-creator';
+	/** Where the submit page picks up the files the creator hands it. */
+	const HANDOFF = 'sonora-theme-creator-handoff';
+	const IMPORTED = 'imported';
+	const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+	const NO_SHIFT: Shift = { hue: 0, saturation: 0, lightness: 0 };
+	const SLIDERS: { key: keyof Shift; label: string; min: number; max: number; unit: string }[] = [
+		{ key: 'hue', label: 'Hue', min: -180, max: 180, unit: '°' },
+		{ key: 'saturation', label: 'Saturation', min: -100, max: 100, unit: '' },
+		{ key: 'lightness', label: 'Lightness', min: -100, max: 100, unit: '' }
+	];
+
+	let name = $state('My theme');
+	let author = $state('');
+	let variants = $state<Variant[]>([start(DEFAULT_SOURCE, '')]);
+	let active = $state(0);
+
+	let labels = $state(true);
+	let focus = $state<string | null>(null);
+	let shown = $state<string[]>([]);
+	let open = $state<string | null>(null);
+	let importing = $state(false);
+	let pasted = $state('');
+	let problem = $state('');
+	let notice = $state('');
+	let restored = $state(false);
+	let list = $state<HTMLElement | null>(null);
+
+	const current = $derived(variants[Math.min(active, variants.length - 1)]);
+	const colors = $derived(paint(current));
+	const edited = $derived(
+		new Set(FIELDS.filter((token) => current.base[token] !== current.original[token]))
+	);
+	const shifted = $derived(
+		!!(current.shift.hue || current.shift.saturation || current.shift.lightness)
+	);
+
+	/** The theme checked and packed for saving, or why it cannot be yet. */
+	const packed = $derived.by((): Packed | { problem: string } => {
+		if (!name.trim() || !author.trim()) return { problem: 'Add a name and an author to save.' };
+		try {
+			return pack(
+				name,
+				author,
+				variants.map((variant) => ({ label: variant.label, colors: paint(variant) }))
+			);
+		} catch (error) {
+			return { problem: (error as Error).message };
+		}
+	});
+	const ready = $derived('files' in packed ? packed : null);
+	const link = $derived(ready ? install(ready) : null);
+
+	/** Every pairing with the colours on show, worst first. */
+	const readings = $derived.by(() => {
+		const flat = (token: string): Rgba => {
+			const color = parse(colors[token]) ?? BLACK;
+			if (token === 'background') return over(color, BLACK);
+			return over(color, flat('background'));
+		};
+		return pairings
+			.map((pairing): Reading => {
+				const ground = pairing.over
+					? over(parse(colors[pairing.on]) ?? BLACK, flat(pairing.over))
+					: flat(pairing.on);
+				const front = over(parse(colors[pairing.front]) ?? BLACK, ground);
+				const ratio = contrast(front, ground);
+				const need = pairing.kind === 'text' ? 4.5 : 3;
+				const level =
+					ratio >= need ? 'good' : ratio >= 3 && pairing.kind === 'text' ? 'low' : 'bad';
+				return { ...pairing, ratio, level };
+			})
+			.toSorted((a, b) => a.ratio - b.ratio);
+	});
+	const failing = $derived(readings.filter((reading) => reading.level !== 'good'));
+
+	onMount(() => {
+		labels = matchMedia('(min-width: 1100px)').matches;
+		const hash = new URLSearchParams(location.hash.slice(1)).get('theme');
+		if (hash) {
+			try {
+				take(bring(hash));
+				replaceState(location.pathname, {});
+				restored = true;
+				return;
+			} catch {}
+		}
+		const from = new URLSearchParams(location.search).get('from');
+		if (from && sources.some((item) => item.id === from)) {
+			variants = [start(from, '')];
+			active = 0;
+			replaceState(location.pathname, {});
+			restored = true;
+			return;
+		}
+		try {
+			const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Saved | null;
+			const whole = (colors?: Record<string, string>) =>
+				!!colors && FIELDS.every((token) => valid(colors[token] ?? ''));
+			if (saved?.variants?.length && saved.variants.every((variant) => whole(variant.base))) {
+				name = saved.name ?? name;
+				author = saved.author ?? '';
+				variants = saved.variants.slice(0, VARIANT_LIMIT).map((variant) => ({
+					label: variant.label ?? '',
+					source: variant.source,
+					base: variant.base,
+					original: whole(variant.original) ? variant.original : { ...variant.base },
+					shift: { ...NO_SHIFT, ...variant.shift }
+				}));
+				active = Math.min(saved.active ?? 0, variants.length - 1);
+			}
+		} catch {}
+		restored = true;
+	});
+
+	$effect(() => {
+		const saved: Saved = { name, author, variants, active };
+		const text = JSON.stringify(saved);
+		if (!untrack(() => restored)) return;
+		try {
+			localStorage.setItem(STORE, text);
+		} catch {}
+	});
+
+	/** A variant that starts from the palette with id `id`. */
+	function start(id: string, label: string): Variant {
+		const picked = sources.find((item) => item.id === id) ?? sources[0];
+		return {
+			label,
+			source: picked.id,
+			base: { ...picked.colors },
+			original: { ...picked.colors },
+			shift: { ...NO_SHIFT }
+		};
+	}
+
+	/** Every colour of a variant as it shows, the sliders applied. */
+	function paint(variant: Variant): Record<string, string> {
+		return Object.fromEntries(
+			FIELDS.map((token) => [token, adjust(variant.base[token], variant.shift)])
+		);
+	}
+
+	/** Starts the open variant again from the palette with id `id`, keeping its label. */
+	function choose(id: string) {
+		variants[active] = start(id, current.label);
+	}
+
+	/** Replaces the whole theme with one the visitor brought. */
+	function take(theme: Imported) {
+		name = theme.name;
+		author = theme.author;
+		variants = theme.variants.slice(0, VARIANT_LIMIT).map((variant) => ({
+			label: variant.label,
+			source: IMPORTED,
+			base: { ...variant.colors },
+			original: { ...variant.colors },
+			shift: { ...NO_SHIFT }
+		}));
+		active = 0;
+	}
+
+	function addPasted() {
+		try {
+			take(bring(pasted));
+			pasted = '';
+			problem = '';
+			importing = false;
+		} catch (error) {
+			problem = (error as Error).message;
+		}
+	}
+
+	/** Adds a variant that starts as a copy of the open one. */
+	function addVariant() {
+		if (variants.length >= VARIANT_LIMIT) return;
+		const copy = $state.snapshot(current);
+		if (variants.length === 1 && !variants[0].label.trim()) {
+			variants[0].label = isDark(colors.background) ? 'Dark' : 'Light';
+		}
+		variants.push({ ...copy, label: `Variant ${variants.length + 1}` });
+		active = variants.length - 1;
+	}
+
+	function removeVariant(index: number) {
+		if (variants.length < 2) return;
+		variants.splice(index, 1);
+		active = Math.min(active, variants.length - 1);
+		if (variants.length === 1) variants[0].label = '';
+	}
+
+	/** Sets token `token` to the colour `value` as shown, under whatever the sliders do. */
+	function set(token: string, value: string) {
+		if (!parse(value)) return;
+		current.base[token] = normal(unadjust(normal(value), current.shift));
+	}
+
+	/** Takes a colour from the system picker, which has no alpha, and keeps the token's own. */
+	function pick(token: string, value: string) {
+		const alpha = parse(colors[token])?.a ?? 1;
+		const picked = parse(value);
+		if (picked) set(token, hex({ ...picked, a: alpha }));
+	}
+
+	function opacity(token: string, percent: number) {
+		const color = parse(colors[token]);
+		if (color) set(token, hex({ ...color, a: percent / 100 }));
+	}
+
+	/** Folds the sliders into every colour of the open variant, so they start from zero again. */
+	function bake() {
+		current.base = { ...colors };
+		current.shift = { ...NO_SHIFT };
+	}
+
+	function reset(token: string) {
+		current.base[token] = current.original[token];
+	}
+
+	/** Shows `token`'s row open in the list, scrolled into view. */
+	function reveal(token: string) {
+		open = token;
+		requestAnimationFrame(() =>
+			list
+				?.querySelector(`[data-token="${token}"]`)
+				?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+		);
+	}
+
+	function say(text: string) {
+		notice = text;
+		setTimeout(() => notice === text && (notice = ''), 2400);
+	}
+
+	function download() {
+		if (!ready) return;
+		const saved = archive(ready);
+		const anchor = document.createElement('a');
+		anchor.href = URL.createObjectURL(saved.blob);
+		anchor.download = saved.name;
+		anchor.click();
+		URL.revokeObjectURL(anchor.href);
+	}
+
+	async function share() {
+		if (!ready) return;
+		const url = `${location.origin}${location.pathname}#theme=${payload(ready)}`;
+		try {
+			await navigator.clipboard.writeText(url);
+			say('Link copied');
+		} catch {
+			say('Copying is blocked in this browser');
+		}
+	}
+
+	function submit() {
+		if (!ready) return;
+		try {
+			sessionStorage.setItem(
+				HANDOFF,
+				JSON.stringify(
+					ready.files.map(([stem, file]) => ({ stem: stem ?? ready.id, text: format(file) }))
+				)
+			);
+		} catch {}
+		goto('/themes/submit?from=creator');
+	}
+
+	/** The worst reading this token takes part in. */
+	function worst(token: string): Reading | undefined {
+		return readings.find((reading) => reading.front === token || reading.on === token);
+	}
+
+	function ratio(value: number) {
+		return `${value < 10 ? value.toFixed(2).replace(/0$/, '') : Math.round(value)}:1`;
+	}
+
+	function alpha(token: string) {
+		return Math.round((parse(colors[token])?.a ?? 1) * 100);
+	}
+</script>
+
+<svelte:head>
+	<title>Theme creator · Sonora</title>
+	<meta
+		name="description"
+		content="Make a Sonora theme in the browser on a live copy of the app."
+	/>
+</svelte:head>
+
+<section class="creator">
+	<header class="top">
+		<div class="titles">
+			<a class="kicker" href="/themes">Themes</a>
+			<h1>Theme creator</h1>
+		</div>
+		<div class="actions">
+			{#if link}
+				<a class="btn btn-primary" href={link}>Open in Sonora <Glyph name="arrow-right" /></a>
+			{:else}
+				<button type="button" class="btn btn-primary" disabled>Open in Sonora</button>
+			{/if}
+			<button type="button" class="btn btn-secondary" disabled={!ready} onclick={download}>
+				<Glyph name="arrow-down" /> Download
+			</button>
+			<button type="button" class="btn btn-secondary" disabled={!ready} onclick={share}>
+				Copy link
+			</button>
+			<button type="button" class="btn btn-secondary" disabled={!ready} onclick={submit}>
+				Submit
+			</button>
+		</div>
+		{#if 'problem' in packed}
+			<p class="hint">{packed.problem}</p>
+		{:else if notice}
+			<p class="hint" role="status">{notice}</p>
+		{/if}
+	</header>
+
+	<div class="workspace">
+		<div class="stage">
+			<div class="bar">
+				<label class="toggle">
+					<input type="checkbox" bind:checked={labels} />
+					<span>Labels</span>
+				</label>
+				<span>{shown.length} of {FIELDS.length} on this screen</span>
+			</div>
+			<TokenMap {colors} {labels} bind:focus bind:shown onpick={reveal} />
+		</div>
+
+		<aside class="panel" aria-label="Theme">
+			<section class="block">
+				<div class="fields">
+					<label class="field">
+						<span>Name</span>
+						<input type="text" bind:value={name} maxlength="64" placeholder="My theme" />
+					</label>
+					<label class="field">
+						<span>Author</span>
+						<input type="text" bind:value={author} maxlength="64" placeholder="Your name" />
+					</label>
+				</div>
+
+				<div class="variants" role="tablist" aria-label="Variants">
+					{#each variants as variant, index (index)}
+						<span class="variant" class:on={index === active}>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={index === active}
+								onclick={() => (active = index)}
+							>
+								{variant.label.trim() || (variants.length > 1 ? `Variant ${index + 1}` : name)}
+							</button>
+							{#if variants.length > 1}
+								<button
+									type="button"
+									class="drop"
+									aria-label="Remove {variant.label || `variant ${index + 1}`}"
+									onclick={() => removeVariant(index)}><Glyph name="x" size={12} /></button
+								>
+							{/if}
+						</span>
+					{/each}
+					{#if variants.length < VARIANT_LIMIT}
+						<button type="button" class="variant add" onclick={addVariant}>
+							<Glyph name="plus" size={12} /> Variant
+						</button>
+					{/if}
+				</div>
+
+				{#if variants.length > 1}
+					<label class="field">
+						<span>Variant name</span>
+						<input
+							type="text"
+							bind:value={current.label}
+							maxlength="32"
+							placeholder="Dark, Light, Night…"
+						/>
+					</label>
+				{/if}
+
+				<label class="field">
+					<span>Start from</span>
+					<select value={current.source} onchange={(event) => choose(event.currentTarget.value)}>
+						{#if current.source === IMPORTED}
+							<option value={IMPORTED}>Imported</option>
+						{/if}
+						{#each ['Built in', 'Community'] as group (group)}
+							<optgroup label={group}>
+								{#each sources.filter((item) => item.group === group) as item (item.id)}
+									<option value={item.id}>{item.title}</option>
+								{/each}
+							</optgroup>
+						{/each}
+					</select>
+				</label>
+
+				{#if importing}
+					<label class="field">
+						<span>Theme file or sonora:// link</span>
+						<textarea bind:value={pasted} rows="4" spellcheck="false"></textarea>
+					</label>
+					{#if problem}<p class="problem">{problem}</p>{/if}
+					<div class="row-actions">
+						<button
+							type="button"
+							class="btn btn-secondary small"
+							onclick={() => ((importing = false), (problem = ''))}>Cancel</button
+						>
+						<button
+							type="button"
+							class="btn btn-primary small"
+							disabled={!pasted.trim()}
+							onclick={addPasted}>Import</button
+						>
+					</div>
+				{:else}
+					<button type="button" class="link" onclick={() => (importing = true)}>Import</button>
+				{/if}
+			</section>
+
+			<section class="block">
+				<div class="head">
+					<h2>Shift every colour</h2>
+					{#if shifted}
+						<span class="head-actions">
+							<button type="button" class="link" onclick={bake}>Apply</button>
+							<button type="button" class="link" onclick={() => (current.shift = { ...NO_SHIFT })}>
+								Reset
+							</button>
+						</span>
+					{/if}
+				</div>
+				{#each SLIDERS as slider (slider.key)}
+					<label class="slider">
+						<span>{slider.label}</span>
+						<input
+							type="range"
+							min={slider.min}
+							max={slider.max}
+							bind:value={current.shift[slider.key]}
+							class={slider.key}
+						/>
+						<output>
+							{current.shift[slider.key] > 0 ? '+' : ''}{current.shift[slider.key]}{slider.unit}
+						</output>
+					</label>
+				{/each}
+			</section>
+
+			<section class="block">
+				<div class="head">
+					<h2>Readability</h2>
+					<span class="verdict" class:fine={!failing.length}>
+						{failing.length ? `${failing.length} to fix` : 'All readable'}
+					</span>
+				</div>
+				{#if failing.length}
+					<ul class="readings">
+						{#each failing as reading (reading.front + reading.on + reading.over)}
+							<li>
+								<button
+									type="button"
+									class="reading"
+									onpointerenter={() => (focus = reading.on)}
+									onpointerleave={() => (focus = null)}
+									onclick={() => reveal(reading.on)}
+								>
+									<span
+										class="sample"
+										style:--front={colors[reading.front]}
+										style:--on={colors[reading.on]}
+										style:--under={colors[reading.over ?? 'background']}>Aa</span
+									>
+									<span class="pair">
+										<code>{reading.front}</code> on <code>{reading.on}</code>
+									</span>
+									<span class="ratio {reading.level}">{ratio(reading.ratio)}</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
+
+			<section class="block colours" bind:this={list}>
+				<h2>Colours</h2>
+				{#each groups as group (group.area)}
+					<h3>{group.area}</h3>
+					<ul>
+						{#each group.tokens as token (token)}
+							{@const reading = worst(token)}
+							<li
+								class="token"
+								class:open={open === token}
+								class:lit={focus === token}
+								class:away={!shown.includes(token)}
+								data-token={token}
+								onpointerenter={() => (focus = token)}
+								onpointerleave={() => (focus = null)}
+							>
+								<label class="swatch" style:--swatch={colors[token]}>
+									{#if restored}
+										<input
+											type="color"
+											value={colors[token].slice(0, 7)}
+											oninput={(event) => pick(token, event.currentTarget.value)}
+											aria-label="Pick {token}"
+										/>
+									{/if}
+								</label>
+								<button
+									type="button"
+									class="token-name"
+									aria-expanded={open === token}
+									onclick={() => (open = open === token ? null : token)}
+									onfocus={() => (focus = token)}
+									onblur={() => (focus = null)}
+								>
+									<span class="text">{token}</span>
+									{#if edited.has(token)}<span class="dot" title="Edited"></span>{/if}
+									{#if reading && reading.level !== 'good'}
+										<span class="flag {reading.level}">{ratio(reading.ratio)}</span>
+									{/if}
+								</button>
+								<input
+									class="hex"
+									type="text"
+									spellcheck="false"
+									value={colors[token]}
+									aria-label="{token} as hex"
+									onchange={(event) => {
+										const value = event.currentTarget.value;
+										if (valid(value)) set(token, value);
+										else event.currentTarget.value = colors[token];
+									}}
+								/>
+								{#if open === token}
+									<div class="more">
+										<label class="slider">
+											<span>Opacity</span>
+											<input
+												type="range"
+												min="0"
+												max="100"
+												value={alpha(token)}
+												oninput={(event) => opacity(token, +event.currentTarget.value)}
+											/>
+											<output>{alpha(token)}%</output>
+										</label>
+										{#each readings.filter((item) => item.front === token || item.on === token) as item (item.front + item.on + item.over)}
+											<div class="pairing">
+												<span
+													class="sample"
+													style:--front={colors[item.front]}
+													style:--on={colors[item.on]}
+													style:--under={colors[item.over ?? 'background']}>Aa</span
+												>
+												<span class="pair">
+													<code>{item.front}</code> on <code>{item.on}</code>
+												</span>
+												<span class="ratio {item.level}">{ratio(item.ratio)}</span>
+											</div>
+										{/each}
+										{#if edited.has(token)}
+											<button type="button" class="link" onclick={() => reset(token)}>Reset</button>
+										{/if}
+									</div>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				{/each}
+			</section>
+		</aside>
+	</div>
+</section>
+
+<style>
+	/* wider than the site's column, so the window and its labels get the room */
+	.creator {
+		--wide: min(100vw, 1880px);
+		width: var(--wide);
+		margin-inline: calc((100% - var(--wide)) / 2);
+		padding: 40px var(--gutter) 64px;
+	}
+
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 16px 32px;
+		margin-bottom: 24px;
+	}
+
+	.titles {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	h1 {
+		font-size: 36px;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.btn:disabled {
+		opacity: 0.45;
+		cursor: default;
+	}
+
+	.btn.small {
+		height: 32px;
+		padding: 0 14px;
+		font-size: 13px;
+	}
+
+	.hint {
+		flex-basis: 100%;
+		font-size: 13px;
+		color: var(--muted-fg);
+		text-align: right;
+	}
+
+	.workspace {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 380px;
+		gap: 24px;
+		align-items: start;
+	}
+
+	.stage {
+		position: sticky;
+		top: calc(var(--header) + 16px);
+		min-width: 0;
+	}
+
+	.bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 12px;
+		font-size: 13px;
+		color: var(--muted-fg);
+	}
+
+	.toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--fg);
+		cursor: pointer;
+	}
+
+	.toggle input {
+		accent-color: var(--primary);
+	}
+
+	.panel {
+		position: sticky;
+		top: calc(var(--header) + 16px);
+		max-height: calc(100vh - var(--header) - 32px);
+		overflow-y: auto;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-lg);
+		background: var(--card);
+		scrollbar-width: thin;
+	}
+
+	.block {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 18px;
+		border-bottom: 1px solid var(--border);
+	}
+
+	.block:last-child {
+		border-bottom: 0;
+	}
+
+	h2 {
+		font-size: 14px;
+		letter-spacing: -0.01em;
+	}
+
+	h3 {
+		margin-top: 6px;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--muted-fg);
+	}
+
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.head-actions {
+		display: flex;
+		gap: 12px;
+	}
+
+	.fields {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 10px;
+	}
+
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		font-size: 12px;
+		color: var(--muted-fg);
+	}
+
+	.field input,
+	.field select,
+	.field textarea,
+	.hex {
+		width: 100%;
+		min-width: 0;
+		height: 34px;
+		padding: 0 10px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--bg);
+		color: var(--fg);
+		font: inherit;
+		font-size: 13px;
+	}
+
+	.field textarea {
+		height: auto;
+		padding: 8px 10px;
+		font-family: var(--mono);
+		font-size: 12px;
+		resize: vertical;
+	}
+
+	.field input:focus,
+	.field select:focus,
+	.field textarea:focus,
+	.hex:focus {
+		outline: 0;
+		border-color: var(--muted-fg);
+	}
+
+	.variants {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.variant {
+		display: inline-flex;
+		align-items: center;
+		height: 30px;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		font-size: 13px;
+		color: var(--muted-fg);
+	}
+
+	.variant > button:first-child,
+	.variant.add {
+		height: 100%;
+		padding: 0 12px;
+	}
+
+	.variant.on {
+		color: var(--fg);
+		background: var(--secondary);
+		border-color: var(--muted-fg);
+	}
+
+	.variant.add {
+		gap: 6px;
+		border-style: dashed;
+	}
+
+	.variant.add:hover {
+		color: var(--fg);
+	}
+
+	.drop {
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		margin-right: 4px;
+		margin-left: -6px;
+		border-radius: 50%;
+		color: var(--muted-fg);
+	}
+
+	.drop:hover {
+		color: var(--fg);
+		background: var(--secondary-hover);
+	}
+
+	.row-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+
+	.link {
+		align-self: flex-start;
+		padding: 0;
+		font-size: 13px;
+		color: var(--fg);
+		text-decoration: underline;
+		text-decoration-color: var(--faint);
+		text-underline-offset: 3px;
+	}
+
+	.problem {
+		font-size: 13px;
+		color: #f87171;
+	}
+
+	.slider {
+		display: grid;
+		grid-template-columns: 76px 1fr 44px;
+		align-items: center;
+		gap: 10px;
+		font-size: 13px;
+	}
+
+	.slider input {
+		width: 100%;
+		accent-color: var(--primary);
+	}
+
+	.slider output {
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+		color: var(--muted-fg);
+	}
+
+	.slider .hue {
+		appearance: none;
+		height: 6px;
+		border-radius: 3px;
+		background: linear-gradient(
+			90deg,
+			hsl(180 80% 55%),
+			hsl(240 80% 60%),
+			hsl(300 80% 60%),
+			hsl(360 80% 60%),
+			hsl(60 80% 55%),
+			hsl(120 80% 50%),
+			hsl(180 80% 55%)
+		);
+	}
+
+	.slider .hue::-webkit-slider-thumb {
+		appearance: none;
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+	}
+
+	.slider .hue::-moz-range-thumb {
+		width: 14px;
+		height: 14px;
+		border: 0;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+	}
+
+	.verdict {
+		font-size: 12px;
+		font-weight: 600;
+		color: #f59e0b;
+	}
+
+	.verdict.fine {
+		color: var(--muted-fg);
+	}
+
+	.readings,
+	.colours ul {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		margin: 0 -8px;
+		padding: 0;
+		list-style: none;
+	}
+
+	.reading,
+	.pairing {
+		display: grid;
+		grid-template-columns: 34px 1fr auto;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+		padding: 5px 8px;
+		border-radius: 8px;
+		font-size: 12px;
+		text-align: left;
+		color: var(--muted-fg);
+	}
+
+	.reading:hover {
+		background: var(--secondary);
+	}
+
+	.pair code {
+		font-family: var(--mono);
+		font-size: 11px;
+		color: var(--fg);
+	}
+
+	.sample {
+		display: grid;
+		place-items: center;
+		height: 24px;
+		border-radius: 6px;
+		font-weight: 600;
+		font-size: 12px;
+		color: var(--front);
+		background: linear-gradient(var(--on), var(--on)), linear-gradient(var(--under), var(--under));
+		box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.3);
+	}
+
+	.ratio,
+	.flag {
+		font-size: 11px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.ratio.good {
+		color: var(--muted-fg);
+	}
+
+	.low {
+		color: #f59e0b;
+	}
+
+	.bad {
+		color: #f87171;
+	}
+
+	.token {
+		display: grid;
+		grid-template-columns: 28px minmax(0, 1fr) 100px;
+		align-items: center;
+		gap: 10px;
+		padding: 5px 8px;
+		border-radius: 10px;
+		scroll-margin: 12px;
+	}
+
+	.token.lit,
+	.token.open {
+		background: var(--secondary);
+	}
+
+	.swatch {
+		position: relative;
+		width: 28px;
+		height: 28px;
+		border-radius: 8px;
+		background:
+			linear-gradient(var(--swatch), var(--swatch)),
+			repeating-conic-gradient(#bbb 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+		box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.4);
+		cursor: pointer;
+	}
+
+	.swatch input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.token-name {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+		height: 28px;
+		padding: 0;
+		font-family: var(--mono);
+		font-size: 12px;
+		text-align: left;
+		color: var(--fg);
+	}
+
+	.token-name .text {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.token.away .token-name .text {
+		color: var(--muted-fg);
+	}
+
+	.dot {
+		flex: none;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--primary);
+	}
+
+	.hex {
+		height: 28px;
+		padding: 0 8px;
+		font-family: var(--mono);
+		font-size: 12px;
+	}
+
+	.more {
+		grid-column: 2 / -1;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding-bottom: 4px;
+	}
+
+	.more .slider {
+		grid-template-columns: 60px 1fr 40px;
+	}
+
+	.more .pairing {
+		padding: 2px 0;
+	}
+
+	@media (max-width: 1100px) {
+		.workspace {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.stage,
+		.panel {
+			position: static;
+			max-height: none;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.creator {
+			padding-inline: 16px;
+		}
+
+		h1 {
+			font-size: 28px;
+		}
+
+		.fields {
+			grid-template-columns: 1fr;
+		}
+
+		.hint {
+			text-align: left;
+		}
+	}
+</style>

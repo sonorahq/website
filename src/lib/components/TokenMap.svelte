@@ -1,0 +1,557 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { FIELDS } from '$lib/mock/theme';
+	import AppMock from './mock/AppMock.svelte';
+
+	/**
+	 * The live Sonora mock with every colour token it shows labelled in the margins and tied to a
+	 * spot that wears it. It finds those spots itself: it repaints one token at a time with a
+	 * marker colour and sees which elements change, so the labels follow the mock to any screen.
+	 */
+	let {
+		colors,
+		labels = true,
+		focus = $bindable(null),
+		shown = $bindable([]),
+		onpick
+	}: {
+		/** Every colour token by name, which the mock wears. */
+		colors: Record<string, string>;
+		/** Whether the labels and their leader lines are drawn. */
+		labels?: boolean;
+		/** The token whose every use is outlined in the mock. */
+		focus?: string | null;
+		/** The tokens the screen on show paints somewhere, which the scan fills in. */
+		shown?: string[];
+		/** Called with a label's token when it is clicked. */
+		onpick?: (token: string) => void;
+	} = $props();
+
+	type Kind = 'fill' | 'text' | 'edge';
+	type Side = 'top' | 'right' | 'bottom' | 'left';
+	/** One element painting a token, as fill, text or one edge of its border. */
+	type Use = { element: Element; kind: Kind; side?: Side };
+	type Box = { x: number; y: number; width: number; height: number };
+	/** Where a label sits in its margin and the spot its line points at. */
+	type Label = { token: string; left: boolean; x: number; y: number; at: number };
+
+	/** The width of each margin the labels sit in. */
+	const MARGIN = 158;
+	/** How far apart label rows sit, centre to centre. */
+	const ROW = 22;
+	/** How long the DOM must sit still before the screen is scanned again. */
+	const SETTLE = 450;
+	/** The most uses per token that compete for its label's spot. */
+	const CANDIDATES = 48;
+	/** Where along an edge its spots lie. */
+	const ALONG = [0.5, 0.04, 0.96, 0.2, 0.8];
+	/** The most spots one fill or edge offers its label. */
+	const SAMPLES = 8;
+	/** How much a spot loses per pixel it lies from the nearer side of the window, so lines stay short. */
+	const REACH = 0.35;
+	/** Past this distance another label's spot no longer pushes a spot away. */
+	const SPREAD = 120;
+	/** The most uses of the focused token that are outlined at once. */
+	const OUTLINES = 240;
+	const SENTINELS = ['rgb(1, 2, 3)', 'rgb(3, 2, 1)'];
+	const PROPS = [
+		'background-color',
+		'background-image',
+		'box-shadow',
+		'color',
+		'border-top-color',
+		'border-right-color',
+		'border-bottom-color',
+		'border-left-color',
+		'fill',
+		'stroke'
+	];
+	const SIDES: Side[] = ['top', 'right', 'bottom', 'left'];
+
+	let frame = $state<HTMLElement | null>(null);
+	let width = $state(0);
+	let height = $state(0);
+	let placed = $state<Label[]>([]);
+	let outlines = $state<Box[]>([]);
+	let probing = $state(false);
+
+	/** Every use of each token the last scan found. Not reactive, since only positions are drawn. */
+	let uses = new Map<string, Use[]>();
+	let scanning = 0;
+	let settle = 0;
+	let queued = 0;
+
+	const margin = $derived(labels ? MARGIN : 0);
+
+	onMount(() => {
+		const root = frame!;
+		const watch = new MutationObserver(later);
+		watch.observe(root.querySelector('.window')!, { childList: true, subtree: true });
+		const resized = new ResizeObserver(() => place());
+		resized.observe(root);
+		const scrolled = () => place();
+		root.addEventListener('scroll', scrolled, true);
+		later();
+		return () => {
+			watch.disconnect();
+			resized.disconnect();
+			root.removeEventListener('scroll', scrolled, true);
+			clearTimeout(settle);
+			cancelAnimationFrame(queued);
+			scanning++;
+		};
+	});
+
+	$effect(() => {
+		void focus;
+		void labels;
+		place();
+	});
+
+	/** Scans again once the mock has stopped changing for a moment. */
+	function later() {
+		clearTimeout(settle);
+		settle = window.setTimeout(scan, SETTLE);
+	}
+
+	/**
+	 * Repaints each token with a marker colour, one per frame, and records the elements whose
+	 * painted colours change. A frame never paints with a marker on, since each one is set and put
+	 * back within a single task.
+	 */
+	async function scan() {
+		const app = frame?.querySelector<HTMLElement>('.app');
+		if (!app) return;
+		const run = ++scanning;
+		const elements = [app, ...app.querySelectorAll('*')];
+		const found = new Map<string, Use[]>();
+		probing = true;
+		await tick();
+		for (const token of FIELDS) {
+			if (run !== scanning) return;
+			const name = `--m-${token.replaceAll('_', '-')}`;
+			const before = app.style.getPropertyValue(name);
+			const sentinel = SENTINELS.find((value) => value !== before) ?? SENTINELS[0];
+			const base = read(elements);
+			app.style.setProperty(name, sentinel);
+			const marked = read(elements);
+			app.style.setProperty(name, before);
+			const list: Use[] = [];
+			elements.forEach((element, index) => {
+				const was = base[index];
+				const now = marked[index];
+				if (was[0] !== now[0] || was[1] !== now[1] || was[2] !== now[2]) {
+					list.push({ element, kind: 'fill' });
+				}
+				if ((was[3] !== now[3] || was[8] !== now[8] || was[9] !== now[9]) && inked(element)) {
+					list.push({ element, kind: 'text' });
+				}
+				SIDES.forEach((side, at) => {
+					if (was[4 + at] !== now[4 + at] && was[10 + at] !== '0px') {
+						list.push({ element, kind: 'edge', side });
+					}
+				});
+			});
+			if (list.length) found.set(token, list);
+			await tick();
+		}
+		if (run !== scanning) return;
+		probing = false;
+		uses = found;
+		place();
+	}
+
+	/** Each element's painted colours, in the order of `PROPS`, then its four border widths. */
+	function read(elements: Element[]): string[][] {
+		return elements.map((element) => {
+			const look = getComputedStyle(element);
+			return [
+				...PROPS.map((prop) => look.getPropertyValue(prop)),
+				look.borderTopWidth,
+				look.borderRightWidth,
+				look.borderBottomWidth,
+				look.borderLeftWidth
+			];
+		});
+	}
+
+	/** Whether an element draws its colour itself: text of its own, or a vector shape. */
+	function inked(element: Element): boolean {
+		if (element instanceof SVGElement) return true;
+		for (const node of element.childNodes) {
+			if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) return true;
+		}
+		return false;
+	}
+
+	/** Lays the labels and outlines out again on the next frame. */
+	function place() {
+		cancelAnimationFrame(queued);
+		queued = requestAnimationFrame(layout);
+	}
+
+	function layout() {
+		const root = frame;
+		const app = root?.querySelector<HTMLElement>('.app');
+		if (!root || !app) return;
+		const origin = root.getBoundingClientRect();
+		const bounds = app.getBoundingClientRect();
+		const clips = new Map<Element, DOMRect | null>();
+		const clip = (element: Element): Box | null => visible(element, app, bounds, clips);
+
+		const spots = new Map<string, { x: number; y: number; weight: number }[]>();
+		for (const [token, list] of uses) {
+			const found: { x: number; y: number; weight: number }[] = [];
+			for (const use of list) {
+				if (found.length >= CANDIDATES) break;
+				const box = clip(use.element);
+				if (!box) continue;
+				let taken = 0;
+				for (const point of points(use, box)) {
+					if (!hits(use, point.tx ?? point.x, point.ty ?? point.y)) continue;
+					found.push({
+						x: point.x - origin.left,
+						y: point.y - origin.top,
+						weight: Math.log2(1 + box.width * box.height) / 4
+					});
+					if (++taken >= SAMPLES) break;
+				}
+			}
+			if (found.length) spots.set(token, found);
+		}
+		shown = FIELDS.filter((token) => spots.has(token));
+
+		const chosen: Label[] = [];
+		const start = bounds.left - origin.left;
+		const end = bounds.right - origin.left;
+		const order = [...spots.keys()].sort((a, b) => spots.get(a)!.length - spots.get(b)!.length);
+		for (const token of order) {
+			let best = spots.get(token)![0];
+			let score = -Infinity;
+			for (const spot of spots.get(token)!) {
+				const near = chosen.reduce(
+					(least, other) => Math.min(least, Math.hypot(other.x - spot.x, other.at - spot.y)),
+					SPREAD
+				);
+				const reach = Math.min(spot.x - start, end - spot.x);
+				const value = near + spot.weight - reach * REACH;
+				if (value > score) {
+					score = value;
+					best = spot;
+				}
+			}
+			const middle = (start + end) / 2;
+			chosen.push({ token, left: best.x < middle, x: best.x, y: best.y, at: best.y });
+		}
+		placed = labels ? stack(chosen, bounds.top - origin.top, bounds.bottom - origin.top) : [];
+
+		const list = focus ? (uses.get(focus) ?? []) : [];
+		const boxes: Box[] = [];
+		for (const use of list) {
+			if (boxes.length >= OUTLINES) break;
+			const box = clip(use.element);
+			if (!box) continue;
+			boxes.push({
+				x: box.x - origin.left,
+				y: box.y - origin.top,
+				width: box.width,
+				height: box.height
+			});
+		}
+		outlines = boxes;
+	}
+
+	/**
+	 * Spreads each margin's labels down its height in the order of their spots, as near each
+	 * spot as the rows allow, moving labels to the other margin when one has more than fit.
+	 */
+	function stack(chosen: Label[], top: number, bottom: number): Label[] {
+		const room = Math.max(1, Math.floor((bottom - top) / ROW));
+		const left = chosen.filter((label) => label.left).sort((a, b) => a.x - b.x);
+		const right = chosen.filter((label) => !label.left).sort((a, b) => b.x - a.x);
+		while (left.length > room && right.length < room) right.push({ ...left.pop()!, left: false });
+		while (right.length > room && left.length < room) left.push({ ...right.pop()!, left: true });
+		return [...column(left, top, bottom), ...column(right, top, bottom)];
+	}
+
+	function column(labels: Label[], top: number, bottom: number): Label[] {
+		const sorted = labels.toSorted((a, b) => a.at - b.at);
+		let floor = top + ROW / 2;
+		for (const label of sorted) {
+			label.y = Math.max(label.at, floor);
+			floor = label.y + ROW;
+		}
+		let ceiling = bottom - ROW / 2;
+		for (const label of sorted.toReversed()) {
+			label.y = Math.min(label.y, ceiling);
+			ceiling = label.y - ROW;
+		}
+		return sorted;
+	}
+
+	/**
+	 * The spots of a use its label may point at, best first. An edge is tested a few pixels inside
+	 * its element at `tx`, `ty`, since a scaled hairline is too thin to hit.
+	 */
+	function points(use: Use, box: Box): { x: number; y: number; tx?: number; ty?: number }[] {
+		const { x, y, width: w, height: h } = box;
+		if (use.kind === 'edge') {
+			const inset = Math.min(3, w / 3, h / 3);
+			return ALONG.map((part) => {
+				if (use.side === 'top') return { x: x + w * part, y: y + 0.5, ty: y + inset };
+				if (use.side === 'bottom') return { x: x + w * part, y: y + h - 0.5, ty: y + h - inset };
+				if (use.side === 'left') return { x: x + 0.5, y: y + h * part, tx: x + inset };
+				return { x: x + w - 0.5, y: y + h * part, tx: x + w - inset };
+			});
+		}
+		if (use.kind === 'text') {
+			const range = document.createRange();
+			const node = [...use.element.childNodes].find(
+				(child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim()
+			);
+			if (node) {
+				range.selectNodeContents(node);
+				const rect = range.getClientRects()[0];
+				if (rect)
+					return [{ x: rect.left + Math.min(rect.width / 2, 12), y: rect.top + rect.height / 2 }];
+			}
+			return [{ x: x + w / 2, y: y + h / 2 }];
+		}
+		const found: { x: number; y: number }[] = [];
+		const steps = [0.5, 0.2, 0.8, 0.35, 0.65, 0.1, 0.9];
+		for (const fy of steps) for (const fx of steps) found.push({ x: x + w * fx, y: y + h * fy });
+		return found;
+	}
+
+	/** Whether the point shows the use rather than something laid over it. */
+	function hits(use: Use, x: number, y: number): boolean {
+		const hit = document.elementFromPoint(x, y);
+		if (!hit) return false;
+		if (hit === use.element) return true;
+		if (!use.element.contains(hit)) return false;
+		if (use.kind !== 'fill') return true;
+		for (let at: Element | null = hit; at && at !== use.element; at = at.parentElement) {
+			const look = getComputedStyle(at);
+			if (look.backgroundColor !== 'rgba(0, 0, 0, 0)' || look.backgroundImage !== 'none') {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * The part of an element the visitor can see: its box cut by every ancestor that clips up to
+	 * the window. Null when nothing of it shows.
+	 */
+	function visible(
+		element: Element,
+		app: HTMLElement,
+		bounds: DOMRect,
+		clips: Map<Element, DOMRect | null>
+	): Box | null {
+		if (!element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) {
+			return null;
+		}
+		const rect = element.getBoundingClientRect();
+		let left = Math.max(rect.left, bounds.left);
+		let top = Math.max(rect.top, bounds.top);
+		let right = Math.min(rect.right, bounds.right);
+		let bottom = Math.min(rect.bottom, bounds.bottom);
+		for (let at = element.parentElement; at && at !== app; at = at.parentElement) {
+			if (!clips.has(at)) {
+				const look = getComputedStyle(at);
+				const clipped = look.overflowX !== 'visible' || look.overflowY !== 'visible';
+				clips.set(at, clipped ? at.getBoundingClientRect() : null);
+			}
+			const edge = clips.get(at);
+			if (!edge) continue;
+			left = Math.max(left, edge.left);
+			top = Math.max(top, edge.top);
+			right = Math.min(right, edge.right);
+			bottom = Math.min(bottom, edge.bottom);
+		}
+		if (right - left < 1 || bottom - top < 1) return null;
+		return { x: left, y: top, width: right - left, height: bottom - top };
+	}
+
+	function tick() {
+		return new Promise((done) => requestAnimationFrame(() => done(undefined)));
+	}
+</script>
+
+<div
+	class="map"
+	class:labelled={labels}
+	class:probing
+	bind:this={frame}
+	bind:clientWidth={width}
+	bind:clientHeight={height}
+	style:--margin="{margin}px"
+>
+	<div class="window">
+		<AppMock {colors} floor={0.4} />
+	</div>
+
+	<div class="marks" aria-hidden="true">
+		<svg class="lines" {width} {height} viewBox="0 0 {width} {height}">
+			{#each placed as label (label.token)}
+				{@const end = label.left ? margin - 6 : width - margin + 6}
+				<path
+					class:lit={focus === label.token}
+					d="M {end} {label.y} L {label.left
+						? end + 10
+						: end - 10} {label.y} L {label.x} {label.at}"
+				/>
+				<circle class:lit={focus === label.token} cx={label.x} cy={label.at} r="3" />
+			{/each}
+		</svg>
+		{#each outlines as box, index (index)}
+			<span
+				class="outline"
+				style:left="{box.x}px"
+				style:top="{box.y}px"
+				style:width="{box.width}px"
+				style:height="{box.height}px"
+			></span>
+		{/each}
+	</div>
+
+	{#each placed as label (label.token)}
+		<button
+			type="button"
+			class="label"
+			class:right={!label.left}
+			class:lit={focus === label.token}
+			style:top="{label.y}px"
+			style:--swatch={colors[label.token]}
+			onpointerenter={() => (focus = label.token)}
+			onpointerleave={() => (focus = null)}
+			onfocus={() => (focus = label.token)}
+			onblur={() => (focus = null)}
+			onclick={() => onpick?.(label.token)}
+		>
+			<span class="swatch"></span>
+			<span class="name">{label.token}</span>
+		</button>
+	{/each}
+</div>
+
+<style>
+	.map {
+		position: relative;
+		padding-inline: var(--margin);
+	}
+
+	.probing :global(*) {
+		transition: none !important;
+	}
+
+	.marks {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		z-index: 2;
+		overflow: hidden;
+	}
+
+	.lines {
+		position: absolute;
+		inset: 0;
+		overflow: visible;
+	}
+
+	path {
+		fill: none;
+		stroke: var(--faint);
+		stroke-width: 1;
+		transition: stroke 0.15s ease;
+	}
+
+	circle {
+		fill: var(--fg);
+		stroke: var(--bg);
+		stroke-width: 1.5;
+	}
+
+	path.lit {
+		stroke: var(--fg);
+		stroke-width: 1.5;
+	}
+
+	circle.lit {
+		r: 4;
+	}
+
+	.outline {
+		position: absolute;
+		border-radius: 2px;
+		outline: 2px solid #ff2bd6;
+		outline-offset: -1px;
+		box-shadow: 0 0 0 9999px rgb(0 0 0 / 0);
+		background: rgb(255 43 214 / 0.12);
+		animation: pulse 1.2s ease-in-out infinite alternate;
+	}
+
+	@keyframes pulse {
+		from {
+			outline-color: #ff2bd6;
+		}
+		to {
+			outline-color: #ffd60a;
+		}
+	}
+
+	.label {
+		position: absolute;
+		left: 0;
+		z-index: 3;
+		width: calc(var(--margin) - 8px);
+		height: 20px;
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 6px;
+		padding: 0 4px;
+		transform: translateY(-50%);
+		border-radius: 6px;
+		font-family: var(--mono);
+		font-size: 11px;
+		color: var(--muted-fg);
+		white-space: nowrap;
+	}
+
+	.label.right {
+		right: 0;
+		left: auto;
+		flex-direction: row-reverse;
+	}
+
+	.label:hover,
+	.label.lit,
+	.label:focus-visible {
+		color: var(--fg);
+		background: var(--secondary);
+	}
+
+	.swatch {
+		flex: none;
+		width: 12px;
+		height: 12px;
+		border-radius: 3px;
+		background:
+			linear-gradient(var(--swatch), var(--swatch)),
+			repeating-conic-gradient(#bbb 0% 25%, #fff 0% 50%) 0 0 / 6px 6px;
+		box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.45);
+	}
+
+	.name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.outline {
+			animation: none;
+		}
+	}
+</style>

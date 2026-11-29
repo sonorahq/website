@@ -146,8 +146,8 @@
 		gap: 14px;
 		height: 76px;
 		padding: 0 17.5px;
-		background: var(--m-secondary);
-		border-top: 1px solid var(--m-border);
+		background: var(--m-sidebar);
+		border-top: 1px solid transparent;
 	}
 
 	.now {
@@ -236,9 +236,11 @@
 		gap: 7px;
 	}
 
+	/* glass over the page, the popover colour at 70% under a wide saturated blur, parted from the page by its own edge */
 	.frosted {
-		background: color-mix(in srgb, var(--m-secondary) 72%, transparent);
-		backdrop-filter: blur(24px) saturate(1.4);
+		background: color-mix(in srgb, var(--m-popover) 70%, transparent);
+		backdrop-filter: blur(18px) saturate(1.8);
+		border-top-color: var(--m-border);
 	}
 
 	.bar.compact {

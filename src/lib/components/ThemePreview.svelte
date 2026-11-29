@@ -99,6 +99,12 @@
 					{/each}
 				</div>
 			{/if}
+			{#if chosen}
+				<a
+					class="btn btn-secondary edit"
+					href="/themes/creator?from=community/{family.id}/{chosen.id}">Edit</a
+				>
+			{/if}
 			<button type="button" class="btn btn-secondary close" onclick={close}>Close</button>
 		</div>
 	{/if}
@@ -203,6 +209,7 @@
 		box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.3);
 	}
 
+	.edit,
 	.close {
 		flex: none;
 		height: 32px;

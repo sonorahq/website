@@ -20,6 +20,8 @@
 	const TEST_KEY = '1x00000000000000000000AA';
 	const SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KEY || TEST_KEY;
 	const taken = new Set(themes.map((theme) => theme.id));
+	/** Where the theme creator leaves the files it hands this form. */
+	const HANDOFF = 'sonora-theme-creator-handoff';
 
 	let added: Added[] = $state([]);
 	let pasting = $state(false);
@@ -79,6 +81,16 @@
 	const ready = $derived('variants' in result && tested && rights && !!token && !sending);
 
 	onMount(() => {
+		if (new URLSearchParams(location.search).has('from')) {
+			try {
+				const handed = JSON.parse(sessionStorage.getItem(HANDOFF) ?? '[]') as {
+					stem: string;
+					text: string;
+				}[];
+				sessionStorage.removeItem(HANDOFF);
+				if (!added.length) for (const file of handed) add(file.stem, 'Theme creator', file.text);
+			} catch {}
+		}
 		const render = () => {
 			widgetId = window.turnstile!.render(widget!, {
 				sitekey: SITE_KEY,

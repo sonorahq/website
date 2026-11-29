@@ -157,8 +157,8 @@
 		flex: none;
 		align-items: center;
 		height: 36px;
-		background: var(--m-background);
-		border-bottom: 1px solid var(--m-title-bar-border);
+		background: var(--m-sidebar);
+		border-bottom: 1px solid transparent;
 	}
 
 	/* the sidebar toggle sits as close to the history buttons as they sit to each other */

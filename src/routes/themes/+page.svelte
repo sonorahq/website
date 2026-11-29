@@ -90,7 +90,8 @@
 			<span class="kicker">Themes</span>
 			<h1>Community themes</h1>
 			<p class="summary">
-				Want to contribute? <a href="/docs/themes#format">Write a theme</a>, then
+				Want to contribute? Make one in the <a href="/themes/creator">theme creator</a> or
+				<a href="/docs/themes#format">write it by hand</a>, then
 				<a href="/themes/submit">submit it</a>.
 			</p>
 		</header>

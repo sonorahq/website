@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Code from '$lib/components/docs/Code.svelte';
 	import { repo } from '$lib/data/links';
+	import { groups } from '$lib/theme-tokens';
 
 	const example = `{
   "name": "Fjord",
@@ -37,55 +38,6 @@
     "progress_bar": "#f5a97f"
   }
 }`;
-
-	/** The color tokens a theme file may set, grouped by the part of the window they paint. */
-	const tokens = [
-		{
-			area: 'Surfaces and text',
-			names: [
-				'background',
-				'foreground',
-				'muted',
-				'muted_foreground',
-				'border',
-				'secondary',
-				'secondary_hover',
-				'secondary_active',
-				'popover',
-				'popover_foreground',
-				'overlay',
-				'overlay_foreground'
-			]
-		},
-		{
-			area: 'Accents',
-			names: [
-				'primary',
-				'primary_foreground',
-				'primary_hover',
-				'danger',
-				'danger_foreground',
-				'danger_hover',
-				'progress_bar',
-				'selection'
-			]
-		},
-		{
-			area: 'Sidebar and title bar',
-			names: ['sidebar', 'sidebar_accent', 'sidebar_border', 'title_bar_border']
-		},
-		{
-			area: 'Tables',
-			names: [
-				'table_head',
-				'table_head_foreground',
-				'table_row_border',
-				'table_hover',
-				'table_active',
-				'table_active_border'
-			]
-		}
-	];
 </script>
 
 <svelte:head>
@@ -119,7 +71,8 @@
 </p>
 <Code label="themes/fjord.json" lang="json" text={example} />
 <p>
-	To share your theme, <a href="/themes/submit">submit it</a>.
+	The <a href="/themes/creator">theme creator</a> shows where each color goes. To share your theme,
+	<a href="/themes/submit">submit it</a>.
 </p>
 
 <h2 id="variants">Variants</h2>
@@ -138,12 +91,12 @@
 <h2 id="tokens">Color tokens</h2>
 <table>
 	<tbody>
-		{#each tokens as group (group.area)}
+		{#each groups as group (group.area)}
 			<tr>
 				<td>{group.area}</td>
 				<td>
-					{#each group.names as name, index (name)}<code>{name}</code>{index <
-						group.names.length - 1
+					{#each group.tokens as name, index (name)}<code>{name}</code>{index <
+						group.tokens.length - 1
 							? ' '
 							: ''}{/each}
 				</td>
