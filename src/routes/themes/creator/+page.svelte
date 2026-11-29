@@ -71,7 +71,7 @@
 	let variants = $state<Variant[]>([start(DEFAULT_SOURCE, '')]);
 	let active = $state(0);
 
-	let labels = $state(false);
+	let labels = $state(true);
 	let focus = $state<string | null>(null);
 	let open = $state<string | null>(null);
 	let importing = $state(false);
