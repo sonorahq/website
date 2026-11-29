@@ -151,14 +151,6 @@
 							Download
 							<Glyph name="arrow-down" />
 						</a>
-						<a
-							class="btn btn-secondary remix"
-							href="/themes/creator?from=community/{theme.id}/{theme.variants[0].id}"
-							aria-label="Remix {theme.name} in the theme creator"
-							data-tip="Remix"
-						>
-							<Glyph name="palette" />
-						</a>
 					{/snippet}
 				</ThemeCard>
 			{/each}
@@ -273,30 +265,6 @@
 	.empty {
 		font-size: 14px;
 		color: var(--muted-fg);
-	}
-
-	/* a square icon button beside the card's two wide ones, named the moment the pointer is over it */
-	.grid :global(.remix) {
-		position: relative;
-		flex: none;
-		width: 34px;
-		padding: 0;
-	}
-
-	.grid :global(.remix:hover::after) {
-		content: attr(data-tip);
-		position: absolute;
-		bottom: calc(100% + 6px);
-		right: 0;
-		padding: 4px 8px;
-		border: 1px solid var(--border);
-		border-radius: 6px;
-		background: var(--popover);
-		color: var(--fg);
-		font-size: 12px;
-		font-weight: 500;
-		white-space: nowrap;
-		pointer-events: none;
 	}
 
 	.empty a {

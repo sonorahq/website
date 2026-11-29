@@ -122,7 +122,8 @@
 
 	/**
 	 * Finds which token paints each colour of every element by group testing. Each pass repaints
-	 * the tokens whose number has one bit set with a marker colour, so the passes a colour changes
+	 * the tokens whose number has one bit set with a marker colour, and a second round does the same
+	 * for the complement of each number, so the passes a colour changes
 	 * in spell out the number of the token behind it. A colour mixed from two tokens reads as
 	 * their numbers combined, which no mock colour does. Every pass sets its markers and puts them
 	 * back within one task, so no frame ever paints them.
@@ -137,10 +138,17 @@
 		await tick();
 		if (run !== scanning) return;
 		const base = read(elements);
+		const bits = Math.ceil(Math.log2(FIELDS.length + 2));
+		const full = (1 << bits) - 1;
 		const masks = base.map(() => new Array<number>(PROPS.length).fill(0));
-		for (let bit = 0; 1 << bit <= FIELDS.length; bit++) {
+		const inverse = base.map(() => new Array<number>(PROPS.length).fill(0));
+		for (let pass = 0; pass < bits * 2; pass++) {
 			if (run !== scanning) return;
-			const picked = names.filter((_, index) => ((index + 1) >> bit) & 1);
+			const bit = pass % bits;
+			const flipped = pass >= bits;
+			const code = (index: number) => (flipped ? ~(index + 1) & full : index + 1);
+			const picked = names.filter((_, index) => (code(index) >> bit) & 1);
+			const into = flipped ? inverse : masks;
 			const before = picked.map((name) => app.style.getPropertyValue(name));
 			picked.forEach((name, at) =>
 				app.style.setProperty(
@@ -152,7 +160,7 @@
 			picked.forEach((name, at) => app.style.setProperty(name, before[at]));
 			marked.forEach((now, index) => {
 				for (let prop = 0; prop < PROPS.length; prop++) {
-					if (now[prop] !== base[index][prop]) masks[index][prop] |= 1 << bit;
+					if (now[prop] !== base[index][prop]) into[index][prop] |= 1 << bit;
 				}
 			});
 			await tick();
@@ -175,7 +183,11 @@
 			found.set(token, list);
 		};
 		elements.forEach((element, index) => {
-			const mask = masks[index];
+			// a colour from one token changes in exactly the passes of its number or of its complement,
+			// so the two masks complement each other; a colour mixed from several tokens never does
+			const mask = masks[index].map((value, prop) =>
+				(value ^ inverse[index][prop]) === full ? value : 0
+			);
 			for (const prop of [0, 1, 2]) if (mask[prop]) add(mask[prop], { element, kind: 'fill' });
 			if (inked(element)) {
 				for (const prop of [3, 8, 9]) if (mask[prop]) add(mask[prop], { element, kind: 'text' });
@@ -454,7 +466,7 @@
 		</svg>
 		{#each outlines as box, index (index)}
 			<span
-				class="outline"
+				class="ring"
 				style:left="{box.x}px"
 				style:top="{box.y}px"
 				style:width="{box.width}px"
@@ -568,7 +580,7 @@
 		r: 4;
 	}
 
-	.outline {
+	.ring {
 		position: absolute;
 		border-radius: 2px;
 		outline: 2px solid #ff2bd6;

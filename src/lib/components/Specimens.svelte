@@ -190,6 +190,29 @@
 			</div>
 		</div>
 	</section>
+
+	<section class="card wide">
+		<div class="row">
+			<div class="art">
+				<div class="shade" class:lit={lit('overlay')}></div>
+				<div class="over" class:lit={lit('overlay_foreground')}>
+					<strong>Airs and Ballads</strong>
+					<span>Traditional</span>
+				</div>
+				<span class="glass" class:lit={lit('overlay_foreground')}>▶</span>
+			</div>
+			<div class="bare" class:lit={lit('background')}>
+				<span class="bar" class:lit={lit('title_bar_border')}>
+					<span class="dot"></span><span class="dot"></span><span class="dot"></span>
+				</span>
+				<span class="sign">Sign in to Sonora</span>
+			</div>
+			<div class="tags">
+				{@render tag('overlay_foreground')}
+				{@render tag('title_bar_border')}
+			</div>
+		</div>
+	</section>
 </div>
 
 <style>
@@ -219,6 +242,87 @@
 		border-radius: var(--radius-lg);
 		background: var(--m-background);
 		color: var(--m-foreground);
+	}
+
+	.card.wide {
+		grid-column: 1 / -1;
+	}
+
+	.art {
+		position: relative;
+		width: 220px;
+		height: 130px;
+		overflow: hidden;
+		border-radius: var(--m-radius);
+		background: linear-gradient(135deg, #2f6f73, #9fc9b8 45%, #e2c58f 70%, #6b4a7a);
+	}
+
+	.shade {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(transparent 20%, var(--m-overlay));
+	}
+
+	.over {
+		position: absolute;
+		left: 12px;
+		bottom: 10px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		color: var(--m-overlay-foreground);
+	}
+
+	.over span {
+		font-size: 12px;
+		opacity: 0.8;
+	}
+
+	.glass {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--m-overlay-foreground) 20%, transparent);
+		color: var(--m-overlay-foreground);
+		font-size: 11px;
+	}
+
+	.bare {
+		display: flex;
+		flex-direction: column;
+		width: 260px;
+		height: 130px;
+		overflow: hidden;
+		border: 1px solid var(--m-border);
+		border-radius: var(--m-radius);
+		background: var(--m-background);
+	}
+
+	.bare .bar {
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		height: 28px;
+		padding: 0 10px;
+		border-bottom: 1px solid var(--m-title-bar-border);
+	}
+
+	.dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--m-muted-foreground);
+		opacity: 0.5;
+	}
+
+	.sign {
+		margin: auto;
+		font-weight: 600;
 	}
 
 	.row {

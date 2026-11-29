@@ -7,7 +7,10 @@ export type TokenGroup = { area: string; tokens: string[] };
  */
 export type Pairing = { front: string; on: string; over?: string; kind: 'text' | 'graphic' };
 
-/** Every colour token, grouped the way the docs and the theme creator list them. */
+/**
+ * Every colour token Sonora draws, grouped the way the docs and the theme creator list them.
+ * `table_active_border` is left out: theme files may still set it, but Sonora no longer draws it.
+ */
 export const groups: TokenGroup[] = [
 	{
 		area: 'Page and text',
@@ -42,8 +45,7 @@ export const groups: TokenGroup[] = [
 			'table_head_foreground',
 			'table_row_border',
 			'table_hover',
-			'table_active',
-			'table_active_border'
+			'table_active'
 		]
 	},
 	{

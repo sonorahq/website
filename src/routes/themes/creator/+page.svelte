@@ -51,6 +51,8 @@
 	type Saved = { name: string; author: string; variants: Variant[]; active: number };
 
 	const STORE = 'sonora-theme-creator';
+	/** How long a located token keeps the focus while the page scrolls to it. */
+	const HOLD = 1000;
 	/** Where the submit page picks up the files the creator hands it. */
 	const HANDOFF = 'sonora-theme-creator-handoff';
 	const IMPORTED = 'imported';
@@ -286,6 +288,25 @@
 
 	function reset(token: string) {
 		current.base[token] = current.original[token];
+	}
+
+	/** Until when the focus stays on a located token while the page scrolls rows past the pointer. */
+	let held = 0;
+
+	/** Focuses the row under the pointer, unless a token was just located and the page is still moving. */
+	function hover(token: string | null) {
+		if (performance.now() > held) focus = token;
+	}
+
+	/** Scrolls the first place `token` shows into view, in the mock or among the parts under it. */
+	function locate(token: string) {
+		focus = token;
+		held = performance.now() + HOLD;
+		setTimeout(() => {
+			const spot =
+				document.querySelector('.marks .ring') ?? document.querySelector('.specimens .lit');
+			spot?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		}, 60);
 	}
 
 	/** Shows `token`'s row open in the list, scrolled into view. */
@@ -590,8 +611,8 @@
 								class:open={open === token}
 								class:lit={focus === token}
 								data-token={token}
-								onpointerenter={() => (focus = token)}
-								onpointerleave={() => (focus = null)}
+								onpointerenter={() => hover(token)}
+								onpointerleave={() => hover(null)}
 							>
 								<label class="swatch" style:--swatch={colors[token]}>
 									{#if restored}
@@ -607,7 +628,10 @@
 									type="button"
 									class="token-name"
 									aria-expanded={open === token}
-									onclick={() => (open = open === token ? null : token)}
+									onclick={() => {
+										open = open === token ? null : token;
+										if (open) locate(token);
+									}}
 									onfocus={() => (focus = token)}
 									onblur={() => (focus = null)}
 								>
@@ -768,8 +792,8 @@
 
 	.panel {
 		position: sticky;
-		top: calc(var(--header) + 16px);
-		max-height: calc(100vh - var(--header) - 32px);
+		top: 16px;
+		max-height: calc(100vh - 32px);
 		overflow-y: auto;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
