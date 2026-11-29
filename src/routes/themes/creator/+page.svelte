@@ -115,6 +115,8 @@
 		lightness: `linear-gradient(90deg, #000, hsl(${hue} 60% 50%), #fff)`
 	});
 	const ready = $derived('files' in packed ? packed : null);
+	/** Why nothing can be saved yet, shown over the disabled buttons. */
+	const blocked = $derived('problem' in packed && packed.problem ? packed.problem : undefined);
 	const link = $derived(ready ? install(ready) : null);
 
 	/** Every pairing with the colours on show, worst first. */
@@ -308,9 +310,9 @@
 		const url = `${location.origin}${location.pathname}#theme=${payload(ready)}`;
 		try {
 			await navigator.clipboard.writeText(url);
-			say('Link copied');
+			say('Copied');
 		} catch {
-			say('Copying is blocked in this browser');
+			say('Copying is blocked');
 		}
 	}
 
@@ -352,33 +354,34 @@
 			<h1>Theme creator</h1>
 		</div>
 		<div class="actions">
-			{#if link}
-				<a class="btn btn-primary" href={link}>Open in Sonora <Glyph name="arrow-right" /></a>
-			{:else}
-				<button type="button" class="btn btn-primary" disabled>Open in Sonora</button>
-			{/if}
-			<button type="button" class="btn btn-secondary" disabled={!ready} onclick={download}>
-				<Glyph name="arrow-down" /> Download
-			</button>
-			<button type="button" class="btn btn-secondary" disabled={!ready} onclick={share}>
-				Copy link
-			</button>
-			<button
-				type="button"
-				class="btn btn-secondary"
-				disabled={!ready || !!refused}
-				onclick={submit}
-			>
-				Submit
-			</button>
+			<span class="tip" data-tip={blocked}>
+				{#if link}
+					<a class="btn btn-primary" href={link}>Open in Sonora <Glyph name="arrow-right" /></a>
+				{:else}
+					<button type="button" class="btn btn-primary" disabled>Open in Sonora</button>
+				{/if}
+			</span>
+			<span class="tip" data-tip={blocked}>
+				<button type="button" class="btn btn-secondary" disabled={!ready} onclick={download}>
+					<Glyph name="arrow-down" /> Download
+				</button>
+			</span>
+			<span class="tip" data-tip={blocked}>
+				<button type="button" class="btn btn-secondary" disabled={!ready} onclick={share}>
+					{notice || 'Copy link'}
+				</button>
+			</span>
+			<span class="tip" data-tip={blocked ?? (refused ? `${refused}.` : undefined)}>
+				<button
+					type="button"
+					class="btn btn-secondary"
+					disabled={!ready || !!refused}
+					onclick={submit}
+				>
+					Submit
+				</button>
+			</span>
 		</div>
-		{#if 'problem' in packed && packed.problem}
-			<p class="hint">{packed.problem}</p>
-		{:else if ready && refused}
-			<p class="hint">{refused}. Fix it to submit.</p>
-		{:else if notice}
-			<p class="hint" role="status">{notice}</p>
-		{/if}
 	</header>
 
 	<div class="workspace">
@@ -685,7 +688,33 @@
 		gap: 8px;
 	}
 
+	/* a reason why the button inside is off, shown the moment the pointer is over it */
+	.tip {
+		position: relative;
+		display: inline-flex;
+	}
+
+	.tip[data-tip]:hover::after {
+		content: attr(data-tip);
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		z-index: 20;
+		width: max-content;
+		max-width: 320px;
+		padding: 8px 10px;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: var(--popover);
+		color: var(--fg);
+		font-size: 12px;
+		line-height: 1.45;
+		box-shadow: var(--shadow);
+		pointer-events: none;
+	}
+
 	.btn:disabled {
+		pointer-events: none;
 		opacity: 0.45;
 		cursor: default;
 	}
@@ -694,13 +723,6 @@
 		height: 32px;
 		padding: 0 14px;
 		font-size: 13px;
-	}
-
-	.hint {
-		flex-basis: 100%;
-		font-size: 13px;
-		color: var(--muted-fg);
-		text-align: right;
 	}
 
 	.workspace {
@@ -1150,10 +1172,6 @@
 
 		.fields {
 			grid-template-columns: 1fr;
-		}
-
-		.hint {
-			text-align: left;
 		}
 	}
 </style>
