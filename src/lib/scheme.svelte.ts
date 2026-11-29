@@ -130,10 +130,12 @@ export const scheme = {
 
 	/**
 	 * Wears plain Dark or Light, matching how light the chosen scheme is, until `unpin`. The chosen
-	 * scheme stays saved, so other pages keep it.
+	 * scheme stays saved, so other pages keep it. A page loaded directly mounts before the layout
+	 * syncs, so the saved scheme is read here first.
 	 */
 	pin() {
 		pinned = true;
+		if (browser) current = stored();
 		wear(plain(current));
 	},
 

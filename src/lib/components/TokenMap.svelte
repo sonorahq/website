@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
+	import { normal } from '$lib/color';
 	import { FIELDS } from '$lib/mock/theme';
 	import AppMock from './mock/AppMock.svelte';
 
@@ -95,9 +96,11 @@
 
 	onMount(() => {
 		const root = frame!;
+		// a class change can hand an element to another token, while the probe's own inline styles never touch a class
+		const watching = { childList: true, subtree: true, attributeFilter: ['class'] };
 		const watch = new MutationObserver(later);
-		watch.observe(root.querySelector('.window')!, { childList: true, subtree: true });
-		watch.observe(root.querySelector('.below')!, { childList: true, subtree: true });
+		watch.observe(root.querySelector('.window')!, watching);
+		watch.observe(root.querySelector('.below')!, watching);
 		const resized = new ResizeObserver(() => place());
 		resized.observe(root);
 		const scrolled = () => place();
@@ -117,6 +120,12 @@
 		void focus;
 		void labels;
 		place();
+	});
+
+	/** New colours can land in the middle of a scan and spoil its reads, so every change scans again. */
+	$effect(() => {
+		void colors;
+		later();
 	});
 
 	/** The elements that carry the colour tokens: the mock's window and every painted part under it. */
@@ -164,7 +173,7 @@
 				picked.forEach((name, index) =>
 					root.style.setProperty(
 						name,
-						SENTINELS.find((value) => value !== before[at][index])!
+						SENTINELS.find((value) => normal(value) !== normal(before[at][index]))!
 					)
 				)
 			);

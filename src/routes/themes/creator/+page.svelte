@@ -73,7 +73,7 @@
 	let variants = $state<Variant[]>([start(DEFAULT_SOURCE, '')]);
 	let active = $state(0);
 
-	let labels = $state(true);
+	let labels = $state(false);
 	let focus = $state<string | null>(null);
 	/** The token whose editor is open beside the panel. Rows never grow, so opening one never moves the list. */
 	let open = $state<string | null>(null);
@@ -88,6 +88,8 @@
 	let pasted = $state('');
 	let problem = $state('');
 	let notice = $state('');
+	/** Why the last submit could not hand the theme over to the submit page. */
+	let stuck = $state('');
 	let restored = $state(false);
 	let list = $state<HTMLElement | null>(null);
 	/** The panel on the left, which scrolls on its own. */
@@ -167,17 +169,22 @@
 			if (side?.querySelector(`[data-token="${open}"]`)?.contains(target)) return;
 			open = null;
 		};
-		const escape = (event: KeyboardEvent) => event.key === 'Escape' && (open = null);
-		side?.addEventListener('scroll', follow);
+		const escape = (event: KeyboardEvent) => event.key === 'Escape' && close();
+		addEventListener('scroll', follow, true);
 		addEventListener('resize', follow);
 		addEventListener('pointerdown', away, true);
 		addEventListener('keydown', escape);
 		return () => {
-			side?.removeEventListener('scroll', follow);
+			removeEventListener('scroll', follow, true);
 			removeEventListener('resize', follow);
 			removeEventListener('pointerdown', away, true);
 			removeEventListener('keydown', escape);
 		};
+	});
+
+	/** Moves the keyboard into the editor whenever it opens or switches to another token. */
+	$effect(() => {
+		if (open) editor?.focus({ preventScroll: true });
 	});
 
 	/** The site wears plain Dark or Light here, so nothing around the theme competes with it. */
@@ -186,15 +193,17 @@
 		return () => scheme.unpin();
 	});
 
+	/** A theme link pasted into a tab already on the creator changes only the fragment. */
 	onMount(() => {
-		const hash = new URLSearchParams(location.hash.slice(1)).get('theme');
-		if (hash) {
-			try {
-				take(bring(hash));
-				replaceState(location.pathname, {});
-				restored = true;
-				return;
-			} catch {}
+		const change = () => linked();
+		addEventListener('hashchange', change);
+		return () => removeEventListener('hashchange', change);
+	});
+
+	onMount(() => {
+		if (linked()) {
+			restored = true;
+			return;
 		}
 		const from = new URLSearchParams(location.search).get('from');
 		if (from && sources.some((item) => item.id === from)) {
@@ -233,6 +242,19 @@
 			localStorage.setItem(STORE, text);
 		} catch {}
 	});
+
+	/** Imports the theme a `#theme=` link carries and drops the fragment once it is in. */
+	function linked(): boolean {
+		const hash = new URLSearchParams(location.hash.slice(1)).get('theme');
+		if (!hash) return false;
+		try {
+			take(bring(hash));
+			replaceState(location.pathname, {});
+			return true;
+		} catch {
+			return false;
+		}
+	}
 
 	/** A variant that starts from the palette with id `id`. */
 	function start(id: string, label: string): Variant {
@@ -290,21 +312,36 @@
 		if (variants.length === 1 && !variants[0].label.trim()) {
 			variants[0].label = isDark(colors.background) ? 'Dark' : 'Light';
 		}
-		variants.push({ ...copy, label: `Variant ${variants.length + 1}` });
+		const taken = new Set(variants.map((variant) => variant.label.trim()));
+		let number = variants.length + 1;
+		while (taken.has(`Variant ${number}`)) number++;
+		variants.push({ ...copy, label: `Variant ${number}` });
 		active = variants.length - 1;
 	}
 
 	function removeVariant(index: number) {
 		if (variants.length < 2) return;
 		variants.splice(index, 1);
+		if (index < active) active--;
 		active = Math.min(active, variants.length - 1);
 		if (variants.length === 1) variants[0].label = '';
 	}
 
-	/** Sets token `token` to the colour `value` as shown, under whatever the sliders do. */
+	/**
+	 * Sets token `token` to the colour `value` as shown, under whatever the sliders do. A colour
+	 * the sliders cannot reach, such as black under raised lightness, folds them in first so the
+	 * colour lands as typed.
+	 */
 	function set(token: string, value: string) {
 		if (!parse(value)) return;
-		current.base[token] = normal(unadjust(normal(value), current.shift));
+		const wanted = normal(value);
+		const base = normal(unadjust(wanted, current.shift));
+		if (!near(adjust(base, current.shift), wanted)) {
+			bake();
+			current.base[token] = wanted;
+			return;
+		}
+		current.base[token] = base;
 	}
 
 	/** Folds the sliders into every colour of the open variant, so they start from zero again. */
@@ -336,20 +373,29 @@
 		locate(token);
 	}
 
+	/** Closes the editor and gives the keyboard back to the row that opened it. */
+	function close() {
+		const row = side?.querySelector<HTMLElement>(`[data-token="${open}"] .token-name`);
+		open = null;
+		row?.focus();
+	}
+
 	/**
 	 * Floats the editor beside `row`: right of the panel on a wide screen, under the row on a
-	 * narrow one, kept inside the viewport. It closes once its row scrolls out of the panel.
+	 * narrow one, kept inside the viewport. It closes once its row scrolls out of the panel, or out
+	 * of the window on a narrow screen, where the page scrolls instead of the panel.
 	 */
 	function settle(row = open ? side?.querySelector(`[data-token="${open}"]`) : null) {
 		if (!row || !side) return;
 		const box = row.getBoundingClientRect();
 		const panel = side.getBoundingClientRect();
-		if (box.bottom < panel.top || box.top > panel.bottom) {
+		const wide = matchMedia('(min-width: 1101px)').matches;
+		const bounds = wide ? panel : { top: 0, bottom: innerHeight };
+		if (box.bottom < bounds.top || box.top > bounds.bottom) {
 			open = null;
 			return;
 		}
 		const height = editor?.offsetHeight ?? EDITOR;
-		const wide = matchMedia('(min-width: 1101px)').matches;
 		const top = wide ? box.top - 8 : box.bottom + 6;
 		spot = {
 			top: Math.max(8, Math.min(top, innerHeight - height - 8)),
@@ -434,8 +480,24 @@
 					ready.files.map(([stem, file]) => ({ stem: stem ?? ready.id, text: format(file) }))
 				)
 			);
-		} catch {}
+		} catch {
+			stuck = 'Your browser blocked handing the theme to the submit page';
+			return;
+		}
+		stuck = '';
 		goto('/themes/submit?from=creator');
+	}
+
+	/** Whether two colours differ by no more than rounding. */
+	function near(a: string, b: string): boolean {
+		const [x, y] = [parse(a), parse(b)];
+		if (!x || !y) return false;
+		return (
+			Math.abs(x.r - y.r) <= 2 &&
+			Math.abs(x.g - y.g) <= 2 &&
+			Math.abs(x.b - y.b) <= 2 &&
+			Math.abs(x.a - y.a) <= 2 / 255
+		);
 	}
 
 	/** The worst reading this token takes part in. */
@@ -655,7 +717,7 @@
 								aria-expanded={open === token}
 								onclick={(event) => toggle(token, event.currentTarget)}
 								onfocus={() => (focus = token)}
-								onblur={() => (focus = null)}
+								onblur={() => open !== token && (focus = null)}
 							>
 								<span class="text">{token}</span>
 								{#if edited.has(token)}<span class="dot" title="Edited"></span>{/if}
@@ -719,6 +781,7 @@
 						</button>
 					</span>
 				</div>
+				{#if blocked || stuck}<p class="why" role="status">{blocked ?? stuck}</p>{/if}
 			</div>
 			<TokenMap {colors} {labels} bind:focus bind:loaded onpick={reveal}>
 				<Specimens {colors} />
@@ -739,10 +802,11 @@
 			style:left="{spot.left}px"
 			role="dialog"
 			aria-label="Edit {token}"
+			tabindex="-1"
 		>
 			<div class="editor-head">
 				<code>{token}</code>
-				<button type="button" class="close" aria-label="Close" onclick={() => (open = null)}
+				<button type="button" class="close" aria-label="Close" onclick={close}
 					><Glyph name="x" size={14} /></button
 				>
 			</div>
@@ -896,11 +960,22 @@
 		z-index: 6;
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 12px;
 		margin-bottom: 8px;
 		padding: 14px 0;
 		background: var(--bg);
+	}
+
+	/* why every export is off, in words a keyboard reaches too, since the disabled buttons take no focus */
+	.why {
+		flex-basis: 100%;
+		margin: 0;
+		font-size: 12px;
+		line-height: 1.45;
+		color: var(--muted-fg);
+		text-align: right;
 	}
 
 	.toolbar .btn {
@@ -1394,10 +1469,6 @@
 		.panel {
 			border-right: 0;
 			border-top: 1px solid var(--border);
-		}
-
-		.toolbar {
-			flex-wrap: wrap;
 		}
 	}
 
