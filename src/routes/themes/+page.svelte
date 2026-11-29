@@ -87,13 +87,17 @@
 <section class="section">
 	<div class="page gallery">
 		<header>
-			<span class="kicker">Themes</span>
-			<h1>Community themes</h1>
-			<p class="summary">
-				Want to contribute? Make one in the <a href="/themes/creator">theme creator</a> or
-				<a href="/docs/themes#format">write it by hand</a>, then
-				<a href="/themes/submit">submit it</a>.
-			</p>
+			<div class="titles">
+				<span class="kicker">Themes</span>
+				<h1>Community themes</h1>
+			</div>
+			<div class="make">
+				<a class="btn btn-primary" href="/themes/creator">
+					<Glyph name="palette" />
+					Create a theme
+				</a>
+				<a class="btn btn-secondary" href="/themes/submit">Submit</a>
+			</div>
 		</header>
 
 		<label class="search" bind:this={top}>
@@ -108,7 +112,10 @@
 		</label>
 
 		{#if !found.length}
-			<p class="empty">No theme matches "{query.trim()}".</p>
+			<p class="empty">
+				No theme matches "{query.trim()}".
+				<a href="/themes/creator">Make it in the theme creator</a>.
+			</p>
 		{/if}
 
 		<ul class="grid">
@@ -143,6 +150,14 @@
 						>
 							Download
 							<Glyph name="arrow-down" />
+						</a>
+						<a
+							class="btn btn-secondary remix"
+							href="/themes/creator?from=community/{theme.id}/{theme.variants[0].id}"
+							aria-label="Remix {theme.name} in the theme creator"
+							data-tip="Remix"
+						>
+							<Glyph name="palette" />
 						</a>
 					{/snippet}
 				</ThemeCard>
@@ -199,28 +214,27 @@
 	}
 
 	header {
-		max-width: 640px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 20px 32px;
+		margin-bottom: 40px;
+	}
+
+	.titles {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		margin-bottom: 40px;
+	}
+
+	.make {
+		display: flex;
+		gap: 8px;
 	}
 
 	h1 {
 		font-size: 36px;
-	}
-
-	.summary {
-		font-size: 15px;
-		line-height: 1.6;
-		color: var(--muted-fg);
-	}
-
-	.summary a {
-		color: var(--fg);
-		text-decoration: underline;
-		text-decoration-color: var(--faint);
-		text-underline-offset: 3px;
 	}
 
 	.search {
@@ -259,6 +273,37 @@
 	.empty {
 		font-size: 14px;
 		color: var(--muted-fg);
+	}
+
+	/* a square icon button beside the card's two wide ones, named the moment the pointer is over it */
+	.grid :global(.remix) {
+		position: relative;
+		flex: none;
+		width: 34px;
+		padding: 0;
+	}
+
+	.grid :global(.remix:hover::after) {
+		content: attr(data-tip);
+		position: absolute;
+		bottom: calc(100% + 6px);
+		right: 0;
+		padding: 4px 8px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: var(--popover);
+		color: var(--fg);
+		font-size: 12px;
+		font-weight: 500;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+
+	.empty a {
+		color: var(--fg);
+		text-decoration: underline;
+		text-decoration-color: var(--faint);
+		text-underline-offset: 3px;
 	}
 
 	.grid {

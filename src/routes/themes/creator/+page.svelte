@@ -158,6 +158,7 @@
 		const from = new URLSearchParams(location.search).get('from');
 		if (from && sources.some((item) => item.id === from)) {
 			variants = [start(from, '')];
+			name = sources.find((item) => item.id === from)?.title ?? name;
 			active = 0;
 			replaceState(location.pathname, {});
 			restored = true;
