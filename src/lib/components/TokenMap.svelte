@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import { FIELDS } from '$lib/mock/theme';
 	import AppMock from './mock/AppMock.svelte';
 
@@ -12,7 +13,6 @@
 		colors,
 		labels = true,
 		focus = $bindable(null),
-		shown = $bindable([]),
 		onpick
 	}: {
 		/** Every colour token by name, which the mock wears. */
@@ -21,8 +21,6 @@
 		labels?: boolean;
 		/** The token whose every use is outlined in the mock. */
 		focus?: string | null;
-		/** The tokens the screen on show paints somewhere, which the scan fills in. */
-		shown?: string[];
 		/** Called with a label's token when it is clicked. */
 		onpick?: (token: string) => void;
 	} = $props();
@@ -76,8 +74,10 @@
 	let placed = $state<Label[]>([]);
 	let outlines = $state<Box[]>([]);
 	let probing = $state(false);
-	/** Whether the mock has taken its measured size, before which it stays hidden. */
-	let ready = $state(false);
+	/** Whether the mock has taken its measured size and been labelled, before which a placeholder covers it. */
+	let loaded = $state(false);
+	/** Whether a scan has finished, so a layout draws real labels. */
+	let scanned = false;
 
 	/** Every use of each token the last scan found. Not reactive, since only positions are drawn. */
 	let uses = new Map<string, Use[]>();
@@ -97,10 +97,7 @@
 		resized.observe(root);
 		const scrolled = () => place();
 		root.addEventListener('scroll', scrolled, true);
-		requestAnimationFrame(() => {
-			ready = true;
-			scan();
-		});
+		requestAnimationFrame(scan);
 		return () => {
 			watch.disconnect();
 			resized.disconnect();
@@ -190,6 +187,7 @@
 			});
 		});
 		probing = false;
+		scanned = true;
 		uses = found;
 		place();
 	}
@@ -254,7 +252,6 @@
 			}
 			if (found.length) spots.set(token, found);
 		}
-		shown = FIELDS.filter((token) => spots.has(token));
 
 		const chosen: Label[] = [];
 		const start = bounds.left - origin.left;
@@ -301,6 +298,7 @@
 			});
 		}
 		outlines = boxes;
+		if (scanned) loaded = true;
 	}
 
 	/**
@@ -425,7 +423,7 @@
 	class="map"
 	class:labelled={labels}
 	class:probing
-	class:ready
+	class:loaded
 	bind:this={frame}
 	bind:clientWidth={width}
 	bind:clientHeight={height}
@@ -434,6 +432,12 @@
 	<div class="window">
 		<AppMock {colors} floor={0.4} />
 	</div>
+
+	{#if !loaded}
+		<div class="loading" out:fade={{ duration: 200 }} role="status" aria-label="Loading">
+			<span class="spinner"></span>
+		</div>
+	{/if}
 
 	<div class="marks" aria-hidden="true">
 		<svg class="lines" {width} {height} viewBox="0 0 {width} {height}">
@@ -483,12 +487,40 @@
 	.map {
 		position: relative;
 		padding-inline: var(--margin);
-		opacity: 0;
-		transition: opacity 0.2s ease;
 	}
 
-	.map.ready {
-		opacity: 1;
+	/* until the mock has measured itself it keeps the window's shape, so nothing below moves */
+	.map:not(.loaded) .window {
+		aspect-ratio: 1170 / 730;
+		overflow: hidden;
+	}
+
+	/* covers the mock while it settles and is labelled, letting hit tests through to it */
+	.loading {
+		position: absolute;
+		inset: 0 var(--margin);
+		z-index: 4;
+		display: grid;
+		place-items: center;
+		border-radius: 12px;
+		background: var(--card);
+		box-shadow: 0 0 0 1px var(--border);
+		pointer-events: none;
+	}
+
+	.spinner {
+		width: 22px;
+		height: 22px;
+		border: 2px solid var(--border);
+		border-top-color: var(--fg);
+		border-radius: 50%;
+		animation: spin 0.8s linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
 	}
 
 	/* the window has the rounded corners of a desktop window, edged like one */

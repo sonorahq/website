@@ -2,6 +2,7 @@
 	import { goto, replaceState } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
+	import Specimens from '$lib/components/Specimens.svelte';
 	import TokenMap from '$lib/components/TokenMap.svelte';
 	import {
 		adjust,
@@ -68,7 +69,6 @@
 
 	let labels = $state(true);
 	let focus = $state<string | null>(null);
-	let shown = $state<string[]>([]);
 	let open = $state<string | null>(null);
 	let importing = $state(false);
 	let pasted = $state('');
@@ -391,9 +391,9 @@
 					<input type="checkbox" bind:checked={labels} />
 					<span>Labels</span>
 				</label>
-				<span>{shown.length} of {FIELDS.length} on this screen</span>
 			</div>
-			<TokenMap {colors} {labels} bind:focus bind:shown onpick={reveal} />
+			<TokenMap {colors} {labels} bind:focus onpick={reveal} />
+			<Specimens {colors} bind:focus onpick={reveal} />
 		</div>
 
 		<aside class="panel" aria-label="Theme">
@@ -568,7 +568,6 @@
 								class="token"
 								class:open={open === token}
 								class:lit={focus === token}
-								class:away={!shown.includes(token)}
 								data-token={token}
 								onpointerenter={() => (focus = token)}
 								onpointerleave={() => (focus = null)}
@@ -733,8 +732,6 @@
 	}
 
 	.stage {
-		position: sticky;
-		top: calc(var(--header) + 16px);
 		min-width: 0;
 	}
 
@@ -1112,10 +1109,6 @@
 	.token-name .text {
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-
-	.token.away .token-name .text {
-		color: var(--muted-fg);
 	}
 
 	.dot {
