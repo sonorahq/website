@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { goto, replaceState } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
 	import { fade } from 'svelte/transition';
 	import Checkbox from '$lib/components/Checkbox.svelte';
+	import ColorPicker from '$lib/components/ColorPicker.svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import Specimens from '$lib/components/Specimens.svelte';
 	import TokenMap from '$lib/components/TokenMap.svelte';
@@ -59,8 +59,6 @@
 	const HANDOFF = 'sonora-theme-creator-handoff';
 	const IMPORTED = 'imported';
 	const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
-	/** A checkerboard under a translucent track, so its alpha shows. */
-	const CHECKS = 'repeating-conic-gradient(#999 0% 25%, #ddd 0% 50%) 0 0 / 8px 8px';
 	const NO_SHIFT: Shift = { hue: 0, saturation: 0, lightness: 0 };
 	const SLIDERS: { key: keyof Shift; label: string; min: number; max: number; unit: string }[] = [
 		{ key: 'hue', label: 'Hue', min: -180, max: 180, unit: '°' },
@@ -75,8 +73,11 @@
 
 	let labels = $state(true);
 	let focus = $state<string | null>(null);
-	/** The rows open in the colour list. Each opens on its own, so opening one never moves another. */
-	const open = new SvelteSet<string>();
+	/** The token whose editor is open beside the panel. Rows never grow, so opening one never moves the list. */
+	let open = $state<string | null>(null);
+	/** Where the editor floats, in the viewport. */
+	let spot = $state({ top: 0, left: 0 });
+	let editor = $state<HTMLElement | null>(null);
 	/** Whether the readability list hangs open under its summary. */
 	let checking = $state(false);
 	/** Whether the canvas has settled and been labelled, before which a loading state stands in for it. */
@@ -151,6 +152,34 @@
 			)
 			.find(Boolean) ?? null
 	);
+
+	/** Keeps the editor beside its row as the panel scrolls or the window resizes, and closes it from outside. */
+	$effect(() => {
+		if (!open) return;
+		void editor;
+		settle();
+		const follow = () => settle();
+		const away = (event: PointerEvent) => {
+			const target = event.target as Node;
+			if (editor?.contains(target)) return;
+			if (side?.querySelector(`[data-token="${open}"]`)?.contains(target)) return;
+			open = null;
+		};
+		const escape = (event: KeyboardEvent) => event.key === 'Escape' && (open = null);
+		const grown = new ResizeObserver(follow);
+		if (editor) grown.observe(editor);
+		side?.addEventListener('scroll', follow);
+		addEventListener('resize', follow);
+		addEventListener('pointerdown', away, true);
+		addEventListener('keydown', escape);
+		return () => {
+			grown.disconnect();
+			side?.removeEventListener('scroll', follow);
+			removeEventListener('resize', follow);
+			removeEventListener('pointerdown', away, true);
+			removeEventListener('keydown', escape);
+		};
+	});
 
 	/** The site wears plain Dark or Light here, so nothing around the theme competes with it. */
 	onMount(() => {
@@ -279,18 +308,6 @@
 		current.base[token] = normal(unadjust(normal(value), current.shift));
 	}
 
-	/** Takes a colour from the system picker, which has no alpha, and keeps the token's own. */
-	function pick(token: string, value: string) {
-		const alpha = parse(colors[token])?.a ?? 1;
-		const picked = parse(value);
-		if (picked) set(token, hex({ ...picked, a: alpha }));
-	}
-
-	function opacity(token: string, percent: number) {
-		const color = parse(colors[token]);
-		if (color) set(token, hex({ ...color, a: percent / 100 }));
-	}
-
 	/** Folds the sliders into every colour of the open variant, so they start from zero again. */
 	function bake() {
 		current.base = { ...colors };
@@ -309,11 +326,36 @@
 		if (performance.now() > held) focus = token;
 	}
 
-	/** Opens or closes `token`'s row, and finds the token on the canvas when it opens. */
-	function toggle(token: string) {
-		if (open.delete(token)) return;
-		open.add(token);
+	/** Opens `token`'s editor beside its row, or closes it when it is the one open. */
+	function toggle(token: string, from: HTMLElement) {
+		if (open === token) {
+			open = null;
+			return;
+		}
+		open = token;
+		settle(from.closest('.token'));
 		locate(token);
+	}
+
+	/**
+	 * Floats the editor beside `row`: right of the panel on a wide screen, under the row on a
+	 * narrow one, kept inside the viewport. It closes once its row scrolls out of the panel.
+	 */
+	function settle(row = open ? side?.querySelector(`[data-token="${open}"]`) : null) {
+		if (!row || !side) return;
+		const box = row.getBoundingClientRect();
+		const panel = side.getBoundingClientRect();
+		if (box.bottom < panel.top || box.top > panel.bottom) {
+			open = null;
+			return;
+		}
+		const height = editor?.offsetHeight ?? 360;
+		const wide = matchMedia('(min-width: 1101px)').matches;
+		const top = wide ? box.top - 8 : box.bottom + 6;
+		spot = {
+			top: Math.max(8, Math.min(top, innerHeight - height - 8)),
+			left: wide ? panel.right + 10 : box.left
+		};
 	}
 
 	/** Scrolls the canvas to the first place `token` shows, in the mock or among the parts under it. */
@@ -335,13 +377,11 @@
 
 	/** Shows `token`'s row open in the list, scrolled into view. */
 	function reveal(token: string) {
-		open.add(token);
 		checking = false;
-		requestAnimationFrame(() =>
-			list
-				?.querySelector(`[data-token="${token}"]`)
-				?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-		);
+		const row = list?.querySelector(`[data-token="${token}"]`);
+		row?.scrollIntoView({ block: 'nearest' });
+		open = token;
+		settle(row);
 	}
 
 	function say(text: string) {
@@ -403,10 +443,6 @@
 	function worst(token: string): Reading | undefined {
 		return readings.find((reading) => reading.front === token || reading.on === token);
 	}
-
-	function alpha(token: string) {
-		return Math.round((parse(colors[token])?.a ?? 1) * 100);
-	}
 </script>
 
 <svelte:head>
@@ -420,7 +456,6 @@
 <section class="creator">
 	<aside class="panel" aria-label="Theme" bind:this={side}>
 		<header class="title">
-			<a class="kicker" href="/themes">Themes</a>
 			<h1>Theme creator</h1>
 		</header>
 		<section class="check" class:fine={!failing.length}>
@@ -438,7 +473,7 @@
 				{/if}
 			</button>
 			{#if checking && failing.length}
-				<ul class="readings drop">
+				<ul class="readings hang">
 					{#each failing as reading (reading.front + reading.on + reading.over)}
 						<li>
 							<button
@@ -598,27 +633,24 @@
 						{@const reading = worst(token)}
 						<li
 							class="token"
-							class:open={open.has(token)}
+							class:open={open === token}
 							class:lit={focus === token}
 							data-token={token}
 							onpointerenter={() => hover(token)}
 							onpointerleave={() => hover(null)}
 						>
-							<label class="swatch" style:--swatch={colors[token]}>
-								{#if restored}
-									<input
-										type="color"
-										value={colors[token].slice(0, 7)}
-										oninput={(event) => pick(token, event.currentTarget.value)}
-										aria-label="Pick {token}"
-									/>
-								{/if}
-							</label>
+							<button
+								type="button"
+								class="swatch"
+								style:--swatch={colors[token]}
+								aria-label="Edit {token}"
+								onclick={(event) => toggle(token, event.currentTarget)}
+							></button>
 							<button
 								type="button"
 								class="token-name"
-								aria-expanded={open.has(token)}
-								onclick={() => toggle(token)}
+								aria-expanded={open === token}
+								onclick={(event) => toggle(token, event.currentTarget)}
 								onfocus={() => (focus = token)}
 								onblur={() => (focus = null)}
 							>
@@ -644,46 +676,6 @@
 									else event.currentTarget.value = colors[token];
 								}}
 							/>
-							{#if open.has(token)}
-								<div class="more">
-									<label class="slider">
-										<span>Opacity</span>
-										<input
-											type="range"
-											min="0"
-											max="100"
-											value={alpha(token)}
-											style:--track="linear-gradient(90deg, transparent, {colors[token].slice(
-												0,
-												7
-											)}), {CHECKS}"
-											oninput={(event) => opacity(token, +event.currentTarget.value)}
-										/>
-										<output>{alpha(token)}%</output>
-									</label>
-									{#each readings.filter((item) => (item.front === token || item.on === token) && item.level !== 'good') as item (item.front + item.on + item.over)}
-										<div class="pairing">
-											<span
-												class="sample"
-												style:--front={colors[item.front]}
-												style:--on={colors[item.on]}
-												style:--under={colors[item.over ?? 'background']}>Aa</span
-											>
-											<span class="pair">
-												<code>{item.front}</code> on <code>{item.on}</code>
-											</span>
-											<span
-												class="ratio {item.level}"
-												title="Contrast ratio of {item.front} on {item.on}"
-												>{ratio(item.ratio)}</span
-											>
-										</div>
-									{/each}
-									{#if edited.has(token)}
-										<button type="button" class="link" onclick={() => reset(token)}>Reset</button>
-									{/if}
-								</div>
-							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -735,6 +727,46 @@
 			</div>
 		{/if}
 	</div>
+	{#if open}
+		{@const token = open}
+		<div
+			class="editor"
+			bind:this={editor}
+			style:top="{spot.top}px"
+			style:left="{spot.left}px"
+			role="dialog"
+			aria-label="Edit {token}"
+		>
+			<div class="editor-head">
+				<code>{token}</code>
+				<button type="button" class="close" aria-label="Close" onclick={() => (open = null)}
+					><Glyph name="x" size={14} /></button
+				>
+			</div>
+			<ColorPicker value={colors[token]} onchange={(value) => set(token, value)} />
+			<div class="editor-list">
+				{#each readings.filter((item) => (item.front === token || item.on === token) && item.level !== 'good') as item (item.front + item.on + item.over)}
+					<div class="pairing">
+						<span
+							class="sample"
+							style:--front={colors[item.front]}
+							style:--on={colors[item.on]}
+							style:--under={colors[item.over ?? 'background']}>Aa</span
+						>
+						<span class="pair">
+							<code>{item.front}</code> on <code>{item.on}</code>
+						</span>
+						<span class="ratio {item.level}" title="Contrast ratio of {item.front} on {item.on}"
+							>{ratio(item.ratio)}</span
+						>
+					</div>
+				{/each}
+			</div>
+			{#if edited.has(token)}
+				<button type="button" class="link" onclick={() => reset(token)}>Reset</button>
+			{/if}
+		</div>
+	{/if}
 </section>
 
 <style>
@@ -1129,14 +1161,14 @@
 		transform: rotate(180deg);
 	}
 
-	.drop {
+	.readings.hang {
 		position: absolute;
 		top: 100%;
 		left: 0;
 		right: 0;
 		max-height: 50vh;
 		margin: 0;
-		padding: 6px 10px 10px;
+		padding: 4px 10px 10px;
 		overflow-y: auto;
 		border-bottom: 1px solid var(--border);
 		background: var(--card);
@@ -1240,15 +1272,6 @@
 		cursor: pointer;
 	}
 
-	.swatch input {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		opacity: 0;
-		cursor: pointer;
-	}
-
 	.token-name {
 		display: flex;
 		align-items: center;
@@ -1282,19 +1305,44 @@
 		font-size: 12px;
 	}
 
-	.more {
-		grid-column: 2 / -1;
+	/* floats beside the panel over the canvas, so opening it never moves the colour list */
+	.editor {
+		position: fixed;
+		z-index: 50;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		padding-bottom: 4px;
+		gap: 10px;
+		width: 260px;
+		padding: 12px;
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		background: var(--popover);
+		box-shadow: var(--shadow);
 	}
 
-	.more .slider {
-		grid-template-columns: 60px 1fr 40px;
+	.editor-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-family: var(--mono);
+		font-size: 12px;
 	}
 
-	.more .pairing {
+	.close {
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		border-radius: 6px;
+		color: var(--muted-fg);
+	}
+
+	.close:hover {
+		color: var(--fg);
+		background: var(--secondary-hover);
+	}
+
+	.editor-list .pairing {
 		padding: 2px 0;
 	}
 
