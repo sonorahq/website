@@ -84,6 +84,8 @@ export function swatch(name: string) {
 }
 
 let current = $state(ADAPTIVE);
+/** Whether `current` holds the saved scheme or a choice made since, so storage is read only once. */
+let synced = false;
 /** Whether a page has asked for plain Dark or Light in place of the chosen scheme. */
 let pinned = $state(false);
 
@@ -120,7 +122,9 @@ export const scheme = {
 	},
 
 	sync() {
-		if (browser) current = stored();
+		if (!browser || synced) return;
+		current = stored();
+		synced = true;
 	},
 
 	/** Whether the page wears plain Dark or Light in place of the chosen scheme. */
@@ -135,7 +139,7 @@ export const scheme = {
 	 */
 	pin() {
 		pinned = true;
-		if (browser) current = stored();
+		this.sync();
 		wear(plain(current));
 	},
 
@@ -154,6 +158,7 @@ export const scheme = {
 		const root = document.documentElement;
 		const apply = async () => {
 			current = name;
+			synced = true;
 			wear(pinned ? plain(name) : name);
 
 			try {

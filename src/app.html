@@ -40,7 +40,9 @@
 
 			try {
 				const nav = performance.getEntriesByType('navigation')[0];
-				if (location.hash && (!nav || nav.type === 'reload')) {
+				const shared =
+					location.pathname.startsWith('/themes/creator') && location.hash.startsWith('#theme=');
+				if (location.hash && !shared && (!nav || nav.type === 'reload')) {
 					history.replaceState(history.state, '', location.pathname + location.search);
 				}
 			} catch {}

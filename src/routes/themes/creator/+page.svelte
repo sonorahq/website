@@ -13,6 +13,7 @@
 		hex,
 		normal,
 		parse,
+		reachable,
 		toHsl,
 		unadjust,
 		valid,
@@ -32,7 +33,7 @@
 	} from '$lib/creator';
 	import { FIELDS } from '$lib/mock/theme';
 	import { scheme } from '$lib/scheme.svelte';
-	import { format, VARIANT_LIMIT } from '$lib/theme-file';
+	import { format, slug, VARIANT_LIMIT } from '$lib/theme-file';
 	import { ratio, readings as readingsOf, refusal, type Reading } from '$lib/readability';
 	import { groups } from '$lib/theme-tokens';
 
@@ -157,6 +158,9 @@
 			.find(Boolean) ?? null
 	);
 
+	/** Why an export is off, in words the toolbar shows, since disabled buttons take no focus. */
+	const why = $derived(blocked || stuck || (refused ? `${refused}.` : ''));
+
 	/** Keeps the editor beside its row as the panel scrolls or the window resizes, and closes it from outside. */
 	$effect(() => {
 		if (!open) return;
@@ -180,6 +184,11 @@
 			removeEventListener('pointerdown', away, true);
 			removeEventListener('keydown', escape);
 		};
+	});
+
+	/** Keeps the open editor's token outlined whenever nothing else is, so the preview shows what is being edited. */
+	$effect(() => {
+		if (open && focus === null) focus = open;
 	});
 
 	/** Moves the keyboard into the editor whenever it opens or switches to another token. */
@@ -243,17 +252,27 @@
 		} catch {}
 	});
 
-	/** Imports the theme a `#theme=` link carries and drops the fragment once it is in. */
+	/**
+	 * Imports the theme a `#theme=` link carries and drops the fragment once it is in. On the first
+	 * load the router starts only after the page mounts, so the fragment goes a task later.
+	 */
 	function linked(): boolean {
 		const hash = new URLSearchParams(location.hash.slice(1)).get('theme');
 		if (!hash) return false;
+		let theme: Imported;
 		try {
-			take(bring(hash));
-			replaceState(location.pathname, {});
-			return true;
+			theme = bring(hash);
 		} catch {
 			return false;
 		}
+		take(theme);
+		const drop = () => replaceState(location.pathname, {});
+		try {
+			drop();
+		} catch {
+			setTimeout(drop);
+		}
+		return true;
 	}
 
 	/** A variant that starts from the palette with id `id`. */
@@ -312,9 +331,11 @@
 		if (variants.length === 1 && !variants[0].label.trim()) {
 			variants[0].label = isDark(colors.background) ? 'Dark' : 'Light';
 		}
-		const taken = new Set(variants.map((variant) => variant.label.trim()));
-		let number = variants.length + 1;
-		while (taken.has(`Variant ${number}`)) number++;
+		const taken = new Set(
+			variants.map((variant, index) => slug(variant.label) || `variant-${index + 1}`)
+		);
+		let number = 2;
+		while (taken.has(slug(`Variant ${number}`))) number++;
 		variants.push({ ...copy, label: `Variant ${number}` });
 		active = variants.length - 1;
 	}
@@ -335,13 +356,12 @@
 	function set(token: string, value: string) {
 		if (!parse(value)) return;
 		const wanted = normal(value);
-		const base = normal(unadjust(wanted, current.shift));
-		if (!near(adjust(base, current.shift), wanted)) {
+		if (!reachable(wanted, current.shift)) {
 			bake();
 			current.base[token] = wanted;
 			return;
 		}
-		current.base[token] = base;
+		current.base[token] = normal(unadjust(wanted, current.shift));
 	}
 
 	/** Folds the sliders into every colour of the open variant, so they start from zero again. */
@@ -486,18 +506,6 @@
 		}
 		stuck = '';
 		goto('/themes/submit?from=creator');
-	}
-
-	/** Whether two colours differ by no more than rounding. */
-	function near(a: string, b: string): boolean {
-		const [x, y] = [parse(a), parse(b)];
-		if (!x || !y) return false;
-		return (
-			Math.abs(x.r - y.r) <= 2 &&
-			Math.abs(x.g - y.g) <= 2 &&
-			Math.abs(x.b - y.b) <= 2 &&
-			Math.abs(x.a - y.a) <= 2 / 255
-		);
 	}
 
 	/** The worst reading this token takes part in. */
@@ -717,7 +725,7 @@
 								aria-expanded={open === token}
 								onclick={(event) => toggle(token, event.currentTarget)}
 								onfocus={() => (focus = token)}
-								onblur={() => open !== token && (focus = null)}
+								onblur={() => (focus = null)}
 							>
 								<span class="text">{token}</span>
 								{#if edited.has(token)}<span class="dot" title="Edited"></span>{/if}
@@ -781,7 +789,7 @@
 						</button>
 					</span>
 				</div>
-				{#if blocked || stuck}<p class="why" role="status">{blocked ?? stuck}</p>{/if}
+				{#if why}<p class="why" role="status">{why}</p>{/if}
 			</div>
 			<TokenMap {colors} {labels} bind:focus bind:loaded onpick={reveal}>
 				<Specimens {colors} />
@@ -968,7 +976,7 @@
 		background: var(--bg);
 	}
 
-	/* why every export is off, in words a keyboard reaches too, since the disabled buttons take no focus */
+	/* why an export is off, in words a keyboard reaches too, since the disabled buttons take no focus */
 	.why {
 		flex-basis: 100%;
 		margin: 0;

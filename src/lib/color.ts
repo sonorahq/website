@@ -130,6 +130,23 @@ export function unadjust(value: string, shift: Shift): string {
 	);
 }
 
+/**
+ * Whether some colour turns into `value` under `shift`. Raised lightness lifts every colour off
+ * black and lowered lightness or saturation caps them, so a colour outside that range has no
+ * colour `unadjust` could return without clipping.
+ */
+export function reachable(value: string, shift: Shift): boolean {
+	const color = parse(value);
+	if (!color) return false;
+	const { s, l } = toHsl(color);
+	const lightness = shift.lightness / 100;
+	const saturation = shift.saturation / 100;
+	const slack = 0.5 / 255;
+	const [low, high] = lightness >= 0 ? [lightness, 1] : [0, 1 + lightness];
+	const most = saturation >= 0 ? 1 : 1 + saturation;
+	return l >= low - slack && l <= high + slack && s <= most + slack;
+}
+
 /** Relative luminance as WCAG defines it. */
 export function luminance({ r, g, b }: Rgba): number {
 	const linear = (channel: number) => {
