@@ -21,10 +21,9 @@
 	/** Site links shared by the inline nav and the narrow screen menu. */
 	const links = $derived([
 		{ href: `${home}#steps`, label: 'Install' },
-		{ href: `${home}#about`, label: 'Features' },
 		{ href: `${home}#community`, label: 'Community' },
 		{ href: '/docs', label: 'Docs' },
-		{ href: '/themes', label: 'Themes' },
+		{ href: '/themes', label: 'Themes', fresh: true },
 		{ href: '/faq', label: 'FAQ' },
 		{ href: '/changelog', label: 'Changelog' }
 	]);
@@ -74,7 +73,10 @@
 			</a>
 			<nav>
 				{#each links as link (link.label)}
-					<a href={link.href}>{link.label}</a>
+					<a href={link.href}>
+						{link.label}
+						{#if link.fresh}<span class="new">New</span>{/if}
+					</a>
 				{/each}
 			</nav>
 		</div>
@@ -114,7 +116,10 @@
 	{#if open}
 		<nav id="menu" class="menu" aria-label="Menu" transition:fly={{ y: -8, duration }}>
 			{#each links as link (link.label)}
-				<a href={link.href} onclick={() => (open = false)}>{link.label}</a>
+				<a href={link.href} onclick={() => (open = false)}>
+					{link.label}
+					{#if link.fresh}<span class="new">New</span>{/if}
+				</a>
 			{/each}
 			<a href={repo} class="repo" onclick={() => (open = false)}>
 				<Mark name="github" />
@@ -182,6 +187,23 @@
 		gap: 22px;
 		font-size: 13px;
 		color: var(--muted-fg);
+	}
+
+	.left nav a {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	/* marks a link to something just added */
+	.new {
+		padding: 2px 6px;
+		border-radius: 999px;
+		background: var(--primary);
+		color: var(--primary-fg);
+		font-size: 10px;
+		font-weight: 600;
+		line-height: 1.2;
 	}
 
 	nav a:hover,
