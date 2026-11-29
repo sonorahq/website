@@ -219,6 +219,10 @@
 		menu.close();
 	});
 
+	$effect(() => {
+		player.wake();
+	});
+
 	onDestroy(() => {
 		player.release();
 		together.release();

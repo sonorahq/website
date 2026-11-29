@@ -1,6 +1,6 @@
 export type Stop = { screen: string; tab?: string; id?: string };
 
-let trail: Stop[] = $state([{ screen: 'album', id: 'airs' }]);
+let trail: Stop[] = $state([{ screen: 'playlist', id: 'quiet-hours' }]);
 let at = $state(0);
 
 const same = (one: Stop, other: Stop) =>
