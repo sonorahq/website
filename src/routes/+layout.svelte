@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import '../app.css';
 	import SiteFooter from '$lib/components/SiteFooter.svelte';
@@ -39,5 +40,7 @@
 
 <div class="page-column">
 	{@render children()}
-	<SiteFooter />
+	{#if !page.url.pathname.startsWith('/themes/creator')}
+		<SiteFooter />
+	{/if}
 </div>

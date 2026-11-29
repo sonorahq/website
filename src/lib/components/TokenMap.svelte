@@ -96,12 +96,12 @@
 		const resized = new ResizeObserver(() => place());
 		resized.observe(root);
 		const scrolled = () => place();
-		root.addEventListener('scroll', scrolled, true);
+		document.addEventListener('scroll', scrolled, true);
 		requestAnimationFrame(scan);
 		return () => {
 			watch.disconnect();
 			resized.disconnect();
-			root.removeEventListener('scroll', scrolled, true);
+			document.removeEventListener('scroll', scrolled, true);
 			clearTimeout(settle);
 			cancelAnimationFrame(queued);
 			scanning++;

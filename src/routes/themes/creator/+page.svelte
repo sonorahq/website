@@ -80,6 +80,10 @@
 	let notice = $state('');
 	let restored = $state(false);
 	let list = $state<HTMLElement | null>(null);
+	/** The panel on the left, which scrolls on its own. */
+	let side = $state<HTMLElement | null>(null);
+	/** The canvas with the mock and the parts under it, which scrolls on its own. */
+	let canvas = $state<HTMLElement | null>(null);
 
 	const current = $derived(variants[Math.min(active, variants.length - 1)]);
 	const colors = $derived(paint(current));
@@ -298,14 +302,35 @@
 		if (performance.now() > held) focus = token;
 	}
 
-	/** Scrolls the first place `token` shows into view, in the mock or among the parts under it. */
+	/**
+	 * Opens or closes `token`'s row. Closing the row open above it would pull this one up, so the
+	 * panel scrolls by the same amount and the row stays under the pointer.
+	 */
+	function toggle(token: string, from: HTMLElement) {
+		const row = from.closest('.token');
+		const before = row?.getBoundingClientRect().top ?? 0;
+		open = open === token ? null : token;
+		requestAnimationFrame(() => {
+			if (row && side) side.scrollTop += row.getBoundingClientRect().top - before;
+		});
+		if (open) locate(token);
+	}
+
+	/** Scrolls the canvas to the first place `token` shows, in the mock or among the parts under it. */
 	function locate(token: string) {
 		focus = token;
 		held = performance.now() + HOLD;
 		setTimeout(() => {
 			const spot =
 				document.querySelector('.marks .ring') ?? document.querySelector('.specimens .lit');
-			spot?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+			if (!spot || !canvas) return;
+			const view = canvas.getBoundingClientRect();
+			const box = spot.getBoundingClientRect();
+			if (box.top >= view.top && box.bottom <= view.bottom) return;
+			canvas.scrollBy({
+				top: box.top + box.height / 2 - (view.top + view.height / 2),
+				behavior: 'smooth'
+			});
 		}, 60);
 	}
 
@@ -393,336 +418,334 @@
 </svelte:head>
 
 <section class="creator">
-	<header class="top">
-		<div class="titles">
+	<aside class="panel" aria-label="Theme" bind:this={side}>
+		<header class="title">
 			<a class="kicker" href="/themes">Themes</a>
 			<h1>Theme creator</h1>
-		</div>
-		<div class="actions">
-			<span class="tip" data-tip={blocked}>
-				{#if link}
-					<a class="btn btn-primary" href={link}>Open in Sonora <Glyph name="arrow-right" /></a>
-				{:else}
-					<button type="button" class="btn btn-primary" disabled>Open in Sonora</button>
-				{/if}
-			</span>
-			<span class="tip" data-tip={blocked}>
-				<button type="button" class="btn btn-secondary" disabled={!ready} onclick={download}>
-					<Glyph name="arrow-down" /> Download
-				</button>
-			</span>
-			<span class="tip" data-tip={blocked}>
-				<button type="button" class="btn btn-secondary" disabled={!ready} onclick={share}>
-					{notice || 'Copy link'}
-				</button>
-			</span>
-			<span class="tip" data-tip={blocked ?? (refused ? `${refused}.` : undefined)}>
-				<button
-					type="button"
-					class="btn btn-secondary"
-					disabled={!ready || !!refused}
-					onclick={submit}
-				>
-					Submit
-				</button>
-			</span>
-		</div>
-	</header>
-
-	<div class="workspace">
-		<div class="stage">
-			<div class="bar">
-				<Checkbox bind:checked={labels}>Labels</Checkbox>
+		</header>
+		<section class="block">
+			<div class="fields">
+				<label class="field">
+					<span>Name</span>
+					<input type="text" bind:value={name} maxlength="64" placeholder="My theme" />
+				</label>
+				<label class="field">
+					<span>Author</span>
+					<input type="text" bind:value={author} maxlength="64" placeholder="Your name" />
+				</label>
 			</div>
-			<TokenMap {colors} {labels} bind:focus onpick={reveal} />
-			<Specimens {colors} bind:focus onpick={reveal} />
-		</div>
 
-		<aside class="panel" aria-label="Theme">
-			<section class="block">
-				<div class="fields">
-					<label class="field">
-						<span>Name</span>
-						<input type="text" bind:value={name} maxlength="64" placeholder="My theme" />
-					</label>
-					<label class="field">
-						<span>Author</span>
-						<input type="text" bind:value={author} maxlength="64" placeholder="Your name" />
-					</label>
-				</div>
-
-				<div class="variants" role="tablist" aria-label="Variants">
-					{#each variants as variant, index (index)}
-						<span class="variant" class:on={index === active}>
+			<div class="variants" role="tablist" aria-label="Variants">
+				{#each variants as variant, index (index)}
+					<span class="variant" class:on={index === active}>
+						<button
+							type="button"
+							role="tab"
+							aria-selected={index === active}
+							onclick={() => (active = index)}
+						>
+							{variant.label.trim() || (variants.length > 1 ? `Variant ${index + 1}` : name)}
+						</button>
+						{#if variants.length > 1}
 							<button
 								type="button"
-								role="tab"
-								aria-selected={index === active}
-								onclick={() => (active = index)}
+								class="drop"
+								aria-label="Remove {variant.label || `variant ${index + 1}`}"
+								onclick={() => removeVariant(index)}><Glyph name="x" size={12} /></button
 							>
-								{variant.label.trim() || (variants.length > 1 ? `Variant ${index + 1}` : name)}
-							</button>
-							{#if variants.length > 1}
-								<button
-									type="button"
-									class="drop"
-									aria-label="Remove {variant.label || `variant ${index + 1}`}"
-									onclick={() => removeVariant(index)}><Glyph name="x" size={12} /></button
-								>
-							{/if}
-						</span>
-					{/each}
-					{#if variants.length < VARIANT_LIMIT}
-						<button type="button" class="variant add" onclick={addVariant}>
-							<Glyph name="plus" size={12} /> Variant
-						</button>
-					{/if}
-				</div>
-
-				{#if variants.length > 1}
-					<label class="field">
-						<span>Variant name</span>
-						<input
-							type="text"
-							bind:value={current.label}
-							maxlength="32"
-							placeholder="Dark, Light, Night…"
-						/>
-					</label>
-				{/if}
-
-				<label class="field">
-					<span>Start from</span>
-					<select value={current.source} onchange={(event) => choose(event.currentTarget.value)}>
-						{#if current.source === IMPORTED}
-							<option value={IMPORTED}>Imported</option>
 						{/if}
-						{#each ['Built in', 'Community'] as group (group)}
-							<optgroup label={group}>
-								{#each sources.filter((item) => item.group === group) as item (item.id)}
-									<option value={item.id}>{item.title}</option>
-								{/each}
-							</optgroup>
-						{/each}
-					</select>
-				</label>
-
-				{#if importing}
-					<label class="field">
-						<span>Theme file or sonora:// link</span>
-						<textarea bind:value={pasted} rows="4" spellcheck="false"></textarea>
-					</label>
-					{#if problem}<p class="problem">{problem}</p>{/if}
-					<div class="row-actions">
-						<button
-							type="button"
-							class="btn btn-secondary small"
-							onclick={() => ((importing = false), (problem = ''))}>Cancel</button
-						>
-						<button
-							type="button"
-							class="btn btn-primary small"
-							disabled={!pasted.trim()}
-							onclick={addPasted}>Import</button
-						>
-					</div>
-				{:else}
-					<button type="button" class="link" onclick={() => (importing = true)}>Import</button>
-				{/if}
-			</section>
-
-			<section class="block">
-				<div class="head">
-					<h2>Shift every colour</h2>
-					{#if shifted}
-						<span class="head-actions">
-							<button type="button" class="link" onclick={bake}>Apply</button>
-							<button type="button" class="link" onclick={() => (current.shift = { ...NO_SHIFT })}>
-								Reset
-							</button>
-						</span>
-					{/if}
-				</div>
-				{#each SLIDERS as slider (slider.key)}
-					<label class="slider">
-						<span>{slider.label}</span>
-						<input
-							type="range"
-							min={slider.min}
-							max={slider.max}
-							bind:value={current.shift[slider.key]}
-							style:--track={tracks[slider.key]}
-						/>
-						<output>
-							{current.shift[slider.key] > 0 ? '+' : ''}{current.shift[slider.key]}{slider.unit}
-						</output>
-					</label>
-				{/each}
-			</section>
-
-			<section class="block colours" bind:this={list}>
-				<h2>Colours</h2>
-				{#each groups as group (group.area)}
-					<h3>{group.area}</h3>
-					<ul>
-						{#each group.tokens as token (token)}
-							{@const reading = worst(token)}
-							<li
-								class="token"
-								class:open={open === token}
-								class:lit={focus === token}
-								data-token={token}
-								onpointerenter={() => hover(token)}
-								onpointerleave={() => hover(null)}
-							>
-								<label class="swatch" style:--swatch={colors[token]}>
-									{#if restored}
-										<input
-											type="color"
-											value={colors[token].slice(0, 7)}
-											oninput={(event) => pick(token, event.currentTarget.value)}
-											aria-label="Pick {token}"
-										/>
-									{/if}
-								</label>
-								<button
-									type="button"
-									class="token-name"
-									aria-expanded={open === token}
-									onclick={() => {
-										open = open === token ? null : token;
-										if (open) locate(token);
-									}}
-									onfocus={() => (focus = token)}
-									onblur={() => (focus = null)}
-								>
-									<span class="text">{token}</span>
-									{#if edited.has(token)}<span class="dot" title="Edited"></span>{/if}
-									{#if reading && reading.level !== 'good'}
-										<span class="flag {reading.level}">{ratio(reading.ratio)}</span>
-									{/if}
-								</button>
-								<input
-									class="hex"
-									type="text"
-									spellcheck="false"
-									value={colors[token]}
-									aria-label="{token} as hex"
-									onchange={(event) => {
-										const value = event.currentTarget.value;
-										if (valid(value)) set(token, value);
-										else event.currentTarget.value = colors[token];
-									}}
-								/>
-								{#if open === token}
-									<div class="more">
-										<label class="slider">
-											<span>Opacity</span>
-											<input
-												type="range"
-												min="0"
-												max="100"
-												value={alpha(token)}
-												style:--track="linear-gradient(90deg, transparent, {colors[token].slice(
-													0,
-													7
-												)}), {CHECKS}"
-												oninput={(event) => opacity(token, +event.currentTarget.value)}
-											/>
-											<output>{alpha(token)}%</output>
-										</label>
-										{#each readings.filter((item) => item.front === token || item.on === token) as item (item.front + item.on + item.over)}
-											<div class="pairing">
-												<span
-													class="sample"
-													style:--front={colors[item.front]}
-													style:--on={colors[item.on]}
-													style:--under={colors[item.over ?? 'background']}>Aa</span
-												>
-												<span class="pair">
-													<code>{item.front}</code> on <code>{item.on}</code>
-												</span>
-												<span class="ratio {item.level}">{ratio(item.ratio)}</span>
-											</div>
-										{/each}
-										{#if edited.has(token)}
-											<button type="button" class="link" onclick={() => reset(token)}>Reset</button>
-										{/if}
-									</div>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-				{/each}
-			</section>
-			<section class="block">
-				<div class="head">
-					<h2>Readability</h2>
-					<span class="verdict" class:fine={!failing.length} class:broken>
-						{broken
-							? `${broken} unreadable`
-							: failing.length
-								? `${failing.length} to fix`
-								: 'All readable'}
 					</span>
-				</div>
-				{#if failing.length}
-					<ul class="readings">
-						{#each failing as reading (reading.front + reading.on + reading.over)}
-							<li>
-								<button
-									type="button"
-									class="reading"
-									onpointerenter={() => (focus = reading.on)}
-									onpointerleave={() => (focus = null)}
-									onclick={() => reveal(reading.on)}
-								>
-									<span
-										class="sample"
-										style:--front={colors[reading.front]}
-										style:--on={colors[reading.on]}
-										style:--under={colors[reading.over ?? 'background']}>Aa</span
-									>
-									<span class="pair">
-										<code>{reading.front}</code> on <code>{reading.on}</code>
-									</span>
-									<span class="ratio {reading.level}">{ratio(reading.ratio)}</span>
-								</button>
-							</li>
-						{/each}
-					</ul>
+				{/each}
+				{#if variants.length < VARIANT_LIMIT}
+					<button type="button" class="variant add" onclick={addVariant}>
+						<Glyph name="plus" size={12} /> Variant
+					</button>
 				{/if}
-			</section>
-		</aside>
+			</div>
+
+			{#if variants.length > 1}
+				<label class="field">
+					<span>Variant name</span>
+					<input
+						type="text"
+						bind:value={current.label}
+						maxlength="32"
+						placeholder="Dark, Light, Night…"
+					/>
+				</label>
+			{/if}
+
+			<label class="field">
+				<span>Start from</span>
+				<select value={current.source} onchange={(event) => choose(event.currentTarget.value)}>
+					{#if current.source === IMPORTED}
+						<option value={IMPORTED}>Imported</option>
+					{/if}
+					{#each ['Built in', 'Community'] as group (group)}
+						<optgroup label={group}>
+							{#each sources.filter((item) => item.group === group) as item (item.id)}
+								<option value={item.id}>{item.title}</option>
+							{/each}
+						</optgroup>
+					{/each}
+				</select>
+			</label>
+
+			{#if importing}
+				<label class="field">
+					<span>Theme file or sonora:// link</span>
+					<textarea bind:value={pasted} rows="4" spellcheck="false"></textarea>
+				</label>
+				{#if problem}<p class="problem">{problem}</p>{/if}
+				<div class="row-actions">
+					<button
+						type="button"
+						class="btn btn-secondary small"
+						onclick={() => ((importing = false), (problem = ''))}>Cancel</button
+					>
+					<button
+						type="button"
+						class="btn btn-primary small"
+						disabled={!pasted.trim()}
+						onclick={addPasted}>Import</button
+					>
+				</div>
+			{:else}
+				<button type="button" class="link" onclick={() => (importing = true)}>Import</button>
+			{/if}
+		</section>
+
+		<section class="block">
+			<div class="head">
+				<h2>Shift every colour</h2>
+				{#if shifted}
+					<span class="head-actions">
+						<button type="button" class="link" onclick={bake}>Apply</button>
+						<button type="button" class="link" onclick={() => (current.shift = { ...NO_SHIFT })}>
+							Reset
+						</button>
+					</span>
+				{/if}
+			</div>
+			{#each SLIDERS as slider (slider.key)}
+				<label class="slider">
+					<span>{slider.label}</span>
+					<input
+						type="range"
+						min={slider.min}
+						max={slider.max}
+						bind:value={current.shift[slider.key]}
+						style:--track={tracks[slider.key]}
+					/>
+					<output>
+						{current.shift[slider.key] > 0 ? '+' : ''}{current.shift[slider.key]}{slider.unit}
+					</output>
+				</label>
+			{/each}
+		</section>
+
+		<section class="block colours" bind:this={list}>
+			<h2>Colours</h2>
+			{#each groups as group (group.area)}
+				<h3>{group.area}</h3>
+				<ul>
+					{#each group.tokens as token (token)}
+						{@const reading = worst(token)}
+						<li
+							class="token"
+							class:open={open === token}
+							class:lit={focus === token}
+							data-token={token}
+							onpointerenter={() => hover(token)}
+							onpointerleave={() => hover(null)}
+						>
+							<label class="swatch" style:--swatch={colors[token]}>
+								{#if restored}
+									<input
+										type="color"
+										value={colors[token].slice(0, 7)}
+										oninput={(event) => pick(token, event.currentTarget.value)}
+										aria-label="Pick {token}"
+									/>
+								{/if}
+							</label>
+							<button
+								type="button"
+								class="token-name"
+								aria-expanded={open === token}
+								onclick={(event) => toggle(token, event.currentTarget)}
+								onfocus={() => (focus = token)}
+								onblur={() => (focus = null)}
+							>
+								<span class="text">{token}</span>
+								{#if edited.has(token)}<span class="dot" title="Edited"></span>{/if}
+								{#if reading && reading.level !== 'good'}
+									<span
+										class="flag {reading.level}"
+										title="Lowest contrast ratio this colour is part of"
+										>{ratio(reading.ratio)}</span
+									>
+								{/if}
+							</button>
+							<input
+								class="hex"
+								type="text"
+								spellcheck="false"
+								value={colors[token]}
+								aria-label="{token} as hex"
+								onchange={(event) => {
+									const value = event.currentTarget.value;
+									if (valid(value)) set(token, value);
+									else event.currentTarget.value = colors[token];
+								}}
+							/>
+							{#if open === token}
+								<div class="more">
+									<label class="slider">
+										<span>Opacity</span>
+										<input
+											type="range"
+											min="0"
+											max="100"
+											value={alpha(token)}
+											style:--track="linear-gradient(90deg, transparent, {colors[token].slice(
+												0,
+												7
+											)}), {CHECKS}"
+											oninput={(event) => opacity(token, +event.currentTarget.value)}
+										/>
+										<output>{alpha(token)}%</output>
+									</label>
+									{#each readings.filter((item) => (item.front === token || item.on === token) && item.level !== 'good') as item (item.front + item.on + item.over)}
+										<div class="pairing">
+											<span
+												class="sample"
+												style:--front={colors[item.front]}
+												style:--on={colors[item.on]}
+												style:--under={colors[item.over ?? 'background']}>Aa</span
+											>
+											<span class="pair">
+												<code>{item.front}</code> on <code>{item.on}</code>
+											</span>
+											<span
+												class="ratio {item.level}"
+												title="Contrast ratio of {item.front} on {item.on}"
+												>{ratio(item.ratio)}</span
+											>
+										</div>
+									{/each}
+									{#if edited.has(token)}
+										<button type="button" class="link" onclick={() => reset(token)}>Reset</button>
+									{/if}
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/each}
+		</section>
+		<section class="block">
+			<div class="head">
+				<h2>Readability</h2>
+				<span class="verdict" class:fine={!failing.length} class:broken>
+					{broken
+						? `${broken} unreadable`
+						: failing.length
+							? `${failing.length} to fix`
+							: 'All readable'}
+				</span>
+			</div>
+			{#if failing.length}
+				<ul class="readings">
+					{#each failing as reading (reading.front + reading.on + reading.over)}
+						<li>
+							<button
+								type="button"
+								class="reading"
+								onpointerenter={() => (focus = reading.on)}
+								onpointerleave={() => (focus = null)}
+								onclick={() => reveal(reading.on)}
+							>
+								<span
+									class="sample"
+									style:--front={colors[reading.front]}
+									style:--on={colors[reading.on]}
+									style:--under={colors[reading.over ?? 'background']}>Aa</span
+								>
+								<span class="pair">
+									<code>{reading.front}</code> on <code>{reading.on}</code>
+								</span>
+								<span
+									class="ratio {reading.level}"
+									title="Contrast ratio of {reading.front} on {reading.on}"
+									>{ratio(reading.ratio)}</span
+								>
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	</aside>
+
+	<div class="canvas" bind:this={canvas}>
+		<div class="toolbar">
+			<Checkbox bind:checked={labels}>Labels</Checkbox>
+			<div class="actions">
+				<span class="tip" data-tip={blocked}>
+					{#if link}
+						<a class="btn btn-primary" href={link}>Open in Sonora <Glyph name="arrow-right" /></a>
+					{:else}
+						<button type="button" class="btn btn-primary" disabled>Open in Sonora</button>
+					{/if}
+				</span>
+				<span class="tip" data-tip={blocked}>
+					<button type="button" class="btn btn-secondary" disabled={!ready} onclick={download}>
+						<Glyph name="arrow-down" /> Download
+					</button>
+				</span>
+				<span class="tip" data-tip={blocked}>
+					<button type="button" class="btn btn-secondary" disabled={!ready} onclick={share}>
+						{notice || 'Copy link'}
+					</button>
+				</span>
+				<span class="tip" data-tip={blocked ?? (refused ? `${refused}.` : undefined)}>
+					<button
+						type="button"
+						class="btn btn-secondary"
+						disabled={!ready || !!refused}
+						onclick={submit}
+					>
+						Submit
+					</button>
+				</span>
+			</div>
+		</div>
+		<TokenMap {colors} {labels} bind:focus onpick={reveal} />
+		<Specimens {colors} bind:focus onpick={reveal} />
 	</div>
 </section>
 
 <style>
-	/* wider than the site's column, so the window and its labels get the room */
+	/* a full-width workspace under the site header: the panel on the left and the canvas each scroll on their own, so the page itself never moves */
 	.creator {
-		--wide: min(100vw, 1880px);
-		width: var(--wide);
-		margin-inline: calc((100% - var(--wide)) / 2);
-		padding: 40px var(--gutter) 64px;
+		width: 100vw;
+		margin-inline: calc((100% - 100vw) / 2);
+		height: calc(100dvh - var(--header));
+		display: grid;
+		grid-template-columns: 380px minmax(0, 1fr);
+		border-top: 1px solid var(--border);
 	}
 
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 16px 32px;
-		margin-bottom: 24px;
-	}
-
-	.titles {
+	.title {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 6px;
+		padding: 18px 18px 4px;
 	}
 
 	h1 {
-		font-size: 36px;
+		font-size: 22px;
 	}
 
 	.actions {
@@ -768,34 +791,36 @@
 		font-size: 13px;
 	}
 
-	.workspace {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 380px;
-		gap: 24px;
-		align-items: start;
-	}
-
-	.stage {
+	.canvas {
 		min-width: 0;
+		overflow-y: auto;
+		padding: 0 28px 40px;
+		scrollbar-width: thin;
 	}
 
-	.bar {
+	/* stays at the top of the canvas, so the labels switch and the exports are always in reach */
+	.toolbar {
+		position: sticky;
+		top: 0;
+		z-index: 6;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		margin-bottom: 12px;
+		margin-bottom: 8px;
+		padding: 14px 0;
+		background: var(--bg);
+	}
+
+	.toolbar .btn {
+		height: 34px;
+		padding: 0 14px;
 		font-size: 13px;
-		color: var(--muted-fg);
 	}
 
 	.panel {
-		position: sticky;
-		top: 16px;
-		max-height: calc(100vh - 32px);
 		overflow-y: auto;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
+		border-right: 1px solid var(--border);
 		background: var(--card);
 		scrollbar-width: thin;
 	}
@@ -1175,24 +1200,30 @@
 	}
 
 	@media (max-width: 1100px) {
-		.workspace {
-			grid-template-columns: minmax(0, 1fr);
+		.creator {
+			display: flex;
+			flex-direction: column-reverse;
+			height: auto;
 		}
 
-		.stage,
+		.panel,
+		.canvas {
+			overflow: visible;
+		}
+
 		.panel {
-			position: static;
-			max-height: none;
+			border-right: 0;
+			border-top: 1px solid var(--border);
+		}
+
+		.toolbar {
+			flex-wrap: wrap;
 		}
 	}
 
 	@media (max-width: 640px) {
-		.creator {
+		.canvas {
 			padding-inline: 16px;
-		}
-
-		h1 {
-			font-size: 28px;
 		}
 
 		.fields {
