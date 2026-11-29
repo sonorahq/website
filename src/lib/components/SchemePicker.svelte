@@ -70,9 +70,7 @@
 						class:on={scheme.current === name}
 						onclick={() => pick(name)}
 					>
-						<span class="swatch" style:background={colors.bg}>
-							<i style:background={colors.accent}></i>
-						</span>
+						<span class="swatch" style:--page={colors.bg} style:--accent={colors.accent}></span>
 						{name}
 						{#if name === ADAPTIVE}<span class="hint">from the cover</span>{/if}
 					</button>
@@ -153,22 +151,14 @@
 		color: var(--fg);
 	}
 
+	/* the page colour at the top left and the accent at the bottom right, like the theme cards */
 	.swatch {
-		position: relative;
-		width: 22px;
+		width: 16px;
 		height: 16px;
 		flex: none;
-		border-radius: 5px;
-		box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.35);
-	}
-
-	.swatch i {
-		position: absolute;
-		right: 4px;
-		bottom: 4px;
-		width: 6px;
-		height: 6px;
-		border-radius: 999px;
+		border-radius: 50%;
+		background: linear-gradient(135deg, var(--page) 50%, var(--accent) 50%);
+		box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.3);
 	}
 
 	.hint {
