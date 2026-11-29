@@ -17,7 +17,7 @@
 	/** On the adaptive scheme the page follows the cover playing in the app mock, and the tokens ease to it. */
 	$effect(() => {
 		const style = document.documentElement.style;
-		const follow = scheme.current === ADAPTIVE && site.tint !== DEFAULT_TINT;
+		const follow = !scheme.pinned && scheme.current === ADAPTIVE && site.tint !== DEFAULT_TINT;
 		for (const [name, value] of Object.entries(tokens(ADAPTIVE, site.tint))) {
 			if (follow) style.setProperty(name, value);
 			else style.removeProperty(name);

@@ -29,6 +29,7 @@
 		type Packed
 	} from '$lib/creator';
 	import { FIELDS } from '$lib/mock/theme';
+	import { scheme } from '$lib/scheme.svelte';
 	import { format, VARIANT_LIMIT } from '$lib/theme-file';
 	import { ratio, readings as readingsOf, refusal, type Reading } from '$lib/readability';
 	import { groups } from '$lib/theme-tokens';
@@ -137,6 +138,12 @@
 			)
 			.find(Boolean) ?? null
 	);
+
+	/** The site wears plain Dark or Light here, so nothing around the theme competes with it. */
+	onMount(() => {
+		scheme.pin();
+		return () => scheme.unpin();
+	});
 
 	onMount(() => {
 		const hash = new URLSearchParams(location.hash.slice(1)).get('theme');

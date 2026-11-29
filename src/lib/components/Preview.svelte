@@ -87,7 +87,6 @@
 	.frame {
 		width: max-content;
 		max-width: 100%;
-		border: 1px solid var(--border);
 		border-radius: 12px;
 		overflow: hidden;
 		background: var(--bg);
@@ -101,8 +100,8 @@
 
 	.ghost {
 		display: none;
-		width: 1172px;
-		height: 732px;
+		width: 1170px;
+		height: 730px;
 	}
 
 	@media (min-width: 1280px) {

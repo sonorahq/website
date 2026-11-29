@@ -15,7 +15,9 @@
 			root.classList.add('js');
 
 			try {
-				const scheme = localStorage.getItem('scheme');
+				// the theme creator wears plain Dark or Light, so the site never competes with the theme
+				const plain = location.pathname.startsWith('/themes/creator');
+				const scheme = localStorage.getItem('scheme') ?? (plain ? 'Dark' : null);
 				if (scheme) {
 					const slug = scheme
 						.toLowerCase()
@@ -30,8 +32,9 @@
 						'rose-pine-dawn',
 						'solarized-light'
 					];
-					root.dataset.scheme = slug;
-					root.dataset.theme = light.includes(slug) ? 'light' : 'dark';
+					const bright = light.includes(slug);
+					root.dataset.scheme = plain ? (bright ? 'light' : 'dark') : slug;
+					root.dataset.theme = bright ? 'light' : 'dark';
 				}
 			} catch {}
 

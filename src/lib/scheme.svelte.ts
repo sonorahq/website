@@ -84,6 +84,18 @@ export function swatch(name: string) {
 }
 
 let current = $state(ADAPTIVE);
+/** Whether a page has asked for plain Dark or Light in place of the chosen scheme. */
+let pinned = $state(false);
+
+/** The plain Dark or Light that stands in for `name` on a page that must not compete with what it shows. */
+export const plain = (name: string) => (lit(name) ? 'Light' : 'Dark');
+
+/** Puts `name` on the page root, where the stylesheet and the light rules read it. */
+function wear(name: string) {
+	const root = document.documentElement;
+	root.dataset.scheme = slug(name);
+	root.dataset.theme = lit(name) ? 'light' : 'dark';
+}
 
 function stored() {
 	try {
@@ -111,6 +123,25 @@ export const scheme = {
 		if (browser) current = stored();
 	},
 
+	/** Whether the page wears plain Dark or Light in place of the chosen scheme. */
+	get pinned() {
+		return pinned;
+	},
+
+	/**
+	 * Wears plain Dark or Light, matching how light the chosen scheme is, until `unpin`. The chosen
+	 * scheme stays saved, so other pages keep it.
+	 */
+	pin() {
+		pinned = true;
+		wear(plain(current));
+	},
+
+	unpin() {
+		pinned = false;
+		wear(current);
+	},
+
 	/** Puts on `name`, crossfading the whole page where the browser can and the visitor allows motion. */
 	select(name: string) {
 		if (!browser) {
@@ -121,8 +152,7 @@ export const scheme = {
 		const root = document.documentElement;
 		const apply = async () => {
 			current = name;
-			root.dataset.scheme = slug(name);
-			root.dataset.theme = lit(name) ? 'light' : 'dark';
+			wear(pinned ? plain(name) : name);
 
 			try {
 				if (name === ADAPTIVE) localStorage.removeItem(KEY);

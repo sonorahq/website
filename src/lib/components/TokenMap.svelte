@@ -523,10 +523,9 @@
 		}
 	}
 
-	/* the window has the rounded corners of a desktop window, edged like one */
+	/* the window has the rounded corners of a desktop window */
 	.window :global(.sizer) {
 		border-radius: 12px;
-		box-shadow: 0 0 0 1px var(--border);
 	}
 
 	.probing :global(*) {
