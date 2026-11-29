@@ -2,6 +2,7 @@
 	import Glyph from '$lib/components/Glyph.svelte';
 	import ThemeCard from '$lib/components/ThemeCard.svelte';
 	import { names, submit as manual, themes, variant, type ThemeVariant } from '$lib/data/themes';
+	import { refusal } from '$lib/readability';
 	import { check, family, read, slug, slugged, VARIANT_LIMIT } from '$lib/theme-file';
 	import { onMount } from 'svelte';
 
@@ -71,6 +72,10 @@
 					fail
 				);
 				const variants = files.map(([stem, file]) => variant(stem ?? id, file));
+				for (const one of variants) {
+					const reason = refusal(one.title, one.colors);
+					if (reason) return { problem: `${reason}.` };
+				}
 				const name = single ? variants[0].name : names(id, variants);
 				return { variants, name };
 			} catch (error) {

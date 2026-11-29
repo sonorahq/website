@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { refusal } from '../src/lib/readability';
 import { githubProfile } from '../src/lib/theme-submitter';
 import {
 	check,
@@ -164,6 +165,10 @@ function validate(submission: Submission): [string | null, Canonical][] {
 		submission.files.map((file) => [file.name, file.text]),
 		fail
 	);
+	for (const [, file] of files) {
+		const reason = refusal(file.name, file.theme);
+		if (reason) fail(reason);
+	}
 	link(submission.id, files, fail);
 	return files;
 }

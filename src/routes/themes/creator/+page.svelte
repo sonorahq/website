@@ -5,11 +5,9 @@
 	import TokenMap from '$lib/components/TokenMap.svelte';
 	import {
 		adjust,
-		contrast,
 		dark as isDark,
 		hex,
 		normal,
-		over,
 		parse,
 		toHsl,
 		unadjust,
@@ -30,7 +28,8 @@
 	} from '$lib/creator';
 	import { FIELDS } from '$lib/mock/theme';
 	import { format, VARIANT_LIMIT } from '$lib/theme-file';
-	import { groups, pairings, type Pairing } from '$lib/theme-tokens';
+	import { ratio, readings as readingsOf, refusal, type Reading } from '$lib/readability';
+	import { groups } from '$lib/theme-tokens';
 
 	/**
 	 * One variant being made. Edits land in `base`, undone by the sliders' `shift`, so the
@@ -47,9 +46,6 @@
 
 	/** What the page keeps in the visitor's browser between visits. */
 	type Saved = { name: string; author: string; variants: Variant[]; active: number };
-
-	/** A pairing as it reads with the colours on show. */
-	type Reading = Pairing & { ratio: number; level: 'good' | 'low' | 'bad' };
 
 	const STORE = 'sonora-theme-creator';
 	/** Where the submit page picks up the files the creator hands it. */
@@ -122,27 +118,22 @@
 	const link = $derived(ready ? install(ready) : null);
 
 	/** Every pairing with the colours on show, worst first. */
-	const readings = $derived.by(() => {
-		const flat = (token: string): Rgba => {
-			const color = parse(colors[token]) ?? BLACK;
-			if (token === 'background') return over(color, BLACK);
-			return over(color, flat('background'));
-		};
-		return pairings
-			.map((pairing): Reading => {
-				const ground = pairing.over
-					? over(parse(colors[pairing.on]) ?? BLACK, flat(pairing.over))
-					: flat(pairing.on);
-				const front = over(parse(colors[pairing.front]) ?? BLACK, ground);
-				const ratio = contrast(front, ground);
-				const need = pairing.kind === 'text' ? 4.5 : 3;
-				const level =
-					ratio >= need ? 'good' : ratio >= 3 && pairing.kind === 'text' ? 'low' : 'bad';
-				return { ...pairing, ratio, level };
-			})
-			.toSorted((a, b) => a.ratio - b.ratio);
-	});
+	const readings = $derived(readingsOf(colors));
 	const failing = $derived(readings.filter((reading) => reading.level !== 'good'));
+	const broken = $derived(failing.filter((reading) => reading.level === 'bad').length);
+	/** Why the theme cannot go to the gallery: the first variant with a pair that does not read. */
+	const refused = $derived(
+		variants
+			.map((variant, index) =>
+				refusal(
+					variants.length > 1
+						? variant.label.trim() || `Variant ${index + 1}`
+						: name.trim() || 'The theme',
+					paint(variant)
+				)
+			)
+			.find(Boolean) ?? null
+	);
 
 	onMount(() => {
 		labels = matchMedia('(min-width: 1100px)').matches;
@@ -324,7 +315,7 @@
 	}
 
 	function submit() {
-		if (!ready) return;
+		if (!ready || refused) return;
 		try {
 			sessionStorage.setItem(
 				HANDOFF,
@@ -339,10 +330,6 @@
 	/** The worst reading this token takes part in. */
 	function worst(token: string): Reading | undefined {
 		return readings.find((reading) => reading.front === token || reading.on === token);
-	}
-
-	function ratio(value: number) {
-		return `${value < 10 ? value.toFixed(2).replace(/0$/, '') : Math.round(value)}:1`;
 	}
 
 	function alpha(token: string) {
@@ -376,12 +363,19 @@
 			<button type="button" class="btn btn-secondary" disabled={!ready} onclick={share}>
 				Copy link
 			</button>
-			<button type="button" class="btn btn-secondary" disabled={!ready} onclick={submit}>
+			<button
+				type="button"
+				class="btn btn-secondary"
+				disabled={!ready || !!refused}
+				onclick={submit}
+			>
 				Submit
 			</button>
 		</div>
 		{#if 'problem' in packed && packed.problem}
 			<p class="hint">{packed.problem}</p>
+		{:else if ready && refused}
+			<p class="hint">{refused}. Fix it to submit.</p>
 		{:else if notice}
 			<p class="hint" role="status">{notice}</p>
 		{/if}
@@ -524,8 +518,12 @@
 			<section class="block">
 				<div class="head">
 					<h2>Readability</h2>
-					<span class="verdict" class:fine={!failing.length}>
-						{failing.length ? `${failing.length} to fix` : 'All readable'}
+					<span class="verdict" class:fine={!failing.length} class:broken>
+						{broken
+							? `${broken} unreadable`
+							: failing.length
+								? `${failing.length} to fix`
+								: 'All readable'}
 					</span>
 				</div>
 				{#if failing.length}
@@ -969,6 +967,10 @@
 
 	.verdict.fine {
 		color: var(--muted-fg);
+	}
+
+	.verdict.broken {
+		color: #f87171;
 	}
 
 	.readings,

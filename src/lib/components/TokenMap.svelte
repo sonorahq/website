@@ -32,6 +32,8 @@
 	/** One element painting a token, as fill, text or one edge of its border. */
 	type Use = { element: Element; kind: Kind; side?: Side };
 	type Box = { x: number; y: number; width: number; height: number };
+	/** A point a label may point at: one of the points a use offers, by its place in that list. */
+	type Spot = { use: Use; index: number; x: number; y: number; weight: number };
 	/** Where a label sits in its margin and the spot its line points at. */
 	type Label = { token: string; left: boolean; x: number; y: number; at: number };
 
@@ -79,6 +81,8 @@
 
 	/** Every use of each token the last scan found. Not reactive, since only positions are drawn. */
 	let uses = new Map<string, Use[]>();
+	/** The spot each label points at, kept while it stays in view so labels hold still on scroll. */
+	let anchors = new Map<string, Spot>();
 	let scanning = 0;
 	let settle = 0;
 	let queued = 0;
@@ -228,17 +232,19 @@
 		const clips = new Map<Element, DOMRect | null>();
 		const clip = (element: Element): Box | null => visible(element, app, bounds, clips);
 
-		const spots = new Map<string, { x: number; y: number; weight: number }[]>();
+		const spots = new Map<string, Spot[]>();
 		for (const [token, list] of uses) {
-			const found: { x: number; y: number; weight: number }[] = [];
+			const found: Spot[] = [];
 			for (const use of list) {
 				if (found.length >= CANDIDATES) break;
 				const box = clip(use.element);
 				if (!box) continue;
 				let taken = 0;
-				for (const point of points(use, box)) {
+				for (const [index, point] of points(use, box).entries()) {
 					if (!hits(use, point.tx ?? point.x, point.ty ?? point.y)) continue;
 					found.push({
+						use,
+						index,
 						x: point.x - origin.left,
 						y: point.y - origin.top,
 						weight: Math.log2(1 + box.width * box.height) / 4
@@ -254,10 +260,15 @@
 		const start = bounds.left - origin.left;
 		const end = bounds.right - origin.left;
 		const order = [...spots.keys()].sort((a, b) => spots.get(a)!.length - spots.get(b)!.length);
+		const kept = new Map<string, Spot>();
 		for (const token of order) {
-			let best = spots.get(token)![0];
-			let score = -Infinity;
-			for (const spot of spots.get(token)!) {
+			const before = anchors.get(token);
+			const same = spots
+				.get(token)!
+				.find((spot) => spot.use === before?.use && spot.index === before.index);
+			let best = same ?? spots.get(token)![0];
+			let score = same ? Infinity : -Infinity;
+			for (const spot of same ? [] : spots.get(token)!) {
 				const near = chosen.reduce(
 					(least, other) => Math.min(least, Math.hypot(other.x - spot.x, other.at - spot.y)),
 					SPREAD
@@ -269,9 +280,11 @@
 					best = spot;
 				}
 			}
+			kept.set(token, best);
 			const middle = (start + end) / 2;
 			chosen.push({ token, left: best.x < middle, x: best.x, y: best.y, at: best.y });
 		}
+		anchors = kept;
 		placed = labels ? stack(chosen, bounds.top - origin.top, bounds.bottom - origin.top) : [];
 
 		const list = focus ? (uses.get(focus) ?? []) : [];
@@ -478,16 +491,10 @@
 		opacity: 1;
 	}
 
-	path,
-	circle,
-	.label {
-		animation: appear 0.2s ease;
-	}
-
-	@keyframes appear {
-		from {
-			opacity: 0;
-		}
+	/* the window has the rounded corners of a desktop window, edged like one */
+	.window :global(.sizer) {
+		border-radius: 12px;
+		box-shadow: 0 0 0 1px var(--border);
 	}
 
 	.probing :global(*) {
