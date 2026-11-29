@@ -81,6 +81,8 @@ export const pairings: Pairing[] = [
 	{ front: 'primary_foreground', on: 'primary_hover', over: 'background', kind: 'text' },
 	{ front: 'danger_foreground', on: 'danger', over: 'background', kind: 'text' },
 	{ front: 'danger_foreground', on: 'danger_hover', over: 'background', kind: 'text' },
+	{ front: 'primary_foreground', on: 'primary_hover', over: 'popover', kind: 'text' },
+	{ front: 'danger_foreground', on: 'danger_hover', over: 'popover', kind: 'text' },
 	{ front: 'popover_foreground', on: 'popover', over: 'background', kind: 'text' },
 	{ front: 'popover_foreground', on: 'secondary_hover', over: 'popover', kind: 'text' },
 	{ front: 'primary', on: 'background', kind: 'graphic' },
