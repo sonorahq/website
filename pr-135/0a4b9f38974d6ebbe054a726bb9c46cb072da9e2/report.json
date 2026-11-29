@@ -1,0 +1,49 @@
+{
+  "themes": [
+    {
+      "id": "windows98",
+      "variants": [
+        {
+          "title": "Windows98",
+          "dir": "windows98/windows98",
+          "shots": {
+            "album": "windows98/windows98/album.png",
+            "menu": "windows98/windows98/menu.png",
+            "home": "windows98/windows98/home.png",
+            "queue": "windows98/windows98/queue.png",
+            "settings": "windows98/windows98/settings.png"
+          },
+          "zooms": {
+            "table": "windows98/windows98/zoom-table.png",
+            "hero": "windows98/windows98/zoom-hero.png",
+            "player": "windows98/windows98/zoom-player.png",
+            "lyrics": "windows98/windows98/zoom-lyrics.png",
+            "menu": "windows98/windows98/zoom-menu.png",
+            "sidebar": "windows98/windows98/zoom-sidebar.png",
+            "queue": "windows98/windows98/zoom-queue.png",
+            "settings": "windows98/windows98/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 4.37,
+              "fg": "#4d4d79",
+              "bg": "#c0c0c0",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "windows98/windows98/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
