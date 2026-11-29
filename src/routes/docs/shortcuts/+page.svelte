@@ -1,5 +1,4 @@
 <script lang="ts">
-	import AppButton from '$lib/components/docs/AppButton.svelte';
 	import MenuPath from '$lib/components/docs/MenuPath.svelte';
 
 	/** One row of a shortcut table. `keys` are shown as separate key caps and read left to right. */
@@ -106,63 +105,14 @@
 
 <h1>Shortcuts</h1>
 <p class="summary">
-	The tables list the default keys. On macOS, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>, except
-	for Previous song and Next song, and <kbd>Alt</kbd> is <kbd>⌥</kbd>.
+	On macOS, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>, except for Previous and Next song, and
+	<kbd>⌥</kbd>
+	for <kbd>Alt</kbd>. Change any shortcut in <MenuPath steps={['Settings', 'Keybinds']} />.
 </p>
 
 <p class="note">
-	Shortcuts work only while Sonora has focus. For keys that work everywhere, bind
+	Shortcuts work only while Sonora has focus. For global keys, bind
 	<a href="/docs/command-line">command line</a> commands in your desktop's settings.
-</p>
-
-<h2 id="rebinding">Changing a shortcut</h2>
-<p>
-	Open <MenuPath steps={['Settings', 'Keybinds']} />, click the key next to an action and press the
-	new combination. <kbd>Esc</kbd> cancels and <kbd>Backspace</kbd> leaves the action without a key. Each
-	key does one thing, so a key you take from another action stops working there.
-</p>
-<p>
-	Shuffle and Repeat have no key until you give them one. A key without <kbd>Ctrl</kbd>,
-	<kbd>Alt</kbd> or <kbd>⌘</kbd> works only while you aren't typing in a text field. The reset
-	button on a row puts that shortcut back, and <AppButton>Reset</AppButton> next to Reset all shortcuts
-	puts back every one. The keys for lists, dialogs, quick search, the cover viewer and the equalizer can't
-	be changed.
-</p>
-
-<h2 id="where">Where they work</h2>
-<p>
-	Single keys such as <kbd>Space</kbd>, <kbd>F</kbd> and <kbd>/</kbd> don't work while you type in a
-	text field. There, <kbd>Space</kbd> types a space, <kbd>Ctrl</kbd> with the arrow keys moves
-	through words and <kbd>Esc</kbd> leaves the field.
-</p>
-<p>
-	The arrow keys change the volume and skip through the song only when no list, menu or text field
-	is using them. On a page with a song list, <kbd>↑</kbd> and <kbd>↓</kbd> select rows instead.
-</p>
-<p>
-	The side buttons of your mouse and a two-finger sideways swipe on a touchpad also go back and
-	forward.
-</p>
-<p>
-	<kbd>Q</kbd> and <kbd>L</kbd> open the sidebar on the queue or the lyrics, and close it when it
-	already shows them. In the fullscreen player they open its queue and lyrics panels. <kbd>L</kbd> does
-	nothing while Show lyrics is off.
-</p>
-<p>
-	In Search, the field lists your search history as soon as the page opens and <kbd>Enter</kbd>
-	opens the full results. <kbd>Esc</kbd> closes the suggestions and leaves the field in one press.
-	After you click to play something there, <kbd>Space</kbd> pauses and resumes again. Quick search shows
-	the same history over any page.
-</p>
-<p>
-	Double-clicking the fullscreen player does the same as <kbd>F11</kbd>. To have every way into the
-	fullscreen player fill the screen, turn on
-	<MenuPath steps={['Settings', 'Appearance', 'Now playing', 'Use OS fullscreen']} />. Text size you
-	change from the keyboard is saved like the one in settings.
-</p>
-<p>
-	Equalizer shortcuts work only on the equalizer screen. Cover viewer shortcuts work while you look
-	at a cover or an artist photo you opened from its page.
 </p>
 
 {#each sections as section (section.id)}

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import MenuPath from '$lib/components/docs/MenuPath.svelte';
 	import Code from '$lib/components/docs/Code.svelte';
 	import { repo } from '$lib/data/links';
 
@@ -95,38 +94,11 @@
 
 <h1>Themes</h1>
 <p class="summary">
-	A theme is a JSON file in the themes folder. Changes to the file apply as soon as you save it.
-</p>
-
-<h2 id="choosing">Choosing a theme</h2>
-<p>
-	Pick a theme in <MenuPath steps={['Settings', 'Appearance', 'Theme']} />. For a theme with
-	variants, such as Catppuccin, click its name to pick a variant. In settings.json, set
-	<code>appearance.theme</code> to the theme's id.
-</p>
-<p class="note">
-	With <strong>Adaptive theme</strong> on, only System, Dark and Light are available. It is off by default.
-</p>
-
-<h2 id="community">Community themes</h2>
-<p>
-	Browse themes people shared on the <a href="/themes">themes page</a>, or open it with
-	<MenuPath steps={['Settings', 'Appearance', 'Theme', 'Explore community themes']} />. Press
-	<strong>Install</strong> on a theme and Sonora shows a preview and asks before adding it to your
-	themes folder. A theme with variants installs with all of them. <strong>Download</strong> saves the
-	file, or a zip for a theme with variants, to put in the folder yourself.
-</p>
-<p>
-	To remove a theme from your themes folder, press the trash button on its card in
-	<MenuPath steps={['Settings', 'Appearance', 'Theme']} />. To share your own, see
-	<a href="#format">Writing a theme</a> and <a href="/themes/submit">submit it</a>.
+	Install themes from the <a href="/themes">themes page</a>, or write your own as a JSON file in the
+	themes folder.
 </p>
 
 <h2 id="folder">The themes folder</h2>
-<p>
-	Open it with <MenuPath steps={['Settings', 'Appearance', 'Theme', 'Open folder']} />. It is next
-	to the <a href="/docs/settings">settings file</a>.
-</p>
 <table>
 	<tbody>
 		<tr><td>Linux</td><td><code>~/.config/sonora/themes/</code></td></tr>
@@ -141,42 +113,26 @@
 
 <h2 id="format">Writing a theme</h2>
 <p>
-	The id is the file's path in the themes folder without <code>.json</code>:
-	<code>fjord.json</code> is <code>fjord</code>, <code>catppuccin/mocha.json</code> is
-	<code>catppuccin/mocha</code>. The ids <code>system</code>, <code>dark</code> and
-	<code>light</code> are reserved.
-</p>
-<p>
-	A theme file has four keys: <code>name</code>, <code>author</code>, <code>version</code> and
-	<code>theme</code>. The version must be <code>1</code>.
+	Changes apply as soon as you save. Colors are hex, <code>RRGGBB</code> or <code>RRGGBBAA</code>.
+	Colors you leave out come from the Dark theme. If a file doesn't load, the reason is in the
+	<a href="/docs/logs">log</a>.
 </p>
 <Code label="themes/fjord.json" lang="json" text={example} />
 <p>
-	Colors are hex, <code>RRGGBB</code> or <code>RRGGBBAA</code>, with or without the <code>#</code>.
-	Tokens you leave out use the Dark theme's colors.
-</p>
-<p>
-	An unknown key or an invalid color makes the file invalid. If an edit breaks a theme that was
-	already loaded, its last valid version stays in use and the error goes to the
-	<a href="/docs/logs">log</a>.
+	To share your theme, <a href="/themes/submit">submit it</a>.
 </p>
 
 <h2 id="variants">Variants</h2>
 <p>
-	Files in a subfolder of the themes folder form one theme with a variant per file. Only one level
-	of subfolders is read, and symlinks are skipped.
+	Files in one subfolder become one theme with a variant each. The shared start of their names is
+	the theme's name.
 </p>
 <Code label="Folder layout" text={variants} />
-<p>
-	The words all variant names start with become the theme's name, and the rest of each name becomes
-	the variant's. The layout above is a theme called Fjord with the variants Night and Day.
-</p>
 
 <h2 id="replacing">Changing a built-in theme</h2>
 <p>
-	A theme file with a built-in theme's id replaces it. Copy a file from
-	<a href="{repo}/tree/main/assets/themes"><code>assets/themes</code></a> in Sonora's repository,
-	for example to <code>themes/catppuccin/mocha.json</code>, and edit it.
+	Copy its file from <a href="{repo}/tree/main/assets/themes"><code>assets/themes</code></a> to the same
+	path in your themes folder and edit it.
 </p>
 
 <h2 id="tokens">Color tokens</h2>
@@ -195,14 +151,9 @@
 		{/each}
 	</tbody>
 </table>
-<p>
-	<code>table_hover</code> is the hover fill of table rows, cards and sidebar entries alike.
-	<code>sidebar_accent</code> fills the sidebar entry of the page that is open.
-</p>
 
 <h2 id="overrides">Changing a single color</h2>
 <p>
-	To change a color or two, add <code>theme_overrides</code> to the appearance block in settings.json
-	instead of writing a file. Overrides apply on top of any theme, including the adaptive tint.
+	To change a color or two on any theme, add <code>theme_overrides</code> to settings.json instead.
 </p>
 <Code label="settings.json" lang="json" text={overrides} />

@@ -23,15 +23,8 @@
 
 <h1>Introduction</h1>
 <p class="summary">
-	These docs explain how Sonora works once it's installed. If you haven't installed it yet, the
-	<a href="/#steps">install steps</a> are on the home page.
-</p>
-
-<h2 id="faq">Something broken? Start with the FAQ</h2>
-<p>
-	The <a href="/faq">FAQ</a> covers the problems people run into most, like macOS saying the app is damaged,
-	no sound on Linux or a Spotify account that won't sign in. Most answers are a line or two, so check
-	there before digging through the docs.
+	How Sonora works once it's installed. To install it, see the <a href="/#steps">install steps</a>.
+	Something broken? Try the <a href="/faq">FAQ</a> first.
 </p>
 
 <h2 id="contents">What's in the docs</h2>
@@ -51,8 +44,4 @@
 	</tbody>
 </table>
 
-<h2 id="search">Finding things</h2>
-<p>
-	Press <kbd>{mac ? '⌘' : 'Ctrl'}</kbd> <kbd>K</kbd> anywhere in the docs or the FAQ to search both. Results
-	jump straight to the section that matches.
-</p>
+<p>Press <kbd>{mac ? '⌘' : 'Ctrl'}</kbd> <kbd>K</kbd> to search the docs and the FAQ.</p>
