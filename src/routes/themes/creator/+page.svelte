@@ -489,12 +489,16 @@
 									style:--under={colors[reading.over ?? 'background']}>Aa</span
 								>
 								<span class="pair">
-									<code>{reading.front}</code> on <code>{reading.on}</code>
+									<code>{reading.front}</code> on
+									<code>{reading.on}</code>{#if reading.over && reading.over !== 'background'}
+										{' '}over <code>{reading.over}</code>{/if}
 								</span>
 								<span
 									class="ratio {reading.level}"
-									title="Contrast ratio of {reading.front} on {reading.on}"
-									>{ratio(reading.ratio)}</span
+									title="Contrast ratio of {reading.front} on {reading.on}{reading.over &&
+									reading.over !== 'background'
+										? ` over ${reading.over}`
+										: ''}">{ratio(reading.ratio)}</span
 								>
 							</button>
 						</li>
@@ -753,10 +757,16 @@
 							style:--under={colors[item.over ?? 'background']}>Aa</span
 						>
 						<span class="pair">
-							<code>{item.front}</code> on <code>{item.on}</code>
+							<code>{item.front}</code> on
+							<code>{item.on}</code>{#if item.over && item.over !== 'background'}
+								{' '}over <code>{item.over}</code>{/if}
 						</span>
-						<span class="ratio {item.level}" title="Contrast ratio of {item.front} on {item.on}"
-							>{ratio(item.ratio)}</span
+						<span
+							class="ratio {item.level}"
+							title="Contrast ratio of {item.front} on {item.on}{item.over &&
+							item.over !== 'background'
+								? ` over ${item.over}`
+								: ''}">{ratio(item.ratio)}</span
 						>
 					</div>
 				{:else}

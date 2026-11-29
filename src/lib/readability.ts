@@ -54,6 +54,7 @@ export function refusal(name: string, colors: Record<string, string>): string | 
 	const bad = unreadable(colors);
 	if (!bad.length) return null;
 	const [worst] = bad;
+	const surface = worst.over && worst.over !== 'background' ? ` over ${worst.over}` : '';
 	const more = bad.length > 1 ? ` and ${bad.length - 1} more` : '';
-	return `${name} is unreadable: ${worst.front} on ${worst.on} is ${ratio(worst.ratio)}${more}. Text needs at least ${UNREADABLE}:1`;
+	return `${name} is unreadable: ${worst.front} on ${worst.on}${surface} is ${ratio(worst.ratio)}${more}. Text needs at least ${UNREADABLE}:1`;
 }
