@@ -1,0 +1,34 @@
+{
+  "themes": [
+    {
+      "id": "winamp-classic",
+      "variants": [
+        {
+          "title": "Winamp Classic",
+          "dir": "winamp-classic/winamp-classic",
+          "shots": {
+            "album": "winamp-classic/winamp-classic/album.png",
+            "menu": "winamp-classic/winamp-classic/menu.png",
+            "home": "winamp-classic/winamp-classic/home.png",
+            "queue": "winamp-classic/winamp-classic/queue.png",
+            "settings": "winamp-classic/winamp-classic/settings.png"
+          },
+          "zooms": {
+            "table": "winamp-classic/winamp-classic/zoom-table.png",
+            "hero": "winamp-classic/winamp-classic/zoom-hero.png",
+            "player": "winamp-classic/winamp-classic/zoom-player.png",
+            "lyrics": "winamp-classic/winamp-classic/zoom-lyrics.png",
+            "menu": "winamp-classic/winamp-classic/zoom-menu.png",
+            "sidebar": "winamp-classic/winamp-classic/zoom-sidebar.png",
+            "queue": "winamp-classic/winamp-classic/zoom-queue.png",
+            "settings": "winamp-classic/winamp-classic/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
