@@ -11,6 +11,7 @@
 		normal,
 		over,
 		parse,
+		toHsl,
 		unadjust,
 		valid,
 		type Rgba,
@@ -55,6 +56,8 @@
 	const HANDOFF = 'sonora-theme-creator-handoff';
 	const IMPORTED = 'imported';
 	const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
+	/** A checkerboard under a translucent track, so its alpha shows. */
+	const CHECKS = 'repeating-conic-gradient(#999 0% 25%, #ddd 0% 50%) 0 0 / 8px 8px';
 	const NO_SHIFT: Shift = { hue: 0, saturation: 0, lightness: 0 };
 	const SLIDERS: { key: keyof Shift; label: string; min: number; max: number; unit: string }[] = [
 		{ key: 'hue', label: 'Hue', min: -180, max: 180, unit: '°' },
@@ -89,7 +92,7 @@
 
 	/** The theme checked and packed for saving, or why it cannot be yet. */
 	const packed = $derived.by((): Packed | { problem: string } => {
-		if (!name.trim() || !author.trim()) return { problem: 'Add a name and an author to save.' };
+		if (!name.trim() || !author.trim()) return { problem: '' };
 		try {
 			return pack(
 				name,
@@ -99,6 +102,21 @@
 		} catch (error) {
 			return { problem: (error as Error).message };
 		}
+	});
+	/** The hue of a primary colour, or a blue when the primary is grey and has none. */
+	const hueOf = (value: string) => {
+		const { h, s } = toHsl(parse(value) ?? BLACK);
+		return s < 0.1 ? 220 : Math.round(h);
+	};
+	/** The hue of the primary on show, which the saturation and lightness tracks are drawn in. */
+	const hue = $derived(hueOf(colors.primary));
+	/** The primary's hue before the shift, so the hue track under the thumb shows where it lands. */
+	const from = $derived(hueOf(current.base.primary));
+	/** What each slider's track shows: the wheel, grey to full colour, and black to white. */
+	const tracks = $derived({
+		hue: `linear-gradient(90deg in hsl longer hue, hsl(${from - 180} 85% 60%), hsl(${from + 180} 85% 60%))`,
+		saturation: `linear-gradient(90deg, hsl(${hue} 0% 55%), hsl(${hue} 95% 55%))`,
+		lightness: `linear-gradient(90deg, #000, hsl(${hue} 60% 50%), #fff)`
 	});
 	const ready = $derived('files' in packed ? packed : null);
 	const link = $derived(ready ? install(ready) : null);
@@ -362,7 +380,7 @@
 				Submit
 			</button>
 		</div>
-		{#if 'problem' in packed}
+		{#if 'problem' in packed && packed.problem}
 			<p class="hint">{packed.problem}</p>
 		{:else if notice}
 			<p class="hint" role="status">{notice}</p>
@@ -494,7 +512,7 @@
 							min={slider.min}
 							max={slider.max}
 							bind:value={current.shift[slider.key]}
-							class={slider.key}
+							style:--track={tracks[slider.key]}
 						/>
 						<output>
 							{current.shift[slider.key] > 0 ? '+' : ''}{current.shift[slider.key]}{slider.unit}
@@ -599,6 +617,10 @@
 												min="0"
 												max="100"
 												value={alpha(token)}
+												style:--track="linear-gradient(90deg, transparent, {colors[token].slice(
+													0,
+													7
+												)}), {CHECKS}"
 												oninput={(event) => opacity(token, +event.currentTarget.value)}
 											/>
 											<output>{alpha(token)}%</output>
@@ -814,6 +836,7 @@
 	.variants {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 6px;
 	}
 
@@ -827,8 +850,7 @@
 		color: var(--muted-fg);
 	}
 
-	.variant > button:first-child,
-	.variant.add {
+	.variant > button:first-child {
 		height: 100%;
 		padding: 0 12px;
 	}
@@ -841,6 +863,7 @@
 
 	.variant.add {
 		gap: 6px;
+		padding: 0 12px;
 		border-style: dashed;
 	}
 
@@ -894,8 +917,41 @@
 	}
 
 	.slider input {
+		appearance: none;
 		width: 100%;
-		accent-color: var(--primary);
+		height: 8px;
+		margin: 0;
+		border-radius: 4px;
+		background: var(--track);
+		box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.25);
+		cursor: pointer;
+	}
+
+	.slider input::-webkit-slider-thumb {
+		appearance: none;
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow:
+			0 0 0 1px rgb(0 0 0 / 0.2),
+			0 1px 4px rgb(0 0 0 / 0.45);
+	}
+
+	.slider input::-moz-range-thumb {
+		width: 16px;
+		height: 16px;
+		border: 0;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow:
+			0 0 0 1px rgb(0 0 0 / 0.2),
+			0 1px 4px rgb(0 0 0 / 0.45);
+	}
+
+	.slider input:focus-visible {
+		outline: 2px solid var(--fg);
+		outline-offset: 4px;
 	}
 
 	.slider output {
@@ -903,40 +959,6 @@
 		font-variant-numeric: tabular-nums;
 		text-align: right;
 		color: var(--muted-fg);
-	}
-
-	.slider .hue {
-		appearance: none;
-		height: 6px;
-		border-radius: 3px;
-		background: linear-gradient(
-			90deg,
-			hsl(180 80% 55%),
-			hsl(240 80% 60%),
-			hsl(300 80% 60%),
-			hsl(360 80% 60%),
-			hsl(60 80% 55%),
-			hsl(120 80% 50%),
-			hsl(180 80% 55%)
-		);
-	}
-
-	.slider .hue::-webkit-slider-thumb {
-		appearance: none;
-		width: 14px;
-		height: 14px;
-		border-radius: 50%;
-		background: #fff;
-		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
-	}
-
-	.slider .hue::-moz-range-thumb {
-		width: 14px;
-		height: 14px;
-		border: 0;
-		border-radius: 50%;
-		background: #fff;
-		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
 	}
 
 	.verdict {

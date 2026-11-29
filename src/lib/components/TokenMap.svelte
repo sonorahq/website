@@ -74,6 +74,8 @@
 	let placed = $state<Label[]>([]);
 	let outlines = $state<Box[]>([]);
 	let probing = $state(false);
+	/** Whether the mock has taken its measured size, before which it stays hidden. */
+	let ready = $state(false);
 
 	/** Every use of each token the last scan found. Not reactive, since only positions are drawn. */
 	let uses = new Map<string, Use[]>();
@@ -91,7 +93,10 @@
 		resized.observe(root);
 		const scrolled = () => place();
 		root.addEventListener('scroll', scrolled, true);
-		later();
+		requestAnimationFrame(() => {
+			ready = true;
+			scan();
+		});
 		return () => {
 			watch.disconnect();
 			resized.disconnect();
@@ -115,47 +120,71 @@
 	}
 
 	/**
-	 * Repaints each token with a marker colour, one per frame, and records the elements whose
-	 * painted colours change. A frame never paints with a marker on, since each one is set and put
-	 * back within a single task.
+	 * Finds which token paints each colour of every element by group testing. Each pass repaints
+	 * the tokens whose number has one bit set with a marker colour, so the passes a colour changes
+	 * in spell out the number of the token behind it. A colour mixed from two tokens reads as
+	 * their numbers combined, which no mock colour does. Every pass sets its markers and puts them
+	 * back within one task, so no frame ever paints them.
 	 */
 	async function scan() {
 		const app = frame?.querySelector<HTMLElement>('.app');
 		if (!app) return;
 		const run = ++scanning;
 		const elements = [app, ...app.querySelectorAll('*')];
-		const found = new Map<string, Use[]>();
+		const names = FIELDS.map((token) => `--m-${token.replaceAll('_', '-')}`);
 		probing = true;
 		await tick();
-		for (const token of FIELDS) {
+		if (run !== scanning) return;
+		const base = read(elements);
+		const masks = base.map(() => new Array<number>(PROPS.length).fill(0));
+		for (let bit = 0; 1 << bit <= FIELDS.length; bit++) {
 			if (run !== scanning) return;
-			const name = `--m-${token.replaceAll('_', '-')}`;
-			const before = app.style.getPropertyValue(name);
-			const sentinel = SENTINELS.find((value) => value !== before) ?? SENTINELS[0];
-			const base = read(elements);
-			app.style.setProperty(name, sentinel);
+			const picked = names.filter((_, index) => ((index + 1) >> bit) & 1);
+			const before = picked.map((name) => app.style.getPropertyValue(name));
+			picked.forEach((name, at) =>
+				app.style.setProperty(
+					name,
+					SENTINELS.find((value) => value !== before[at])!
+				)
+			);
 			const marked = read(elements);
-			app.style.setProperty(name, before);
-			const list: Use[] = [];
-			elements.forEach((element, index) => {
-				const was = base[index];
-				const now = marked[index];
-				if (was[0] !== now[0] || was[1] !== now[1] || was[2] !== now[2]) {
-					list.push({ element, kind: 'fill' });
+			picked.forEach((name, at) => app.style.setProperty(name, before[at]));
+			marked.forEach((now, index) => {
+				for (let prop = 0; prop < PROPS.length; prop++) {
+					if (now[prop] !== base[index][prop]) masks[index][prop] |= 1 << bit;
 				}
-				if ((was[3] !== now[3] || was[8] !== now[8] || was[9] !== now[9]) && inked(element)) {
-					list.push({ element, kind: 'text' });
-				}
-				SIDES.forEach((side, at) => {
-					if (was[4 + at] !== now[4 + at] && was[10 + at] !== '0px') {
-						list.push({ element, kind: 'edge', side });
-					}
-				});
 			});
-			if (list.length) found.set(token, list);
 			await tick();
 		}
 		if (run !== scanning) return;
+
+		const found = new Map<string, Use[]>();
+		const add = (mask: number, use: Use) => {
+			const token = FIELDS[mask - 1];
+			if (!token) return;
+			const list = found.get(token) ?? [];
+			if (
+				!list.some(
+					(other) =>
+						other.element === use.element && other.kind === use.kind && other.side === use.side
+				)
+			) {
+				list.push(use);
+			}
+			found.set(token, list);
+		};
+		elements.forEach((element, index) => {
+			const mask = masks[index];
+			for (const prop of [0, 1, 2]) if (mask[prop]) add(mask[prop], { element, kind: 'fill' });
+			if (inked(element)) {
+				for (const prop of [3, 8, 9]) if (mask[prop]) add(mask[prop], { element, kind: 'text' });
+			}
+			SIDES.forEach((side, at) => {
+				if (mask[4 + at] && base[index][10 + at] !== '0px') {
+					add(mask[4 + at], { element, kind: 'edge', side });
+				}
+			});
+		});
 		probing = false;
 		uses = found;
 		place();
@@ -383,6 +412,7 @@
 	class="map"
 	class:labelled={labels}
 	class:probing
+	class:ready
 	bind:this={frame}
 	bind:clientWidth={width}
 	bind:clientHeight={height}
@@ -440,6 +470,24 @@
 	.map {
 		position: relative;
 		padding-inline: var(--margin);
+		opacity: 0;
+		transition: opacity 0.2s ease;
+	}
+
+	.map.ready {
+		opacity: 1;
+	}
+
+	path,
+	circle,
+	.label {
+		animation: appear 0.2s ease;
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
 	}
 
 	.probing :global(*) {
@@ -487,18 +535,7 @@
 		border-radius: 2px;
 		outline: 2px solid #ff2bd6;
 		outline-offset: -1px;
-		box-shadow: 0 0 0 9999px rgb(0 0 0 / 0);
 		background: rgb(255 43 214 / 0.12);
-		animation: pulse 1.2s ease-in-out infinite alternate;
-	}
-
-	@keyframes pulse {
-		from {
-			outline-color: #ff2bd6;
-		}
-		to {
-			outline-color: #ffd60a;
-		}
 	}
 
 	.label {
@@ -547,11 +584,5 @@
 	.name {
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.outline {
-			animation: none;
-		}
 	}
 </style>
