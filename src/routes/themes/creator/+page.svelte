@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { goto, replaceState } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
+	import { fade } from 'svelte/transition';
 	import Checkbox from '$lib/components/Checkbox.svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import Specimens from '$lib/components/Specimens.svelte';
@@ -73,7 +75,12 @@
 
 	let labels = $state(true);
 	let focus = $state<string | null>(null);
-	let open = $state<string | null>(null);
+	/** The rows open in the colour list. Each opens on its own, so opening one never moves another. */
+	const open = new SvelteSet<string>();
+	/** Whether the readability list hangs open under its summary. */
+	let checking = $state(false);
+	/** Whether the canvas has settled and been labelled, before which a loading state stands in for it. */
+	let loaded = $state(false);
 	let importing = $state(false);
 	let pasted = $state('');
 	let problem = $state('');
@@ -302,18 +309,11 @@
 		if (performance.now() > held) focus = token;
 	}
 
-	/**
-	 * Opens or closes `token`'s row. Closing the row open above it would pull this one up, so the
-	 * panel scrolls by the same amount and the row stays under the pointer.
-	 */
-	function toggle(token: string, from: HTMLElement) {
-		const row = from.closest('.token');
-		const before = row?.getBoundingClientRect().top ?? 0;
-		open = open === token ? null : token;
-		requestAnimationFrame(() => {
-			if (row && side) side.scrollTop += row.getBoundingClientRect().top - before;
-		});
-		if (open) locate(token);
+	/** Opens or closes `token`'s row, and finds the token on the canvas when it opens. */
+	function toggle(token: string) {
+		if (open.delete(token)) return;
+		open.add(token);
+		locate(token);
 	}
 
 	/** Scrolls the canvas to the first place `token` shows, in the mock or among the parts under it. */
@@ -321,8 +321,7 @@
 		focus = token;
 		held = performance.now() + HOLD;
 		setTimeout(() => {
-			const spot =
-				document.querySelector('.marks .ring') ?? document.querySelector('.specimens .lit');
+			const spot = document.querySelector('.marks .ring');
 			if (!spot || !canvas) return;
 			const view = canvas.getBoundingClientRect();
 			const box = spot.getBoundingClientRect();
@@ -336,7 +335,8 @@
 
 	/** Shows `token`'s row open in the list, scrolled into view. */
 	function reveal(token: string) {
-		open = token;
+		open.add(token);
+		checking = false;
 		requestAnimationFrame(() =>
 			list
 				?.querySelector(`[data-token="${token}"]`)
@@ -423,6 +423,51 @@
 			<a class="kicker" href="/themes">Themes</a>
 			<h1>Theme creator</h1>
 		</header>
+		<section class="check" class:fine={!failing.length}>
+			<button
+				type="button"
+				class="summary"
+				aria-expanded={checking}
+				disabled={!failing.length}
+				onclick={() => (checking = !checking)}
+			>
+				{failing.length ? 'Unreadable tokens' : 'Everything is readable'}
+				{#if failing.length}
+					<span class="count">{failing.length}</span>
+					<span class="chevron" class:up={checking}><Glyph name="chevron-down" size={14} /></span>
+				{/if}
+			</button>
+			{#if checking && failing.length}
+				<ul class="readings drop">
+					{#each failing as reading (reading.front + reading.on + reading.over)}
+						<li>
+							<button
+								type="button"
+								class="reading"
+								onpointerenter={() => (focus = reading.on)}
+								onpointerleave={() => (focus = null)}
+								onclick={() => reveal(reading.on)}
+							>
+								<span
+									class="sample"
+									style:--front={colors[reading.front]}
+									style:--on={colors[reading.on]}
+									style:--under={colors[reading.over ?? 'background']}>Aa</span
+								>
+								<span class="pair">
+									<code>{reading.front}</code> on <code>{reading.on}</code>
+								</span>
+								<span
+									class="ratio {reading.level}"
+									title="Contrast ratio of {reading.front} on {reading.on}"
+									>{ratio(reading.ratio)}</span
+								>
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
 		<section class="block">
 			<div class="fields">
 				<label class="field">
@@ -553,7 +598,7 @@
 						{@const reading = worst(token)}
 						<li
 							class="token"
-							class:open={open === token}
+							class:open={open.has(token)}
 							class:lit={focus === token}
 							data-token={token}
 							onpointerenter={() => hover(token)}
@@ -572,8 +617,8 @@
 							<button
 								type="button"
 								class="token-name"
-								aria-expanded={open === token}
-								onclick={(event) => toggle(token, event.currentTarget)}
+								aria-expanded={open.has(token)}
+								onclick={() => toggle(token)}
 								onfocus={() => (focus = token)}
 								onblur={() => (focus = null)}
 							>
@@ -599,7 +644,7 @@
 									else event.currentTarget.value = colors[token];
 								}}
 							/>
-							{#if open === token}
+							{#if open.has(token)}
 								<div class="more">
 									<label class="slider">
 										<span>Opacity</span>
@@ -644,85 +689,51 @@
 				</ul>
 			{/each}
 		</section>
-		<section class="block">
-			<div class="head">
-				<h2>Readability</h2>
-				<span class="verdict" class:fine={!failing.length} class:broken>
-					{broken
-						? `${broken} unreadable`
-						: failing.length
-							? `${failing.length} to fix`
-							: 'All readable'}
-				</span>
-			</div>
-			{#if failing.length}
-				<ul class="readings">
-					{#each failing as reading (reading.front + reading.on + reading.over)}
-						<li>
-							<button
-								type="button"
-								class="reading"
-								onpointerenter={() => (focus = reading.on)}
-								onpointerleave={() => (focus = null)}
-								onclick={() => reveal(reading.on)}
-							>
-								<span
-									class="sample"
-									style:--front={colors[reading.front]}
-									style:--on={colors[reading.on]}
-									style:--under={colors[reading.over ?? 'background']}>Aa</span
-								>
-								<span class="pair">
-									<code>{reading.front}</code> on <code>{reading.on}</code>
-								</span>
-								<span
-									class="ratio {reading.level}"
-									title="Contrast ratio of {reading.front} on {reading.on}"
-									>{ratio(reading.ratio)}</span
-								>
-							</button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
 	</aside>
 
-	<div class="canvas" bind:this={canvas}>
-		<div class="toolbar">
-			<Checkbox bind:checked={labels}>Labels</Checkbox>
-			<div class="actions">
-				<span class="tip" data-tip={blocked}>
-					{#if link}
-						<a class="btn btn-primary" href={link}>Open in Sonora <Glyph name="arrow-right" /></a>
-					{:else}
-						<button type="button" class="btn btn-primary" disabled>Open in Sonora</button>
-					{/if}
-				</span>
-				<span class="tip" data-tip={blocked}>
-					<button type="button" class="btn btn-secondary" disabled={!ready} onclick={download}>
-						<Glyph name="arrow-down" /> Download
-					</button>
-				</span>
-				<span class="tip" data-tip={blocked}>
-					<button type="button" class="btn btn-secondary" disabled={!ready} onclick={share}>
-						{notice || 'Copy link'}
-					</button>
-				</span>
-				<span class="tip" data-tip={blocked ?? (refused ? `${refused}.` : undefined)}>
-					<button
-						type="button"
-						class="btn btn-secondary"
-						disabled={!ready || !!refused}
-						onclick={submit}
-					>
-						Submit
-					</button>
-				</span>
+	<div class="view">
+		<div class="canvas" class:still={!loaded} bind:this={canvas}>
+			<div class="toolbar">
+				<Checkbox bind:checked={labels}>Labels</Checkbox>
+				<div class="actions">
+					<span class="tip" data-tip={blocked}>
+						{#if link}
+							<a class="btn btn-primary" href={link}>Open in Sonora <Glyph name="arrow-right" /></a>
+						{:else}
+							<button type="button" class="btn btn-primary" disabled>Open in Sonora</button>
+						{/if}
+					</span>
+					<span class="tip" data-tip={blocked}>
+						<button type="button" class="btn btn-secondary" disabled={!ready} onclick={download}>
+							<Glyph name="arrow-down" /> Download
+						</button>
+					</span>
+					<span class="tip" data-tip={blocked}>
+						<button type="button" class="btn btn-secondary" disabled={!ready} onclick={share}>
+							{notice || 'Copy link'}
+						</button>
+					</span>
+					<span class="tip" data-tip={blocked ?? (refused ? `${refused}.` : undefined)}>
+						<button
+							type="button"
+							class="btn btn-secondary"
+							disabled={!ready || !!refused}
+							onclick={submit}
+						>
+							Submit
+						</button>
+					</span>
+				</div>
 			</div>
+			<TokenMap {colors} {labels} bind:focus bind:loaded onpick={reveal}>
+				<Specimens {colors} />
+			</TokenMap>
 		</div>
-		<TokenMap {colors} {labels} bind:focus onpick={reveal} />
-		<Specimens {colors} bind:focus onpick={reveal} />
+		{#if !loaded}
+			<div class="cover" out:fade={{ duration: 200 }} role="status" aria-label="Loading">
+				<span class="spinner"></span>
+			</div>
+		{/if}
 	</div>
 </section>
 
@@ -791,11 +802,48 @@
 		font-size: 13px;
 	}
 
-	.canvas {
+	.view {
+		position: relative;
 		min-width: 0;
+		min-height: 0;
+	}
+
+	.canvas {
+		position: absolute;
+		inset: 0;
 		overflow-y: auto;
 		padding: 0 28px 40px;
 		scrollbar-width: thin;
+	}
+
+	.canvas.still {
+		overflow: hidden;
+	}
+
+	/* stands in for the canvas while the mock settles and is labelled, letting hit tests through to it */
+	.cover {
+		position: absolute;
+		inset: 0;
+		z-index: 10;
+		display: grid;
+		place-items: center;
+		background: var(--bg);
+		pointer-events: none;
+	}
+
+	.spinner {
+		width: 22px;
+		height: 22px;
+		border: 2px solid var(--border);
+		border-top-color: var(--fg);
+		border-radius: 50%;
+		animation: spin 0.8s linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
 	}
 
 	/* stays at the top of the canvas, so the labels switch and the exports are always in reach */
@@ -818,8 +866,10 @@
 		font-size: 13px;
 	}
 
+	/* scrolls only when told: the browser's own scroll anchoring would pull an opened row away */
 	.panel {
 		overflow-y: auto;
+		overflow-anchor: none;
 		border-right: 1px solid var(--border);
 		background: var(--card);
 		scrollbar-width: thin;
@@ -1035,18 +1085,62 @@
 		color: var(--muted-fg);
 	}
 
-	.verdict {
-		font-size: 12px;
+	/* stays at the top of the panel; its list hangs over the colours rather than pushing them down */
+	.check {
+		position: sticky;
+		top: 0;
+		z-index: 4;
+		background: var(--card);
+		border-bottom: 1px solid var(--border);
+	}
+
+	.summary {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		padding: 12px 18px;
+		font-size: 13px;
 		font-weight: 600;
-		color: #f59e0b;
-	}
-
-	.verdict.fine {
-		color: var(--muted-fg);
-	}
-
-	.verdict.broken {
+		text-align: left;
 		color: #f87171;
+	}
+
+	.check.fine .summary {
+		color: #4ade80;
+		cursor: default;
+	}
+
+	.count {
+		padding: 1px 7px;
+		border-radius: 999px;
+		background: color-mix(in srgb, currentColor 16%, transparent);
+		font-size: 11px;
+	}
+
+	.chevron {
+		display: inline-flex;
+		margin-left: auto;
+		color: var(--muted-fg);
+		transition: transform 0.15s ease;
+	}
+
+	.chevron.up {
+		transform: rotate(180deg);
+	}
+
+	.drop {
+		position: absolute;
+		top: 100%;
+		left: 0;
+		right: 0;
+		max-height: 50vh;
+		margin: 0;
+		padding: 6px 10px 10px;
+		overflow-y: auto;
+		border-bottom: 1px solid var(--border);
+		background: var(--card);
+		box-shadow: var(--shadow);
 	}
 
 	.readings,
@@ -1124,9 +1218,14 @@
 		scroll-margin: 12px;
 	}
 
-	.token.lit,
-	.token.open {
+	.token.lit {
 		background: var(--secondary);
+	}
+
+	/* an open row reads as picked, not just pointed at */
+	.token.open {
+		background: color-mix(in srgb, var(--fg) 7%, var(--card));
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 28%, transparent);
 	}
 
 	.swatch {
@@ -1209,6 +1308,10 @@
 		.panel,
 		.canvas {
 			overflow: visible;
+		}
+
+		.canvas {
+			position: static;
 		}
 
 		.panel {

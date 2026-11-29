@@ -1,21 +1,10 @@
 <script lang="ts">
 	/**
 	 * The parts of Sonora the mock's first screen does not show, painted with the theme being
-	 * made: a menu, a dialog over the dim layer, toasts, a tooltip, and rows and fields in every
-	 * state. Each part names the tokens it wears and lights up like the mock when one is focused.
+	 * made: a menu, toasts and a tooltip, a dialog over the dim layer, rows and fields in every
+	 * state, artwork and a window without a page sheet. The token map labels them like the mock.
 	 */
-	let {
-		colors,
-		focus = $bindable(null),
-		onpick
-	}: {
-		/** Every colour token by name. */
-		colors: Record<string, string>;
-		/** The token whose every use is outlined. */
-		focus?: string | null;
-		/** Called with a tag's token when it is clicked. */
-		onpick?: (token: string) => void;
-	} = $props();
+	let { colors }: { colors: Record<string, string> } = $props();
 
 	/** The status marks of a toast, as Lucide draws them. */
 	const STATUS: { token: string; text: string; icon: string }[] = [
@@ -46,45 +35,19 @@
 			.map(([name, value]) => `--m-${name.replaceAll('_', '-')}:${value}`)
 			.join(';')
 	);
-
-	/** Whether the focused token is one of `tokens`, a space-separated list. */
-	const lit = (tokens: string) => !!focus && tokens.split(' ').includes(focus);
 </script>
 
-{#snippet tag(token: string)}
-	<button
-		type="button"
-		class="tag"
-		class:on={focus === token}
-		style:--swatch={colors[token]}
-		onpointerenter={() => (focus = token)}
-		onpointerleave={() => (focus = null)}
-		onfocus={() => (focus = token)}
-		onblur={() => (focus = null)}
-		onclick={() => onpick?.(token)}
-	>
-		<span class="chip"></span>{token}
-	</button>
-{/snippet}
-
-<div class="specimens" {style}>
+<div class="specimens" data-paint {style}>
 	<section class="card">
 		<div class="row">
-			<div class="menu" class:lit={lit('popover popover_foreground border')}>
+			<div class="menu">
 				<span class="item">Play next</span>
-				<span class="item hover" class:lit={lit('secondary_hover')}>Add to queue</span>
-				<span class="item checked" class:lit={lit('secondary_active')}>
+				<span class="item hover">Add to queue</span>
+				<span class="item checked">
 					Shuffle <span class="mark">✓</span>
 				</span>
-				<span class="rule" class:lit={lit('border')}></span>
-				<span class="item quiet" class:lit={lit('muted_foreground')}>Go to artist</span>
-			</div>
-			<div class="tags">
-				{@render tag('popover')}
-				{@render tag('popover_foreground')}
-				{@render tag('secondary_hover')}
-				{@render tag('secondary_active')}
-				{@render tag('border')}
+				<span class="rule"></span>
+				<span class="item quiet">Go to artist</span>
 			</div>
 		</div>
 	</section>
@@ -93,10 +56,9 @@
 		<div class="row">
 			<div class="stack">
 				{#each STATUS as status (status.token)}
-					<div class="toast" class:lit={lit('popover popover_foreground')}>
+					<div class="toast">
 						<svg
-							class:lit={lit(status.token)}
-							style:color={colors[status.token]}
+							style:color="var(--m-{status.token.replaceAll('_', '-')})"
 							width="16"
 							height="16"
 							viewBox="0 0 24 24"
@@ -117,12 +79,8 @@
 							/></svg
 						></span
 					>
-					<span class="tooltip" class:lit={lit('popover popover_foreground')}>Like</span>
+					<span class="tooltip">Like</span>
 				</div>
-			</div>
-			<div class="tags">
-				{#each STATUS as status (status.token)}{@render tag(status.token)}{/each}
-				{@render tag('popover')}
 			</div>
 		</div>
 	</section>
@@ -130,82 +88,64 @@
 	<section class="card">
 		<div class="row">
 			<div class="dim">
-				<div class="page" class:lit={lit('background')}>
+				<div class="page">
 					<span class="line"></span><span class="line short"></span><span class="line"></span>
 				</div>
-				<div class="overlay" class:lit={lit('overlay')}></div>
-				<div class="dialog" class:lit={lit('popover popover_foreground')}>
+				<div class="overlay"></div>
+				<div class="dialog">
 					<strong>Delete playlist?</strong>
 					<span class="buttons">
-						<span class="button secondary" class:lit={lit('secondary border foreground')}
-							>Cancel</span
-						>
-						<span class="button danger" class:lit={lit('danger danger_foreground')}>Delete</span>
+						<span class="button secondary">Cancel</span>
+						<span class="button danger">Delete</span>
 					</span>
 				</div>
-			</div>
-			<div class="tags">
-				{@render tag('overlay')}
-				{@render tag('secondary')}
-				{@render tag('danger')}
-				{@render tag('danger_foreground')}
-			</div>
-		</div>
-		<div class="row">
-			<span class="buttons">
-				<span class="button primary" class:lit={lit('primary primary_foreground')}>Play</span>
-				<span class="button primary hover" class:lit={lit('primary_hover')}>Play</span>
-				<span class="button danger hover" class:lit={lit('danger_hover')}>Delete</span>
-			</span>
-			<div class="tags">
-				{@render tag('primary_hover')}
-				{@render tag('danger_hover')}
 			</div>
 		</div>
 	</section>
 
 	<section class="card">
 		<div class="row">
-			<div class="rows" class:lit={lit('background')}>
-				<span class="track" class:lit={lit('table_row_border')}>1 · The Water Is Wide</span>
-				<span class="track hover" class:lit={lit('table_hover')}>2 · Wild Mountain Thyme</span>
-				<span class="track selected" class:lit={lit('table_active')}>3 · Loch Lomond</span>
-				<span class="track playing" class:lit={lit('muted')}>4 · The Lark in the Clear Air</span>
-			</div>
-			<div class="tags">
-				{@render tag('table_row_border')}
-				{@render tag('table_hover')}
-				{@render tag('table_active')}
-				{@render tag('muted')}
-			</div>
+			<span class="buttons">
+				<span class="button primary">Play</span>
+				<span class="button primary hover">Play</span>
+				<span class="button danger hover">Delete</span>
+			</span>
 		</div>
+	</section>
+
+	<section class="card">
 		<div class="row">
-			<div class="fields">
-				<span class="field" class:lit={lit('primary border')}
-					>Search <mark class:lit={lit('selection')}>songs</mark></span
-				>
-				<span class="switch" class:lit={lit('primary')}><span></span></span>
-				<span class="switch off" class:lit={lit('muted')}><span></span></span>
-				<span class="side" class:lit={lit('sidebar')}>
-					<span class="nav" class:lit={lit('sidebar_accent')}>Home</span>
-				</span>
-			</div>
-			<div class="tags">
-				{@render tag('selection')}
-				{@render tag('sidebar_accent')}
+			<div class="rows">
+				<span class="track">1 · The Water Is Wide</span>
+				<span class="track hover">2 · Wild Mountain Thyme</span>
+				<span class="track selected">3 · Loch Lomond</span>
+				<span class="track playing">4 · The Lark in the Clear Air</span>
 			</div>
 		</div>
 	</section>
 
-	<section class="card wide">
+	<section class="card">
+		<div class="row">
+			<div class="fields">
+				<span class="field">Search <mark>songs</mark></span>
+				<span class="switch"><span></span></span>
+				<span class="switch off"><span></span></span>
+				<span class="side">
+					<span class="nav">Home</span>
+				</span>
+			</div>
+		</div>
+	</section>
+
+	<section class="card">
 		<div class="row">
 			<div class="art">
-				<div class="shade" class:lit={lit('overlay')}></div>
-				<div class="over" class:lit={lit('overlay_foreground')}>
+				<div class="shade"></div>
+				<div class="over">
 					<strong>Airs and Ballads</strong>
 					<span>Traditional</span>
 				</div>
-				<span class="glass" class:lit={lit('overlay_foreground')}
+				<span class="glass"
 					><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
 						><path
 							d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"
@@ -213,15 +153,16 @@
 					></span
 				>
 			</div>
-			<div class="bare" class:lit={lit('background')}>
-				<span class="bar" class:lit={lit('title_bar_border')}>
+		</div>
+	</section>
+
+	<section class="card">
+		<div class="row">
+			<div class="bare">
+				<span class="bar">
 					<span class="dot"></span><span class="dot"></span><span class="dot"></span>
 				</span>
 				<span class="sign">Sign in to Sonora</span>
-			</div>
-			<div class="tags">
-				{@render tag('overlay_foreground')}
-				{@render tag('title_bar_border')}
 			</div>
 		</div>
 	</section>
@@ -230,34 +171,24 @@
 <style>
 	.specimens {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
 		gap: 16px;
-		margin-top: 20px;
+		margin-top: 16px;
 		font-size: 13px;
 		line-height: 1.3;
 		--m-radius: 10px;
-		--lit: #ff2bd6;
-	}
-
-	@media (max-width: 900px) {
-		.specimens {
-			grid-template-columns: minmax(0, 1fr);
-		}
 	}
 
 	.card {
 		display: flex;
 		flex-direction: column;
+		justify-content: center;
 		gap: 16px;
-		padding: 16px;
+		padding: 20px 16px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
 		background: var(--m-background);
 		color: var(--m-foreground);
-	}
-
-	.card.wide {
-		grid-column: 1 / -1;
 	}
 
 	.art {
@@ -306,7 +237,7 @@
 	.bare {
 		display: flex;
 		flex-direction: column;
-		width: 260px;
+		width: 220px;
 		height: 130px;
 		overflow: hidden;
 		border: 1px solid var(--m-border);
@@ -339,54 +270,8 @@
 	.row {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		justify-content: center;
 		gap: 12px;
-	}
-
-	.tags {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 2px;
-		flex: none;
-	}
-
-	.tag {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		height: 20px;
-		padding: 0 6px;
-		border-radius: 6px;
-		font-family: var(--mono);
-		font-size: 11px;
-		color: color-mix(in srgb, var(--m-foreground) 70%, transparent);
-	}
-
-	.tag:hover,
-	.tag.on {
-		color: var(--m-foreground);
-		background: color-mix(in srgb, var(--m-foreground) 12%, transparent);
-	}
-
-	.chip {
-		width: 10px;
-		height: 10px;
-		border-radius: 3px;
-		background:
-			linear-gradient(var(--swatch), var(--swatch)),
-			repeating-conic-gradient(#bbb 0% 25%, #fff 0% 50%) 0 0 / 6px 6px;
-		box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.45);
-	}
-
-	.lit {
-		outline: 2px solid var(--lit);
-		outline-offset: 1px;
-	}
-
-	svg.lit {
-		outline-offset: 2px;
-		border-radius: 50%;
 	}
 
 	.menu,
@@ -591,6 +476,7 @@
 	.fields {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: center;
 		align-items: center;
 		gap: 10px;
 	}

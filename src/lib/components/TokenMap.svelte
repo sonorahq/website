@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { fade } from 'svelte/transition';
+	import type { Snippet } from 'svelte';
 	import { FIELDS } from '$lib/mock/theme';
 	import AppMock from './mock/AppMock.svelte';
 
@@ -13,7 +13,9 @@
 		colors,
 		labels = true,
 		focus = $bindable(null),
-		onpick
+		loaded = $bindable(false),
+		onpick,
+		children
 	}: {
 		/** Every colour token by name, which the mock wears. */
 		colors: Record<string, string>;
@@ -21,8 +23,12 @@
 		labels?: boolean;
 		/** The token whose every use is outlined in the mock. */
 		focus?: string | null;
+		/** Whether the mock has taken its measured size and been labelled, for the page to show a loading state until then. */
+		loaded?: boolean;
 		/** Called with a label's token when it is clicked. */
 		onpick?: (token: string) => void;
+		/** More of Sonora laid under the mock at its width, labelled the same way. It sets the colour tokens itself on an element marked `data-paint`. */
+		children?: Snippet;
 	} = $props();
 
 	type Kind = 'fill' | 'text' | 'edge';
@@ -74,8 +80,6 @@
 	let placed = $state<Label[]>([]);
 	let outlines = $state<Box[]>([]);
 	let probing = $state(false);
-	/** Whether the mock has taken its measured size and been labelled, before which a placeholder covers it. */
-	let loaded = $state(false);
 	/** Whether a scan has finished, so a layout draws real labels. */
 	let scanned = false;
 
@@ -93,6 +97,7 @@
 		const root = frame!;
 		const watch = new MutationObserver(later);
 		watch.observe(root.querySelector('.window')!, { childList: true, subtree: true });
+		watch.observe(root.querySelector('.below')!, { childList: true, subtree: true });
 		const resized = new ResizeObserver(() => place());
 		resized.observe(root);
 		const scrolled = () => place();
@@ -114,6 +119,11 @@
 		place();
 	});
 
+	/** The elements that carry the colour tokens: the mock's window and every painted part under it. */
+	function regions(): HTMLElement[] {
+		return frame ? [...frame.querySelectorAll<HTMLElement>('.app, .below [data-paint]')] : [];
+	}
+
 	/** Scans again once the mock has stopped changing for a moment. */
 	function later() {
 		clearTimeout(settle);
@@ -129,10 +139,10 @@
 	 * back within one task, so no frame ever paints them.
 	 */
 	async function scan() {
-		const app = frame?.querySelector<HTMLElement>('.app');
-		if (!app) return;
+		const roots = regions();
+		if (!roots.length) return;
 		const run = ++scanning;
-		const elements = [app, ...app.querySelectorAll('*')];
+		const elements = roots.flatMap((root) => [root, ...root.querySelectorAll('*')]);
 		const names = FIELDS.map((token) => `--m-${token.replaceAll('_', '-')}`);
 		probing = true;
 		await tick();
@@ -149,15 +159,19 @@
 			const code = (index: number) => (flipped ? ~(index + 1) & full : index + 1);
 			const picked = names.filter((_, index) => (code(index) >> bit) & 1);
 			const into = flipped ? inverse : masks;
-			const before = picked.map((name) => app.style.getPropertyValue(name));
-			picked.forEach((name, at) =>
-				app.style.setProperty(
-					name,
-					SENTINELS.find((value) => value !== before[at])!
+			const before = roots.map((root) => picked.map((name) => root.style.getPropertyValue(name)));
+			roots.forEach((root, at) =>
+				picked.forEach((name, index) =>
+					root.style.setProperty(
+						name,
+						SENTINELS.find((value) => value !== before[at][index])!
+					)
 				)
 			);
 			const marked = read(elements);
-			picked.forEach((name, at) => app.style.setProperty(name, before[at]));
+			roots.forEach((root, at) =>
+				picked.forEach((name, index) => root.style.setProperty(name, before[at][index]))
+			);
 			marked.forEach((now, index) => {
 				for (let prop = 0; prop < PROPS.length; prop++) {
 					if (now[prop] !== base[index][prop]) into[index][prop] |= 1 << bit;
@@ -235,12 +249,21 @@
 
 	function layout() {
 		const root = frame;
-		const app = root?.querySelector<HTMLElement>('.app');
-		if (!root || !app) return;
+		const roots = regions();
+		if (!root || !roots.length) return;
 		const origin = root.getBoundingClientRect();
-		const bounds = app.getBoundingClientRect();
+		const rects = roots.map((region) => region.getBoundingClientRect());
+		const bounds = new DOMRect(
+			Math.min(...rects.map((rect) => rect.left)),
+			Math.min(...rects.map((rect) => rect.top)),
+			Math.max(...rects.map((rect) => rect.right)) - Math.min(...rects.map((rect) => rect.left)),
+			Math.max(...rects.map((rect) => rect.bottom)) - Math.min(...rects.map((rect) => rect.top))
+		);
 		const clips = new Map<Element, DOMRect | null>();
-		const clip = (element: Element): Box | null => visible(element, app, bounds, clips);
+		const clip = (element: Element): Box | null => {
+			const at = roots.findIndex((region) => region === element || region.contains(element));
+			return at < 0 ? null : visible(element, roots[at], rects[at], clips);
+		};
 
 		const spots = new Map<string, Spot[]>();
 		for (const [token, list] of uses) {
@@ -393,11 +416,11 @@
 
 	/**
 	 * The part of an element the visitor can see: its box cut by every ancestor that clips up to
-	 * the window. Null when nothing of it shows.
+	 * its region. Null when nothing of it shows.
 	 */
 	function visible(
 		element: Element,
-		app: HTMLElement,
+		region: HTMLElement,
 		bounds: DOMRect,
 		clips: Map<Element, DOMRect | null>
 	): Box | null {
@@ -409,7 +432,7 @@
 		let top = Math.max(rect.top, bounds.top);
 		let right = Math.min(rect.right, bounds.right);
 		let bottom = Math.min(rect.bottom, bounds.bottom);
-		for (let at = element.parentElement; at && at !== app; at = at.parentElement) {
+		for (let at = element.parentElement; at && at !== region; at = at.parentElement) {
 			if (!clips.has(at)) {
 				const look = getComputedStyle(at);
 				const clipped = look.overflowX !== 'visible' || look.overflowY !== 'visible';
@@ -445,11 +468,7 @@
 		<AppMock {colors} floor={0.4} />
 	</div>
 
-	{#if !loaded}
-		<div class="loading" out:fade={{ duration: 200 }} role="status" aria-label="Loading">
-			<span class="spinner"></span>
-		</div>
-	{/if}
+	<div class="below">{@render children?.()}</div>
 
 	<div class="marks" aria-hidden="true">
 		<svg class="lines" {width} {height} viewBox="0 0 {width} {height}">
@@ -496,8 +515,11 @@
 </div>
 
 <style>
+	/* no wider than the mock at full size and its margins, so the parts under it line up with it */
 	.map {
 		position: relative;
+		max-width: calc(1170px + 2 * var(--margin));
+		margin-inline: auto;
 		padding-inline: var(--margin);
 	}
 
@@ -505,34 +527,6 @@
 	.map:not(.loaded) .window {
 		aspect-ratio: 1170 / 730;
 		overflow: hidden;
-	}
-
-	/* covers the mock while it settles and is labelled, letting hit tests through to it */
-	.loading {
-		position: absolute;
-		inset: 0 var(--margin);
-		z-index: 4;
-		display: grid;
-		place-items: center;
-		border-radius: 12px;
-		background: var(--card);
-		box-shadow: 0 0 0 1px var(--border);
-		pointer-events: none;
-	}
-
-	.spinner {
-		width: 22px;
-		height: 22px;
-		border: 2px solid var(--border);
-		border-top-color: var(--fg);
-		border-radius: 50%;
-		animation: spin 0.8s linear infinite;
-	}
-
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
-		}
 	}
 
 	/* the window has the rounded corners of a desktop window */
