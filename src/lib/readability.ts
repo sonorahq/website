@@ -11,7 +11,7 @@ import { pairings, type Pairing } from './theme-tokens';
 /** A pairing as it reads with one theme's colours. */
 export type Reading = Pairing & { ratio: number; level: 'good' | 'low' | 'bad' };
 
-/** Below this nothing reads, text or shape. A theme with such a pair is refused. */
+/** Below this text does not read. A theme with such text is refused, while shapes only warn. */
 export const UNREADABLE = 3;
 /** What text needs to read comfortably. */
 const TEXT = 4.5;
@@ -32,13 +32,14 @@ export function readings(colors: Record<string, string>): Reading[] {
 			const ground = pairing.over ? over(color(pairing.on), flat(pairing.over)) : flat(pairing.on);
 			const ratio = contrast(over(color(pairing.front), ground), ground);
 			const need = pairing.kind === 'text' ? TEXT : UNREADABLE;
-			const level = ratio >= need ? 'good' : ratio >= UNREADABLE ? 'low' : 'bad';
+			const level =
+				ratio >= need ? 'good' : ratio >= UNREADABLE || pairing.kind === 'graphic' ? 'low' : 'bad';
 			return { ...pairing, ratio, level };
 		})
 		.toSorted((a, b) => a.ratio - b.ratio);
 }
 
-/** The pairings of `colors` that do not read at all. */
+/** The text pairings of `colors` that do not read at all. */
 export function unreadable(colors: Record<string, string>): Reading[] {
 	return readings(colors).filter((reading) => reading.level === 'bad');
 }
@@ -54,5 +55,5 @@ export function refusal(name: string, colors: Record<string, string>): string | 
 	if (!bad.length) return null;
 	const [worst] = bad;
 	const more = bad.length > 1 ? ` and ${bad.length - 1} more` : '';
-	return `${name} is unreadable: ${worst.front} on ${worst.on} is ${ratio(worst.ratio)}${more}. Every pair needs at least ${UNREADABLE}:1`;
+	return `${name} is unreadable: ${worst.front} on ${worst.on} is ${ratio(worst.ratio)}${more}. Text needs at least ${UNREADABLE}:1`;
 }
