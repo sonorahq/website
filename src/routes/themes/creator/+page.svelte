@@ -356,6 +356,7 @@
 	function set(token: string, value: string) {
 		if (!parse(value)) return;
 		const wanted = normal(value);
+		if (wanted === colors[token]) return;
 		const base = normal(unadjust(wanted, current.shift));
 		if (!near(adjust(base, current.shift), wanted)) {
 			bake();
@@ -760,7 +761,7 @@
 								onchange={(event) => {
 									const value = event.currentTarget.value;
 									if (valid(value)) set(token, value);
-									else event.currentTarget.value = colors[token];
+									event.currentTarget.value = colors[token];
 								}}
 							/>
 						</li>
