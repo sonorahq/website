@@ -68,7 +68,7 @@ export const groups: { label: string; pages: DocPage[] }[] = [
 			{
 				slug: 'settings',
 				title: 'Settings file',
-				summary: 'Where settings.json is, editing it by hand, and the Home Manager module.'
+				summary: 'Where settings.json is, the keys only it has, and the Nix modules.'
 			},
 			{
 				slug: 'themes',
@@ -83,7 +83,7 @@ export const groups: { label: string; pages: DocPage[] }[] = [
 			{
 				slug: 'logs',
 				title: 'Logs',
-				summary: 'Where the log file is and how to get more detail for a bug report.'
+				summary: 'Where the log file is and how to get a debug log.'
 			},
 			{
 				slug: 'help',

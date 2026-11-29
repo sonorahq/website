@@ -80,9 +80,6 @@ sonora current | jq -r .track.title
 sonora play -s "What's Up?"
 sonora search daft punk --json | jq -r '.[0].link'`;
 
-	const hyprland = `bind = SUPER, right, exec, sonora seek +10
-bind = SUPER, left, exec, sonora seek -10`;
-
 	const watch = `sonora watch | jq --unbuffered -r '.track.title // ""'`;
 
 	const completions = `sonora completions bash > ~/.local/share/bash-completion/completions/sonora
@@ -96,16 +93,11 @@ sonora completions fish > ~/.config/fish/completions/sonora.fish`;
 
 <h1>Command line</h1>
 <p class="summary">
-	Control a running Sonora from a terminal, a script or a key binding. The commands are part of the
-	<code>sonora</code> binary, so there is nothing else to install.
+	Control a running Sonora from a terminal, a script or a key binding with the <code>sonora</code>
+	command. Run <code>sonora --help</code> for everything it can do.
 </p>
 
 <Code text={examples} />
-<p>
-	A command never starts Sonora. With none running it exits with code 3. Run
-	<code>sonora --help</code> for the full list, or <code>sonora &lt;command&gt; --help</code> for one
-	command.
-</p>
 <p class="note">
 	With Flatpak, run commands through the sandbox: <code
 		>flatpak run io.github.nolight132.sonora next</code
@@ -129,80 +121,21 @@ sonora completions fish > ~/.config/fish/completions/sonora.fish`;
 <h2 id="details">Details</h2>
 <p>
 	<code>-s</code> picks a song. Add <code>-t album</code>, <code>-t artist</code> or
-	<code>-t playlist</code> for another kind. Add <code>--local</code> to <code>play -s</code>,
-	<code>add -s</code> or <code>play-next -s</code> to search your local music instead of the current
-	provider. Quote a query only when it has characters your shell reads, such as <code>'</code>,
-	<code>?</code> or <code>&amp;</code>.
+	<code>-t playlist</code> for another kind, or <code>--local</code> to search your local music. Links
+	have to belong to the current provider.
 </p>
-<p>
-	Links have to belong to the current provider. Switch first with <code>sonora provider</code>.
-	Relative file paths start from the folder you run the command in. If one item fails, nothing is
-	queued.
-</p>
-<p>
-	<code>mute off</code> brings back the volume you had before muting. <code>like</code> waits for the
-	provider to save the change and exits with code 1 if it fails.
-</p>
-<p>
-	<code>add --at</code> counts only songs ahead in the queue, never recommendations, and a position
-	past the end adds to the end. It works with <code>-s</code> too.
-</p>
-<p>
-	<code>queue</code> marks songs you queued by hand with <code>[queued]</code> and recommendations
-	with <code>[suggested]</code>. It lists at most 100 played and 100 upcoming songs.
-	<code>queue remove</code> and <code>queue move</code> take the <code>uid</code> each row has in
-	<code>queue --json</code>. Keep the <code>uid</code> rather than a row number, since positions change
-	as songs play. While another device plays, the queue can't be edited.
-</p>
-<p>
-	The <code>playlist</code> commands take the <code>id</code> from
-	<code>playlist list --json</code>. Songs are given by their <code>id</code> from
-	<code>search --json</code>. <code>--local</code> creates the playlist in your local library. A command
-	returns once Sonora accepts the change, and the app shows a toast when the service has saved it.
-</p>
-<p>
-	<code>lyrics</code> prints what Sonora already loaded for the current song and never looks lyrics up
-	itself.
-</p>
-<p>While Sonora controls another Spotify device, playback commands go to that device.</p>
-<p>A step with <code>seek</code> fits a key binding, for example in Hyprland:</p>
-<Code label="hyprland.conf" text={hyprland} />
 
 <h2 id="scripts">Scripts and status bars</h2>
 <p>
-	Add <code>--json</code> to any command for one line of JSON. <code>current</code> always prints
-	JSON, or <code>null</code> when nothing is loaded. It has the state, the song, the position in seconds,
-	the volume as a percent, shuffle, repeat, the provider, whether the song is liked and what it plays
-	from.
-</p>
-<p>
-	<code>watch</code> prints the same JSON again whenever the song, state, volume, shuffle or repeat
-	changes. <code>--position</code> adds a line every second while a song plays.
+	Add <code>--json</code> to any command for one line of JSON. <code>watch</code> prints a new line
+	on every change, and <code>--position</code> adds one every second.
 </p>
 <Code text={watch} />
 <p>
-	<code>queue --json</code> has <code>previous</code>, <code>current</code> and
-	<code>upcoming</code>, and each entry has a <code>kind</code> of <code>context</code>,
-	<code>queued</code> or <code>suggested</code>. <code>lyrics --json</code> adds the line sung now
-	as <code>current</code> and the one after it as <code>next</code>. Both are <code>null</code> for lyrics
-	without times.
+	A command exits with 0 when done, 1 when Sonora refused it, 2 when the command line is wrong and 3
+	when Sonora isn't running.
 </p>
-<table>
-	<thead>
-		<tr><th>Exit code</th><th>Meaning</th></tr>
-	</thead>
-	<tbody>
-		<tr><td>0</td><td>Done</td></tr>
-		<tr><td>1</td><td>Sonora refused the command or didn't answer</td></tr>
-		<tr><td>2</td><td>The command line is wrong. Nothing was sent.</td></tr>
-		<tr><td>3</td><td>Sonora isn't running</td></tr>
-	</tbody>
-</table>
 
 <h2 id="completions">Shell completions</h2>
-<p>
-	The AUR, Nix and Homebrew packages install completions for bash, zsh and fish, and Homebrew puts
-	<code>sonora</code> on your PATH. Otherwise, write a script for bash, zsh, fish, elvish or PowerShell
-	yourself.
-</p>
+<p>The AUR, Nix and Homebrew packages already install completions. Otherwise, generate them:</p>
 <Code text={completions} />
