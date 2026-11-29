@@ -110,7 +110,13 @@
 					</div>
 				{/each}
 				<div class="tooltip-line">
-					<span class="icon-button">♥</span>
+					<span class="icon-button"
+						><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+							><path
+								d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+							/></svg
+						></span
+					>
 					<span class="tooltip" class:lit={lit('popover popover_foreground')}>Like</span>
 				</div>
 			</div>
@@ -199,7 +205,13 @@
 					<strong>Airs and Ballads</strong>
 					<span>Traditional</span>
 				</div>
-				<span class="glass" class:lit={lit('overlay_foreground')}>▶</span>
+				<span class="glass" class:lit={lit('overlay_foreground')}
+					><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+						><path
+							d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"
+						/></svg
+					></span
+				>
 			</div>
 			<div class="bare" class:lit={lit('background')}>
 				<span class="bar" class:lit={lit('title_bar_border')}>
@@ -289,7 +301,6 @@
 		border-radius: 50%;
 		background: color-mix(in srgb, var(--m-overlay-foreground) 20%, transparent);
 		color: var(--m-overlay-foreground);
-		font-size: 11px;
 	}
 
 	.bare {
