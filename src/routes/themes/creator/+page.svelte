@@ -560,45 +560,6 @@
 				{/each}
 			</section>
 
-			<section class="block">
-				<div class="head">
-					<h2>Readability</h2>
-					<span class="verdict" class:fine={!failing.length} class:broken>
-						{broken
-							? `${broken} unreadable`
-							: failing.length
-								? `${failing.length} to fix`
-								: 'All readable'}
-					</span>
-				</div>
-				{#if failing.length}
-					<ul class="readings">
-						{#each failing as reading (reading.front + reading.on + reading.over)}
-							<li>
-								<button
-									type="button"
-									class="reading"
-									onpointerenter={() => (focus = reading.on)}
-									onpointerleave={() => (focus = null)}
-									onclick={() => reveal(reading.on)}
-								>
-									<span
-										class="sample"
-										style:--front={colors[reading.front]}
-										style:--on={colors[reading.on]}
-										style:--under={colors[reading.over ?? 'background']}>Aa</span
-									>
-									<span class="pair">
-										<code>{reading.front}</code> on <code>{reading.on}</code>
-									</span>
-									<span class="ratio {reading.level}">{ratio(reading.ratio)}</span>
-								</button>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</section>
-
 			<section class="block colours" bind:this={list}>
 				<h2>Colours</h2>
 				{#each groups as group (group.area)}
@@ -693,6 +654,44 @@
 						{/each}
 					</ul>
 				{/each}
+			</section>
+			<section class="block">
+				<div class="head">
+					<h2>Readability</h2>
+					<span class="verdict" class:fine={!failing.length} class:broken>
+						{broken
+							? `${broken} unreadable`
+							: failing.length
+								? `${failing.length} to fix`
+								: 'All readable'}
+					</span>
+				</div>
+				{#if failing.length}
+					<ul class="readings">
+						{#each failing as reading (reading.front + reading.on + reading.over)}
+							<li>
+								<button
+									type="button"
+									class="reading"
+									onpointerenter={() => (focus = reading.on)}
+									onpointerleave={() => (focus = null)}
+									onclick={() => reveal(reading.on)}
+								>
+									<span
+										class="sample"
+										style:--front={colors[reading.front]}
+										style:--on={colors[reading.on]}
+										style:--under={colors[reading.over ?? 'background']}>Aa</span
+									>
+									<span class="pair">
+										<code>{reading.front}</code> on <code>{reading.on}</code>
+									</span>
+									<span class="ratio {reading.level}">{ratio(reading.ratio)}</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			</section>
 		</aside>
 	</div>
