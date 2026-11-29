@@ -259,10 +259,12 @@ export const player = {
 		this.resume();
 	},
 	toggleShuffle() {
+		untouched = false;
 		shuffle = !shuffle;
 		queued = shuffle ? scramble(queued) : [...source];
 	},
 	cycleRepeat() {
+		untouched = false;
 		repeat = (repeat + 1) % 3;
 	},
 	toggleRadio() {
