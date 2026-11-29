@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto, replaceState } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
+	import Checkbox from '$lib/components/Checkbox.svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import Specimens from '$lib/components/Specimens.svelte';
 	import TokenMap from '$lib/components/TokenMap.svelte';
@@ -67,7 +68,7 @@
 	let variants = $state<Variant[]>([start(DEFAULT_SOURCE, '')]);
 	let active = $state(0);
 
-	let labels = $state(true);
+	let labels = $state(false);
 	let focus = $state<string | null>(null);
 	let open = $state<string | null>(null);
 	let importing = $state(false);
@@ -138,7 +139,6 @@
 	);
 
 	onMount(() => {
-		labels = matchMedia('(min-width: 1100px)').matches;
 		const hash = new URLSearchParams(location.hash.slice(1)).get('theme');
 		if (hash) {
 			try {
@@ -308,11 +308,27 @@
 	async function share() {
 		if (!ready) return;
 		const url = `${location.origin}${location.pathname}#theme=${payload(ready)}`;
+		say((await copyText(url)) ? 'Copied' : 'Copying is blocked');
+	}
+
+	/**
+	 * Puts `text` on the clipboard. The clipboard API exists only on https and localhost, so a page
+	 * opened over plain http falls back to copying from a hidden field.
+	 */
+	async function copyText(text: string): Promise<boolean> {
 		try {
-			await navigator.clipboard.writeText(url);
-			say('Copied');
+			await navigator.clipboard.writeText(text);
+			return true;
 		} catch {
-			say('Copying is blocked');
+			const field = document.createElement('textarea');
+			field.value = text;
+			field.style.position = 'fixed';
+			field.style.opacity = '0';
+			document.body.append(field);
+			field.select();
+			const copied = document.execCommand('copy');
+			field.remove();
+			return copied;
 		}
 	}
 
@@ -387,10 +403,7 @@
 	<div class="workspace">
 		<div class="stage">
 			<div class="bar">
-				<label class="toggle">
-					<input type="checkbox" bind:checked={labels} />
-					<span>Labels</span>
-				</label>
+				<Checkbox bind:checked={labels}>Labels</Checkbox>
 			</div>
 			<TokenMap {colors} {labels} bind:focus onpick={reveal} />
 			<Specimens {colors} bind:focus onpick={reveal} />
@@ -743,18 +756,6 @@
 		margin-bottom: 12px;
 		font-size: 13px;
 		color: var(--muted-fg);
-	}
-
-	.toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		color: var(--fg);
-		cursor: pointer;
-	}
-
-	.toggle input {
-		accent-color: var(--primary);
 	}
 
 	.panel {
