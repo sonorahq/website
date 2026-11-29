@@ -305,7 +305,7 @@
 		setTimeout(() => {
 			const spot =
 				document.querySelector('.marks .ring') ?? document.querySelector('.specimens .lit');
-			spot?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+			spot?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 		}, 60);
 	}
 
