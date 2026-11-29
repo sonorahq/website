@@ -13,7 +13,6 @@
 		hex,
 		normal,
 		parse,
-		reachable,
 		toHsl,
 		unadjust,
 		valid,
@@ -171,6 +170,7 @@
 			const target = event.target as Node;
 			if (editor?.contains(target)) return;
 			if (side?.querySelector(`[data-token="${open}"]`)?.contains(target)) return;
+			if (focus === open) focus = null;
 			open = null;
 		};
 		const escape = (event: KeyboardEvent) => event.key === 'Escape' && close();
@@ -350,18 +350,19 @@
 
 	/**
 	 * Sets token `token` to the colour `value` as shown, under whatever the sliders do. A colour
-	 * the sliders cannot reach, such as black under raised lightness, folds them in first so the
-	 * colour lands as typed.
+	 * the sliders cannot give back, such as black under raised lightness or a hue lost to 8-bit
+	 * rounding, folds them in first so the colour lands as typed.
 	 */
 	function set(token: string, value: string) {
 		if (!parse(value)) return;
 		const wanted = normal(value);
-		if (!reachable(wanted, current.shift)) {
+		const base = normal(unadjust(wanted, current.shift));
+		if (!near(adjust(base, current.shift), wanted)) {
 			bake();
 			current.base[token] = wanted;
 			return;
 		}
-		current.base[token] = normal(unadjust(wanted, current.shift));
+		current.base[token] = base;
 	}
 
 	/** Folds the sliders into every colour of the open variant, so they start from zero again. */
@@ -412,6 +413,7 @@
 		const wide = matchMedia('(min-width: 1101px)').matches;
 		const bounds = wide ? panel : { top: 0, bottom: innerHeight };
 		if (box.bottom < bounds.top || box.top > bounds.bottom) {
+			if (focus === open) focus = null;
 			open = null;
 			return;
 		}
@@ -506,6 +508,18 @@
 		}
 		stuck = '';
 		goto('/themes/submit?from=creator');
+	}
+
+	/** Whether two colours differ by no more than one step of 8-bit rounding in any channel. */
+	function near(a: string, b: string): boolean {
+		const [x, y] = [parse(a), parse(b)];
+		if (!x || !y) return false;
+		return (
+			Math.abs(x.r - y.r) <= 1 &&
+			Math.abs(x.g - y.g) <= 1 &&
+			Math.abs(x.b - y.b) <= 1 &&
+			Math.abs(x.a - y.a) <= 1 / 255
+		);
 	}
 
 	/** The worst reading this token takes part in. */
