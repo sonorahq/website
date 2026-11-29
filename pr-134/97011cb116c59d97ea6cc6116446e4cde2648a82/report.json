@@ -1,0 +1,73 @@
+{
+  "themes": [
+    {
+      "id": "horizon",
+      "variants": [
+        {
+          "title": "Horizon Sunrise",
+          "dir": "horizon/sunrise",
+          "shots": {
+            "album": "horizon/sunrise/album.png",
+            "menu": "horizon/sunrise/menu.png",
+            "home": "horizon/sunrise/home.png",
+            "queue": "horizon/sunrise/queue.png",
+            "settings": "horizon/sunrise/settings.png"
+          },
+          "zooms": {
+            "table": "horizon/sunrise/zoom-table.png",
+            "hero": "horizon/sunrise/zoom-hero.png",
+            "player": "horizon/sunrise/zoom-player.png",
+            "lyrics": "horizon/sunrise/zoom-lyrics.png",
+            "menu": "horizon/sunrise/zoom-menu.png",
+            "sidebar": "horizon/sunrise/zoom-sidebar.png",
+            "queue": "horizon/sunrise/zoom-queue.png",
+            "settings": "horizon/sunrise/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.27,
+              "fg": "#6883c4",
+              "bg": "#e8f1ff",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "horizon/sunrise/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Horizon Sunset",
+          "dir": "horizon/sunset",
+          "shots": {
+            "album": "horizon/sunset/album.png",
+            "menu": "horizon/sunset/menu.png",
+            "home": "horizon/sunset/home.png",
+            "queue": "horizon/sunset/queue.png",
+            "settings": "horizon/sunset/settings.png"
+          },
+          "zooms": {
+            "table": "horizon/sunset/zoom-table.png",
+            "hero": "horizon/sunset/zoom-hero.png",
+            "player": "horizon/sunset/zoom-player.png",
+            "lyrics": "horizon/sunset/zoom-lyrics.png",
+            "menu": "horizon/sunset/zoom-menu.png",
+            "sidebar": "horizon/sunset/zoom-sidebar.png",
+            "queue": "horizon/sunset/zoom-queue.png",
+            "settings": "horizon/sunset/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
