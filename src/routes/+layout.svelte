@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import '../app.css';
 	import SiteFooter from '$lib/components/SiteFooter.svelte';
@@ -17,7 +18,7 @@
 	/** On the adaptive scheme the page follows the cover playing in the app mock, and the tokens ease to it. */
 	$effect(() => {
 		const style = document.documentElement.style;
-		const follow = scheme.current === ADAPTIVE && site.tint !== DEFAULT_TINT;
+		const follow = !scheme.pinned && scheme.current === ADAPTIVE && site.tint !== DEFAULT_TINT;
 		for (const [name, value] of Object.entries(tokens(ADAPTIVE, site.tint))) {
 			if (follow) style.setProperty(name, value);
 			else style.removeProperty(name);
@@ -39,5 +40,7 @@
 
 <div class="page-column">
 	{@render children()}
-	<SiteFooter />
+	{#if !page.url.pathname.startsWith('/themes/creator')}
+		<SiteFooter />
+	{/if}
 </div>

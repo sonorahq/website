@@ -3,6 +3,8 @@ import { album, catalogue, origin, similar, tracks, upcoming } from '$lib/mock/a
 
 const albumOrder = tracks.map((track) => track.id);
 const playlistOrder = upcoming.map((track) => track.id);
+/** The track the mock opens on, already playing from the Quiet Hours playlist. */
+const OPENING = 'x1';
 
 function after(id: string) {
 	const at = albumOrder.indexOf(id);
@@ -18,14 +20,16 @@ function scramble(ids: string[]) {
 	return out;
 }
 
-let current = $state('t2');
-let past = $state(['t5', 't1']);
-let source = $state(playlistOrder);
-let queued = $state([...playlistOrder]);
+let current = $state(OPENING);
+let past = $state(['g1', 'p1', 's1']);
+let source = $state(playlistOrder.slice(playlistOrder.indexOf(OPENING) + 1));
+let queued = $state([...source]);
 let from = $state(origin);
 let suggested = $state(similar.map((track) => track.id));
-let playing = $state(false);
-let elapsed = $state(56);
+let playing = $state(true);
+let elapsed = $state(7);
+/** Whether the visitor has yet to touch playback. Until then the opening track loops, so the site keeps its colours. */
+let untouched = true;
 let volume = $state(0.7);
 let shuffle = $state(false);
 let repeat = $state(0);
@@ -105,7 +109,7 @@ function tick(now: number) {
 		elapsed = along;
 		return;
 	}
-	if (repeat === 2) {
+	if (repeat === 2 || untouched) {
 		land(0);
 		return;
 	}
@@ -171,13 +175,21 @@ export const player = {
 		else liked.add(id);
 	},
 
+	/** Starts the clock of a track that is already playing, as the window mounts in the browser. */
+	wake() {
+		if (!playing || ticker) return;
+		wind();
+		ticker = requestAnimationFrame(tick);
+	},
 	resume() {
+		untouched = false;
 		if (playing) return;
 		playing = true;
 		wind();
 		if (!ticker) ticker = requestAnimationFrame(tick);
 	},
 	pause() {
+		untouched = false;
 		playing = false;
 		stop();
 	},
@@ -212,6 +224,7 @@ export const player = {
 		this.resume();
 	},
 	previous() {
+		untouched = false;
 		if (elapsed > 3) {
 			land(0);
 			return;
@@ -227,6 +240,7 @@ export const player = {
 		this.select(albumOrder[0]);
 	},
 	seek(fraction: number) {
+		untouched = false;
 		land(fraction * this.track.length);
 	},
 	setVolume(level: number) {
@@ -245,10 +259,12 @@ export const player = {
 		this.resume();
 	},
 	toggleShuffle() {
+		untouched = false;
 		shuffle = !shuffle;
 		queued = shuffle ? scramble(queued) : [...source];
 	},
 	cycleRepeat() {
+		untouched = false;
 		repeat = (repeat + 1) % 3;
 	},
 	toggleRadio() {

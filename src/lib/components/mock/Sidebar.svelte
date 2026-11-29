@@ -92,7 +92,6 @@
 		scrollbar-width: thin;
 		scrollbar-color: color-mix(in srgb, var(--m-muted-foreground) 45%, transparent) transparent;
 		background: var(--m-sidebar);
-		border-right: 1px solid var(--m-sidebar-border);
 	}
 
 	.row {

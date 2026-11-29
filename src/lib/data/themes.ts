@@ -160,7 +160,7 @@ function css(hex: string): string {
 }
 
 /** A zip archive that stores `entries`, each a path and its text, without compressing them. */
-function zip(entries: [string, string][]): Uint8Array {
+export function zip(entries: [string, string][]): Uint8Array {
 	const parts: Uint8Array[] = [];
 	const directory: Uint8Array[] = [];
 	let offset = 0;

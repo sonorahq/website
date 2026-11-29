@@ -2,6 +2,7 @@
 	import Glyph from '$lib/components/Glyph.svelte';
 	import ThemeCard from '$lib/components/ThemeCard.svelte';
 	import { names, submit as manual, themes, variant, type ThemeVariant } from '$lib/data/themes';
+	import { refusal } from '$lib/readability';
 	import { check, family, read, slug, slugged, VARIANT_LIMIT } from '$lib/theme-file';
 	import { onMount } from 'svelte';
 
@@ -20,6 +21,8 @@
 	const TEST_KEY = '1x00000000000000000000AA';
 	const SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KEY || TEST_KEY;
 	const taken = new Set(themes.map((theme) => theme.id));
+	/** Where the theme creator leaves the files it hands this form. */
+	const HANDOFF = 'sonora-theme-creator-handoff';
 
 	let added: Added[] = $state([]);
 	let pasting = $state(false);
@@ -69,6 +72,10 @@
 					fail
 				);
 				const variants = files.map(([stem, file]) => variant(stem ?? id, file));
+				for (const one of variants) {
+					const reason = refusal(one.title, one.colors);
+					if (reason) return { problem: `${reason}.` };
+				}
 				const name = single ? variants[0].name : names(id, variants);
 				return { variants, name };
 			} catch (error) {
@@ -79,6 +86,16 @@
 	const ready = $derived('variants' in result && tested && rights && !!token && !sending);
 
 	onMount(() => {
+		if (new URLSearchParams(location.search).has('from')) {
+			try {
+				const handed = JSON.parse(sessionStorage.getItem(HANDOFF) ?? '[]') as {
+					stem: string;
+					text: string;
+				}[];
+				sessionStorage.removeItem(HANDOFF);
+				if (!added.length) for (const file of handed) add(file.stem, 'Theme creator', file.text);
+			} catch {}
+		}
 		const render = () => {
 			widgetId = window.turnstile!.render(widget!, {
 				sitekey: SITE_KEY,

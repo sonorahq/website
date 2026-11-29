@@ -78,8 +78,7 @@
 		flex-direction: column;
 		width: var(--m-right, 254px);
 		overflow: hidden;
-		background: var(--m-background);
-		border-left: 1px solid var(--m-border);
+		background: var(--m-sidebar);
 	}
 
 	.head {
@@ -88,7 +87,6 @@
 		align-items: center;
 		height: 32px;
 		padding: 0 7px;
-		border-bottom: 1px solid var(--m-border);
 	}
 
 	.eyebrow {

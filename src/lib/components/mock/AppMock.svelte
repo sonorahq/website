@@ -4,6 +4,7 @@
 	import { player } from '$lib/mock/player.svelte';
 	import { reach } from '$lib/mock/packs.svelte';
 	import { dim, palette } from '$lib/mock/theme';
+	import { dark as isDark } from '$lib/color';
 	import { route } from '$lib/mock/route.svelte';
 	import { radius, settings } from '$lib/mock/settings.svelte';
 	import { ADAPTIVE, scheme as siteScheme } from '$lib/scheme.svelte';
@@ -31,12 +32,21 @@
 	import Sidebar from './Sidebar.svelte';
 	import TitleBar from './TitleBar.svelte';
 
-	/** Whether the panes stay still under the wheel until the visitor clicks in, for a window laid inline in a page the visitor is scrolling. */
-	let { hold = false }: { hold?: boolean } = $props();
+	let {
+		hold = false,
+		colors,
+		floor = 0.62
+	}: {
+		/** Whether the panes stay still under the wheel until the visitor clicks in, for a window laid inline in a page the visitor is scrolling. */
+		hold?: boolean;
+		/** Every colour token by name, which the window wears instead of the theme picked in its settings. */
+		colors?: Record<string, string>;
+		/** The least the window shrinks to before its stage scrolls sideways instead. */
+		floor?: number;
+	} = $props();
 
 	const WIDTH = 1170;
 	const HEIGHT = 730;
-	const FLOOR = 0.62;
 	const FADE = 320;
 	/** The sidebars' limits, as the desktop's, and the least the page between them keeps. */
 	const LEFT_MIN = 160;
@@ -62,13 +72,27 @@
 
 	const at = $derived(route.now);
 
-	const scale = $derived(Math.min(Math.max(room / WIDTH, FLOOR), 1));
+	const scale = $derived(Math.min(Math.max(room / WIDTH, floor), 1));
 
 	/** The adaptive theme wears the site's colour, so the window and the page around it always match. */
 	const tint = $derived(site.tint);
-	const tokens = $derived(palette(tint, settings.adaptive, settings.theme));
+	const tokens = $derived(
+		colors
+			? Object.fromEntries(
+					Object.entries(colors).map(([name, value]) => [`--m-${name.replaceAll('_', '-')}`, value])
+				)
+			: palette(tint, settings.adaptive, settings.theme)
+	);
 	const scheme = $derived(
-		settings.theme === 'System' ? undefined : dim(settings.theme) ? 'dark' : 'light'
+		colors
+			? isDark(colors.background)
+				? 'dark'
+				: 'light'
+			: settings.theme === 'System'
+				? undefined
+				: dim(settings.theme)
+					? 'dark'
+					: 'light'
 	);
 	const style = $derived(
 		Object.entries(tokens)
@@ -195,6 +219,10 @@
 		menu.close();
 	});
 
+	$effect(() => {
+		player.wake();
+	});
+
 	onDestroy(() => {
 		player.release();
 		together.release();
@@ -225,29 +253,36 @@
 					{#if docked}
 						<Sidebar />
 					{/if}
-					{#if at.screen === 'home'}
-						<Home />
-					{:else if at.screen === 'search'}
-						<Search room={content} />
-					{:else if at.screen === 'library'}
-						<Library tab={at.tab ?? 'Songs'} />
-					{:else if at.screen === 'history'}
-						<History />
-					{:else if at.screen === 'settings'}
-						<Settings
-							tab={at.tab ?? 'General'}
-							room={content}
-							onequalizer={() => route.go({ screen: 'equalizer' })}
-						/>
-					{:else if at.screen === 'equalizer'}
-						<Equalizer />
-					{:else if at.screen === 'artist'}
-						<Artist id={at.id ?? 'chopin'} />
-					{:else if at.screen === 'playlist'}
-						<Playlist id={at.id ?? 'quiet-hours'} />
-					{:else}
-						<Detail id={at.id ?? 'airs'} />
-					{/if}
+					<div
+						class="sheet"
+						class:left={docked}
+						class:right
+						class:footed={!settings.playerBarTransparent}
+					>
+						{#if at.screen === 'home'}
+							<Home />
+						{:else if at.screen === 'search'}
+							<Search room={content} />
+						{:else if at.screen === 'library'}
+							<Library tab={at.tab ?? 'Songs'} />
+						{:else if at.screen === 'history'}
+							<History />
+						{:else if at.screen === 'settings'}
+							<Settings
+								tab={at.tab ?? 'General'}
+								room={content}
+								onequalizer={() => route.go({ screen: 'equalizer' })}
+							/>
+						{:else if at.screen === 'equalizer'}
+							<Equalizer />
+						{:else if at.screen === 'artist'}
+							<Artist id={at.id ?? 'chopin'} />
+						{:else if at.screen === 'playlist'}
+							<Playlist id={at.id ?? 'quiet-hours'} />
+						{:else}
+							<Detail id={at.id ?? 'airs'} />
+						{/if}
+					</div>
 					{#if right && tab === 'members'}
 						<Members />
 					{:else if right}
@@ -324,6 +359,42 @@
 		display: flex;
 		flex: 1;
 		min-height: 0;
+		background: var(--m-sidebar);
+	}
+
+	/* the page lies on the chrome as a sheet, edged and rounded wherever a sidebar or an opaque player bar meets it, square against the window */
+	.sheet {
+		--corner: calc(min(var(--m-radius), 10px) * 1.5);
+		position: relative;
+		display: flex;
+		flex: 1;
+		min-width: 0;
+		min-height: 0;
+		overflow: hidden;
+		background: var(--m-background);
+		border-top: 1px solid var(--m-sidebar-border);
+	}
+
+	.sheet.left {
+		border-left: 1px solid var(--m-sidebar-border);
+		border-top-left-radius: var(--corner);
+	}
+
+	.sheet.right {
+		border-right: 1px solid var(--m-sidebar-border);
+		border-top-right-radius: var(--corner);
+	}
+
+	.sheet.footed {
+		border-bottom: 1px solid var(--m-sidebar-border);
+	}
+
+	.sheet.footed.left {
+		border-bottom-left-radius: var(--corner);
+	}
+
+	.sheet.footed.right {
+		border-bottom-right-radius: var(--corner);
 	}
 
 	.dismiss {
