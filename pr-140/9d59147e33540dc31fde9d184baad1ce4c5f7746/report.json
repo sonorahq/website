@@ -1,0 +1,166 @@
+{
+  "themes": [
+    {
+      "id": "flowers",
+      "variants": [
+        {
+          "title": "Flowers Jasmine",
+          "dir": "flowers/jasmine",
+          "shots": {
+            "album": "flowers/jasmine/album.png",
+            "menu": "flowers/jasmine/menu.png",
+            "home": "flowers/jasmine/home.png",
+            "queue": "flowers/jasmine/queue.png",
+            "settings": "flowers/jasmine/settings.png"
+          },
+          "zooms": {
+            "table": "flowers/jasmine/zoom-table.png",
+            "hero": "flowers/jasmine/zoom-hero.png",
+            "player": "flowers/jasmine/zoom-player.png",
+            "lyrics": "flowers/jasmine/zoom-lyrics.png",
+            "menu": "flowers/jasmine/zoom-menu.png",
+            "sidebar": "flowers/jasmine/zoom-sidebar.png",
+            "queue": "flowers/jasmine/zoom-queue.png",
+            "settings": "flowers/jasmine/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 0,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 2.98,
+              "fg": "#809485",
+              "bg": "#f1f8ee",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "flowers/jasmine/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Flowers Lavender",
+          "dir": "flowers/lavender",
+          "shots": {
+            "album": "flowers/lavender/album.png",
+            "menu": "flowers/lavender/menu.png",
+            "home": "flowers/lavender/home.png",
+            "queue": "flowers/lavender/queue.png",
+            "settings": "flowers/lavender/settings.png"
+          },
+          "zooms": {
+            "table": "flowers/lavender/zoom-table.png",
+            "hero": "flowers/lavender/zoom-hero.png",
+            "player": "flowers/lavender/zoom-player.png",
+            "lyrics": "flowers/lavender/zoom-lyrics.png",
+            "menu": "flowers/lavender/zoom-menu.png",
+            "sidebar": "flowers/lavender/zoom-sidebar.png",
+            "queue": "flowers/lavender/zoom-queue.png",
+            "settings": "flowers/lavender/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.16,
+              "fg": "#8d83a5",
+              "bg": "#f4f0fc",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "flowers/lavender/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Flowers Sakura",
+          "dir": "flowers/sakura",
+          "shots": {
+            "album": "flowers/sakura/album.png",
+            "menu": "flowers/sakura/menu.png",
+            "home": "flowers/sakura/home.png",
+            "queue": "flowers/sakura/queue.png",
+            "settings": "flowers/sakura/settings.png"
+          },
+          "zooms": {
+            "table": "flowers/sakura/zoom-table.png",
+            "hero": "flowers/sakura/zoom-hero.png",
+            "player": "flowers/sakura/zoom-player.png",
+            "lyrics": "flowers/sakura/zoom-lyrics.png",
+            "menu": "flowers/sakura/zoom-menu.png",
+            "sidebar": "flowers/sakura/zoom-sidebar.png",
+            "queue": "flowers/sakura/zoom-queue.png",
+            "settings": "flowers/sakura/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.03,
+              "fg": "#a58391",
+              "bg": "#fdf0f5",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "flowers/sakura/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Flowers Tea Rose",
+          "dir": "flowers/tea-rose",
+          "shots": {
+            "album": "flowers/tea-rose/album.png",
+            "menu": "flowers/tea-rose/menu.png",
+            "home": "flowers/tea-rose/home.png",
+            "queue": "flowers/tea-rose/queue.png",
+            "settings": "flowers/tea-rose/settings.png"
+          },
+          "zooms": {
+            "table": "flowers/tea-rose/zoom-table.png",
+            "hero": "flowers/tea-rose/zoom-hero.png",
+            "player": "flowers/tea-rose/zoom-player.png",
+            "lyrics": "flowers/tea-rose/zoom-lyrics.png",
+            "menu": "flowers/tea-rose/zoom-menu.png",
+            "sidebar": "flowers/tea-rose/zoom-sidebar.png",
+            "queue": "flowers/tea-rose/zoom-queue.png",
+            "settings": "flowers/tea-rose/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.09,
+              "fg": "#a58374",
+              "bg": "#fdf1e6",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "flowers/tea-rose/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
