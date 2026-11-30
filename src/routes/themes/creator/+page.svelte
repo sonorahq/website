@@ -11,6 +11,7 @@
 		adjust,
 		dark as isDark,
 		hex,
+		near,
 		normal,
 		parse,
 		toHsl,
@@ -509,18 +510,6 @@
 		}
 		stuck = '';
 		goto('/themes/submit?from=creator');
-	}
-
-	/** Whether two colours differ by no more than one step of 8-bit rounding in any channel. */
-	function near(a: string, b: string): boolean {
-		const [x, y] = [parse(a), parse(b)];
-		if (!x || !y) return false;
-		return (
-			Math.abs(x.r - y.r) <= 1 &&
-			Math.abs(x.g - y.g) <= 1 &&
-			Math.abs(x.b - y.b) <= 1 &&
-			Math.abs(x.a - y.a) <= 1 / 255
-		);
 	}
 
 	/** The worst reading this token takes part in. */

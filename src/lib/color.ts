@@ -54,6 +54,18 @@ export function normal(value: string): string {
 	return color ? hex(color) : value;
 }
 
+/** Whether two colours differ by no more than one step of 8-bit rounding in any channel. */
+export function near(a: string, b: string): boolean {
+	const [x, y] = [parse(a), parse(b)];
+	if (!x || !y) return false;
+	return (
+		Math.abs(x.r - y.r) <= 1 &&
+		Math.abs(x.g - y.g) <= 1 &&
+		Math.abs(x.b - y.b) <= 1 &&
+		Math.abs(x.a - y.a) <= 1 / 255
+	);
+}
+
 export function toHsl({ r, g, b, a }: Rgba): Hsla {
 	const red = r / 255;
 	const green = g / 255;

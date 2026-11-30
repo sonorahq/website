@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { normal } from '$lib/color';
+	import { near, normal } from '$lib/color';
 
 	/**
 	 * A colour picker with an alpha slider, the `<hex-alpha-color-picker>` element of
@@ -33,8 +33,13 @@
 		return () => picker.removeEventListener('color-changed', picked);
 	});
 
+	/**
+	 * Pushes a colour changed from outside into the element. A value within one rounding step of
+	 * what the element holds is the echo of its own pick, and setting it would make the element
+	 * derive hue again from the rounded hex, which drags the hue pointer on dark or greyish colours.
+	 */
 	$effect(() => {
-		if (element && ready && normal(element.color ?? '') !== value) element.color = value;
+		if (element && ready && !near(element.color ?? '', value)) element.color = value;
 	});
 </script>
 
