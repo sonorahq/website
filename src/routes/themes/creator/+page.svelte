@@ -157,8 +157,8 @@
 			.find(Boolean) ?? null
 	);
 
-	/** Why an export is off, in words the toolbar shows, since disabled buttons take no focus. */
-	const why = $derived(blocked || stuck || (refused ? `${refused}.` : ''));
+	/** Why Submit is off or failed, shown over the button. */
+	const unsent = $derived(blocked ?? (stuck ? `${stuck}.` : refused ? `${refused}.` : undefined));
 
 	/** Keeps the editor beside its row as the panel scrolls or the window resizes, and closes it from outside. */
 	$effect(() => {
@@ -793,7 +793,7 @@
 							{notice || 'Copy link'}
 						</button>
 					</span>
-					<span class="tip" data-tip={blocked ?? (refused ? `${refused}.` : undefined)}>
+					<span class="tip" data-tip={unsent}>
 						<button
 							type="button"
 							class="btn btn-secondary"
@@ -804,7 +804,6 @@
 						</button>
 					</span>
 				</div>
-				{#if why}<p class="why" role="status">{why}</p>{/if}
 			</div>
 			<TokenMap {colors} {labels} bind:focus bind:loaded onpick={reveal}>
 				<Specimens {colors} />
@@ -989,16 +988,6 @@
 		margin-bottom: 8px;
 		padding: 14px 0;
 		background: var(--bg);
-	}
-
-	/* why an export is off, in words a keyboard reaches too, since the disabled buttons take no focus */
-	.why {
-		flex-basis: 100%;
-		margin: 0;
-		font-size: 12px;
-		line-height: 1.45;
-		color: var(--muted-fg);
-		text-align: right;
 	}
 
 	.toolbar .btn {
