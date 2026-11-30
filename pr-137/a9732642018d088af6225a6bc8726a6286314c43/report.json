@@ -1,0 +1,88 @@
+{
+  "themes": [
+    {
+      "id": "sunset-deck",
+      "variants": [
+        {
+          "title": "Sunset Deck Dark",
+          "dir": "sunset-deck/dark",
+          "shots": {
+            "album": "sunset-deck/dark/album.png",
+            "menu": "sunset-deck/dark/menu.png",
+            "home": "sunset-deck/dark/home.png",
+            "queue": "sunset-deck/dark/queue.png",
+            "settings": "sunset-deck/dark/settings.png"
+          },
+          "zooms": {
+            "table": "sunset-deck/dark/zoom-table.png",
+            "hero": "sunset-deck/dark/zoom-hero.png",
+            "player": "sunset-deck/dark/zoom-player.png",
+            "lyrics": "sunset-deck/dark/zoom-lyrics.png",
+            "menu": "sunset-deck/dark/zoom-menu.png",
+            "sidebar": "sunset-deck/dark/zoom-sidebar.png",
+            "queue": "sunset-deck/dark/zoom-queue.png",
+            "settings": "sunset-deck/dark/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 4.48,
+              "fg": "#808080",
+              "bg": "#181818",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "sunset-deck/dark/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Sunset Deck Light",
+          "dir": "sunset-deck/light",
+          "shots": {
+            "album": "sunset-deck/light/album.png",
+            "menu": "sunset-deck/light/menu.png",
+            "home": "sunset-deck/light/home.png",
+            "queue": "sunset-deck/light/queue.png",
+            "settings": "sunset-deck/light/settings.png"
+          },
+          "zooms": {
+            "table": "sunset-deck/light/zoom-table.png",
+            "hero": "sunset-deck/light/zoom-hero.png",
+            "player": "sunset-deck/light/zoom-player.png",
+            "lyrics": "sunset-deck/light/zoom-lyrics.png",
+            "menu": "sunset-deck/light/zoom-menu.png",
+            "sidebar": "sunset-deck/light/zoom-sidebar.png",
+            "queue": "sunset-deck/light/zoom-queue.png",
+            "settings": "sunset-deck/light/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 0,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 2.76,
+              "fg": "#959595",
+              "bg": "#f6f6f6",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "sunset-deck/light/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
