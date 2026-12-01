@@ -1,0 +1,169 @@
+{
+  "themes": [
+    {
+      "id": "electric",
+      "variants": [
+        {
+          "title": "Electric Lime",
+          "dir": "electric/lime",
+          "shots": {
+            "album": "electric/lime/album.png",
+            "menu": "electric/lime/menu.png",
+            "home": "electric/lime/home.png",
+            "queue": "electric/lime/queue.png",
+            "settings": "electric/lime/settings.png"
+          },
+          "zooms": {
+            "table": "electric/lime/zoom-table.png",
+            "hero": "electric/lime/zoom-hero.png",
+            "player": "electric/lime/zoom-player.png",
+            "lyrics": "electric/lime/zoom-lyrics.png",
+            "menu": "electric/lime/zoom-menu.png",
+            "sidebar": "electric/lime/zoom-sidebar.png",
+            "queue": "electric/lime/zoom-queue.png",
+            "settings": "electric/lime/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Promenade",
+              "ratio": 2,
+              "fg": "#7cc800",
+              "bg": "#f9fde8",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue",
+              "zoom": "electric/lime/zoom-worst-2.png"
+            },
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.52,
+              "fg": "#808a61",
+              "bg": "#f9fde8",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "electric/lime/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Electric Ocean",
+          "dir": "electric/ocean",
+          "shots": {
+            "album": "electric/ocean/album.png",
+            "menu": "electric/ocean/menu.png",
+            "home": "electric/ocean/home.png",
+            "queue": "electric/ocean/queue.png",
+            "settings": "electric/ocean/settings.png"
+          },
+          "zooms": {
+            "table": "electric/ocean/zoom-table.png",
+            "hero": "electric/ocean/zoom-hero.png",
+            "player": "electric/ocean/zoom-player.png",
+            "lyrics": "electric/ocean/zoom-lyrics.png",
+            "menu": "electric/ocean/zoom-menu.png",
+            "sidebar": "electric/ocean/zoom-sidebar.png",
+            "queue": "electric/ocean/zoom-queue.png",
+            "settings": "electric/ocean/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Promenade",
+              "ratio": 2.34,
+              "fg": "#14b8a6",
+              "bg": "#ecfbf9",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue",
+              "zoom": "electric/ocean/zoom-worst-2.png"
+            },
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.68,
+              "fg": "#668783",
+              "bg": "#ecfbf9",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "electric/ocean/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Electric Pink",
+          "dir": "electric/pink",
+          "shots": {
+            "album": "electric/pink/album.png",
+            "menu": "electric/pink/menu.png",
+            "home": "electric/pink/home.png",
+            "queue": "electric/pink/queue.png",
+            "settings": "electric/pink/settings.png"
+          },
+          "zooms": {
+            "table": "electric/pink/zoom-table.png",
+            "hero": "electric/pink/zoom-hero.png",
+            "player": "electric/pink/zoom-player.png",
+            "lyrics": "electric/pink/zoom-lyrics.png",
+            "menu": "electric/pink/zoom-menu.png",
+            "sidebar": "electric/pink/zoom-sidebar.png",
+            "queue": "electric/pink/zoom-queue.png",
+            "settings": "electric/pink/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Promenade",
+              "ratio": 2.56,
+              "fg": "#f2708f",
+              "bg": "#fff1f4",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue",
+              "zoom": "electric/pink/zoom-worst-2.png"
+            },
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 4.19,
+              "fg": "#8b6e75",
+              "bg": "#fff1f4",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "electric/pink/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
