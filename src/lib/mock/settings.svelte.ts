@@ -70,7 +70,7 @@ export const settings = $state({
 	offline: false,
 	discordHideOnConnect: true,
 	discordButtons: true,
-	lyricsOrder: ['Spotify', 'LRCLIB', 'Musixmatch', 'NetEase', 'Genius'],
+	lyricsOrder: ['Spotify', 'LRCLIB', 'NetEase', 'Genius'],
 	lyricsOff: [] as string[],
 	sleepAfter: 0,
 	cacheGb: 2,
