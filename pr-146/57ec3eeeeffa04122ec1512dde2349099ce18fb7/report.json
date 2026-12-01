@@ -1,0 +1,34 @@
+{
+  "themes": [
+    {
+      "id": "zx-spectrum",
+      "variants": [
+        {
+          "title": "ZX Spectrum",
+          "dir": "zx-spectrum/zx-spectrum",
+          "shots": {
+            "album": "zx-spectrum/zx-spectrum/album.png",
+            "menu": "zx-spectrum/zx-spectrum/menu.png",
+            "home": "zx-spectrum/zx-spectrum/home.png",
+            "queue": "zx-spectrum/zx-spectrum/queue.png",
+            "settings": "zx-spectrum/zx-spectrum/settings.png"
+          },
+          "zooms": {
+            "table": "zx-spectrum/zx-spectrum/zoom-table.png",
+            "hero": "zx-spectrum/zx-spectrum/zoom-hero.png",
+            "player": "zx-spectrum/zx-spectrum/zoom-player.png",
+            "lyrics": "zx-spectrum/zx-spectrum/zoom-lyrics.png",
+            "menu": "zx-spectrum/zx-spectrum/zoom-menu.png",
+            "sidebar": "zx-spectrum/zx-spectrum/zoom-sidebar.png",
+            "queue": "zx-spectrum/zx-spectrum/zoom-queue.png",
+            "settings": "zx-spectrum/zx-spectrum/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
