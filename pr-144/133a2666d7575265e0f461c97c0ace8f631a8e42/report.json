@@ -1,0 +1,651 @@
+{
+  "themes": [
+    {
+      "id": "flexoki",
+      "variants": [
+        {
+          "title": "Flexoki Dark",
+          "dir": "flexoki/flexoki-dark",
+          "shots": {
+            "album": "flexoki/flexoki-dark/album.png",
+            "menu": "flexoki/flexoki-dark/menu.png",
+            "home": "flexoki/flexoki-dark/home.png",
+            "queue": "flexoki/flexoki-dark/queue.png",
+            "settings": "flexoki/flexoki-dark/settings.png"
+          },
+          "zooms": {
+            "table": "flexoki/flexoki-dark/zoom-table.png",
+            "hero": "flexoki/flexoki-dark/zoom-hero.png",
+            "player": "flexoki/flexoki-dark/zoom-player.png",
+            "lyrics": "flexoki/flexoki-dark/zoom-lyrics.png",
+            "menu": "flexoki/flexoki-dark/zoom-menu.png",
+            "sidebar": "flexoki/flexoki-dark/zoom-sidebar.png",
+            "queue": "flexoki/flexoki-dark/zoom-queue.png",
+            "settings": "flexoki/flexoki-dark/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 3,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 2.52,
+              "fg": "#5c5b57",
+              "bg": "#1c1b1a",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "flexoki/flexoki-dark/zoom-worst-1.png"
+            },
+            {
+              "text": "Play",
+              "ratio": 3.83,
+              "fg": "#fffcf0",
+              "bg": "#4385be",
+              "box": {
+                "x": 477.5,
+                "y": 257.25,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "flexoki/flexoki-dark/zoom-worst-2.png"
+            },
+            {
+              "text": "Search",
+              "ratio": 4.04,
+              "fg": "#878580",
+              "bg": "#282726",
+              "box": {
+                "x": 102.25,
+                "y": 169.671875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "flexoki/flexoki-dark/zoom-worst-3.png"
+            },
+            {
+              "text": "Promenade",
+              "ratio": 4.37,
+              "fg": "#4385be",
+              "bg": "#1c1b1a",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue"
+            }
+          ]
+        },
+        {
+          "title": "Flexoki Light",
+          "dir": "flexoki/flexoki-light",
+          "shots": {
+            "album": "flexoki/flexoki-light/album.png",
+            "menu": "flexoki/flexoki-light/menu.png",
+            "home": "flexoki/flexoki-light/home.png",
+            "queue": "flexoki/flexoki-light/queue.png",
+            "settings": "flexoki/flexoki-light/settings.png"
+          },
+          "zooms": {
+            "table": "flexoki/flexoki-light/zoom-table.png",
+            "hero": "flexoki/flexoki-light/zoom-hero.png",
+            "player": "flexoki/flexoki-light/zoom-player.png",
+            "lyrics": "flexoki/flexoki-light/zoom-lyrics.png",
+            "menu": "flexoki/flexoki-light/zoom-menu.png",
+            "sidebar": "flexoki/flexoki-light/zoom-sidebar.png",
+            "queue": "flexoki/flexoki-light/zoom-queue.png",
+            "settings": "flexoki/flexoki-light/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 40,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 2.24,
+              "fg": "#a4a29b",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "flexoki/flexoki-light/zoom-worst-1.png"
+            },
+            {
+              "text": "Search",
+              "ratio": 4.01,
+              "fg": "#6f6e69",
+              "bg": "#e6e4d9",
+              "box": {
+                "x": 102.25,
+                "y": 169.671875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home"
+            },
+            {
+              "text": "Traditional",
+              "ratio": 4.44,
+              "fg": "#6f6e69",
+              "bg": "#f2efe4",
+              "box": {
+                "x": 602.90625,
+                "y": 472.171875,
+                "width": 68,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "flexoki/flexoki-light/zoom-worst-2.png"
+            },
+            {
+              "text": "46,330,915",
+              "ratio": 4.44,
+              "fg": "#6f6e69",
+              "bg": "#f2efe4",
+              "box": {
+                "x": 754,
+                "y": 472.171875,
+                "width": 76,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "flexoki/flexoki-light/zoom-worst-3.png"
+            },
+            {
+              "text": "4:27",
+              "ratio": 4.44,
+              "fg": "#6f6e69",
+              "bg": "#f2efe4",
+              "box": {
+                "x": 931,
+                "y": 472.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Home",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 102.25,
+                "y": 134.171875,
+                "width": 38,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Search",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 102.25,
+                "y": 169.671875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Recents",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 102.25,
+                "y": 205.171875,
+                "width": 53,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Library",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 77.5,
+                "y": 247.296875,
+                "width": 41,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Songs",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 102.25,
+                "y": 278.171875,
+                "width": 41,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Albums",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 102.25,
+                "y": 313.671875,
+                "width": 49,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Artists",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 102.25,
+                "y": 349.171875,
+                "width": 42,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Playlists",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 102.25,
+                "y": 384.671875,
+                "width": 53,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Pinned",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 88,
+                "y": 434.796875,
+                "width": 39,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Quiet Hours",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 120,
+                "y": 469.75,
+                "width": 77,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Playlist",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 120,
+                "y": 489.25,
+                "width": 41,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Suite bergamasque",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 120,
+                "y": 525.25,
+                "width": 128,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Album",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 120,
+                "y": 544.75,
+                "width": 36,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Frédéric Chopin",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 120,
+                "y": 580.75,
+                "width": 104,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Artist",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 120,
+                "y": 600.25,
+                "width": 30,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "The Four Seasons",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 120,
+                "y": 636.25,
+                "width": 116,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "#",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 268.5,
+                "y": 309.171875,
+                "width": 9,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Title",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 303,
+                "y": 309.171875,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Plays",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 750,
+                "y": 309.171875,
+                "width": 35,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Length",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 900.5,
+                "y": 309.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Lyrics",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 978,
+                "y": 125.296875,
+                "width": 35,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Queue",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 978,
+                "y": 125.296875,
+                "width": 37,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Clear",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 1177,
+                "y": 124.484375,
+                "width": 33,
+                "height": 16
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "History",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 985,
+                "y": 228.09375,
+                "width": 42,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Morning Mood",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 1032.5,
+                "y": 257.75,
+                "width": 96,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Edvard Grieg",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 1032.5,
+                "y": 277.25,
+                "width": 74,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Spring, I. Allegro",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 1032.5,
+                "y": 309.75,
+                "width": 109,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Antonio Vivaldi",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 1032.5,
+                "y": 329.25,
+                "width": 84,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Now playing",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 985,
+                "y": 384.09375,
+                "width": 71,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "·",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 1059.5,
+                "y": 384.09375,
+                "width": 4,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "From",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 1067,
+                "y": 384.09375,
+                "width": 30,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Modest Mussorgsky",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 1032.5,
+                "y": 433.25,
+                "width": 114,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Up next",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 985,
+                "y": 488.09375,
+                "width": 44,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Claude Debussy",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 1032.5,
+                "y": 537.25,
+                "width": 92,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Ctrl",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 872,
+                "y": 151.09375,
+                "width": 19,
+                "height": 14
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "F",
+              "ratio": 4.47,
+              "fg": "#6f6e69",
+              "bg": "#f2f0e5",
+              "box": {
+                "x": 906,
+                "y": 151.09375,
+                "width": 7,
+                "height": 14
+              },
+              "scene": "settings"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
