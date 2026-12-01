@@ -51,6 +51,19 @@
 		};
 	});
 
+	/** Follows headings added, renamed or removed after load, such as in a page being drafted in place. */
+	$effect(() => {
+		if (!root) return;
+		const observer = new MutationObserver(collect);
+		observer.observe(root, {
+			childList: true,
+			subtree: true,
+			characterData: true,
+			attributeFilter: ['id']
+		});
+		return () => observer.disconnect();
+	});
+
 	afterNavigate(collect);
 </script>
 
