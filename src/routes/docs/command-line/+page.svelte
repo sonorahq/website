@@ -92,7 +92,7 @@ sonora completions fish > ~/.config/fish/completions/sonora.fish`;
 </svelte:head>
 
 <h1>Command line</h1>
-<p class="summary">
+<p>
 	Control a running Sonora from a terminal, a script or a key binding with the <code>sonora</code>
 	command. Run <code>sonora --help</code> for everything it can do.
 </p>

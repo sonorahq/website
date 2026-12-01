@@ -41,8 +41,8 @@
 		<article class="prose">
 			<span class="kicker">FAQ</span>
 			<h1>Something's not working</h1>
-			<p class="summary">
-				The problems people run into most, and what fixes them. If yours isn't here, check the
+			<p>
+				If your problem isn't here, check the
 				<a href="/docs/logs">log</a>. It usually names the culprit.
 			</p>
 

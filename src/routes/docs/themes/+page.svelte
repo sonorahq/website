@@ -45,7 +45,7 @@
 </svelte:head>
 
 <h1>Themes</h1>
-<p class="summary">
+<p>
 	Install themes from the <a href="/themes">themes page</a>, or write your own as a JSON file in the
 	themes folder.
 </p>

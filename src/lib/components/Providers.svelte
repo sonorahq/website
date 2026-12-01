@@ -40,7 +40,6 @@
 		{/each}
 	</ul>
 	<h2>One app.</h2>
-	<p>Switch services from the account menu. Your own files sit next to each of them.</p>
 </section>
 
 <style>
@@ -97,15 +96,6 @@
 		font-size: clamp(48px, 6vw, 80px);
 		line-height: 1;
 		letter-spacing: -0.05em;
-	}
-
-	p {
-		max-width: 440px;
-		margin-top: 18px;
-		font-size: 15px;
-		line-height: 1.6;
-		color: var(--muted-fg);
-		text-wrap: balance;
 	}
 
 	@keyframes pop {

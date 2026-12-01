@@ -7,9 +7,7 @@
 </svelte:head>
 
 <h1>Sessions</h1>
-<p class="summary">
-	Listen to the same music with friends, in step, from the Sessions button in the player bar.
-</p>
+<p>Start or join a session from the <strong>Sessions</strong> button in the player bar.</p>
 
 <h2 id="sonora-session">Sonora Session</h2>
 <p>

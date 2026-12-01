@@ -30,8 +30,6 @@
 </svelte:head>
 
 <h1>Settings file</h1>
-<p class="summary">Your preferences live in settings.json. Changes apply as soon as you save.</p>
-
 <h2 id="location">Location</h2>
 <table>
 	<tbody>
@@ -49,7 +47,7 @@
 </table>
 
 <h2 id="editing">Editing by hand</h2>
-<p>Keys you leave out keep their defaults.</p>
+<p>Keys you leave out keep their defaults. Changes apply as soon as you save.</p>
 <Code label="settings.json" lang="json" text={example} />
 <p>
 	If you break the file, Sonora saves nothing until you fix it. The last valid version is in

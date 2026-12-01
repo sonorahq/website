@@ -10,7 +10,7 @@
 </svelte:head>
 
 <h1>Opening links</h1>
-<p class="summary">Paste a music service link into Sonora's search field to open it.</p>
+<p>Paste a music service link into Sonora's search field to open it.</p>
 
 <h2 id="browser">From your browser</h2>
 <p>

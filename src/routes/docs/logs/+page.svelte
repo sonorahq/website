@@ -8,9 +8,7 @@
 </svelte:head>
 
 <h1>Logs</h1>
-<p class="summary">
-	Attach the log to every bug report. Tokens and account details are kept out of it.
-</p>
+<p>Attach the log to every bug report. Tokens and account details are kept out of it.</p>
 
 <h2 id="location">Location</h2>
 <p>
