@@ -7,12 +7,11 @@
 </svelte:head>
 
 <h1>Downloads and offline</h1>
-<p class="summary">
+<h2 id="downloading">Downloading</h2>
+<p>
 	Press the download button on an album or playlist. Downloads work with every service except local
 	files, which are already on disk.
 </p>
-
-<h2 id="downloading">Downloading</h2>
 <p>
 	A downloaded playlist stays in step with the service, so songs added to it download too. Downloads
 	play only in Sonora on this computer, except Subsonic, Jellyfin and Plex ones, which are plain

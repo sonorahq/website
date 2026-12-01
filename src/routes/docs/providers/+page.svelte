@@ -31,10 +31,6 @@
 </svelte:head>
 
 <h1>Providers</h1>
-<p class="summary">
-	Sonora plays from one streaming service at a time, with your local files next to it.
-</p>
-
 <h2 id="accounts">Accounts</h2>
 <p>
 	You can stay signed in to several services and switch between them from the account menu at the

@@ -7,7 +7,7 @@
 </svelte:head>
 
 <h1>Sound</h1>
-<p class="summary">
+<p>
 	The output device and the equalizer are in <MenuPath steps={['Settings', 'Playback', 'Sound']} />.
 </p>
 

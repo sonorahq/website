@@ -32,6 +32,7 @@
 					<a href={repo}>GitHub</a>
 					<a href="/changelog">Changelog</a>
 					<a href="{repo}/blob/main/.github/CONTRIBUTING.md">Contributing</a>
+					<a href="/docs/ai">AI</a>
 					<a href="{repo}/blob/main/README.md#translations">Translations</a>
 				</div>
 				<div>

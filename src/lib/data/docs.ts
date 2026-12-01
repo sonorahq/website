@@ -104,6 +104,11 @@ export const groups: { label: string; pages: DocPage[] }[] = [
 				slug: 'roadmap',
 				title: 'Roadmap',
 				summary: "What's planned, and what has already shipped."
+			},
+			{
+				slug: 'ai',
+				title: 'AI',
+				summary: "Where AI tools help build Sonora, and where they don't."
 			}
 		]
 	}

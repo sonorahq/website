@@ -7,11 +7,6 @@
 </svelte:head>
 
 <h1>Getting help</h1>
-<p class="summary">
-	Ask questions in the chat and report bugs on GitHub. The <a href="/faq">FAQ</a> may already have the
-	answer.
-</p>
-
 <h2 id="chat">Chat</h2>
 <p>
 	Join us on <a href={discord}>Discord</a> or the bridged <a href={matrix}>Matrix</a> space.

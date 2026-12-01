@@ -22,11 +22,6 @@
 </svelte:head>
 
 <h1>Introduction</h1>
-<p class="summary">
-	How Sonora works once it's installed. To install it, see the <a href="/#steps">install steps</a>.
-	Something broken? Try the <a href="/faq">FAQ</a> first.
-</p>
-
 <h2 id="contents">What's in the docs</h2>
 <table>
 	<tbody>

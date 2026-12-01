@@ -104,7 +104,7 @@
 </svelte:head>
 
 <h1>Shortcuts</h1>
-<p class="summary">
+<p>
 	On macOS, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>, except for Previous and Next song, and
 	<kbd>⌥</kbd>
 	for <kbd>Alt</kbd>. Change any shortcut in <MenuPath steps={['Settings', 'Keybinds']} />.

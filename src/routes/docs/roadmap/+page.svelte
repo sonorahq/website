@@ -12,9 +12,9 @@
 </svelte:head>
 
 <h1>Roadmap</h1>
-<p class="summary">
-	What we're working toward, grouped by area. A line gets crossed out once it ships in a release,
-	its issue closes as done or its pull request merges.
+<p>
+	A line gets crossed out once it ships in a release, its issue closes as done or its pull request
+	merges.
 </p>
 
 <p class="note">

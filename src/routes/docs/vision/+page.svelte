@@ -3,8 +3,6 @@
 </svelte:head>
 
 <h1>Vision</h1>
-<p class="summary">Who Sonora is for, and what it will never be.</p>
-
 <h2>TL;DR</h2>
 <p>
 	If you're just here to figure out if your feature request will be implemented, here's a quick

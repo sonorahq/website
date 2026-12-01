@@ -40,7 +40,6 @@
 		<header class="prose">
 			<span class="kicker">Changelog</span>
 			<h1>What's new in Sonora</h1>
-			<p class="summary">Every release and what changed in it.</p>
 		</header>
 
 		{#if data.releases.length}

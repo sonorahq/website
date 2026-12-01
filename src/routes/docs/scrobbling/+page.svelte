@@ -7,7 +7,7 @@
 </svelte:head>
 
 <h1>Scrobbling</h1>
-<p class="summary">
+<p>
 	Link your accounts in <MenuPath steps={['Settings', 'Integrations', 'Scrobbling']} />. Every play
 	goes to every linked service that's turned on.
 </p>
