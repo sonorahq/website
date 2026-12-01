@@ -200,7 +200,7 @@ export const qualities = [
 	{ id: 'High', detail: 'Vorbis, 320 kbps' }
 ];
 
-export const lyricsSources = ['Spotify', 'LRCLIB', 'Musixmatch', 'NetEase', 'Genius'];
+export const lyricsSources = ['Spotify', 'LRCLIB', 'NetEase', 'Genius'];
 
 const general: Section = {
 	id: 'general',
