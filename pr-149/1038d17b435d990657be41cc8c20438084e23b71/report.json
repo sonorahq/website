@@ -1,0 +1,295 @@
+{
+  "themes": [
+    {
+      "id": "classic",
+      "variants": [
+        {
+          "title": "Classic Atari 2600",
+          "dir": "classic/atari2600",
+          "shots": {
+            "album": "classic/atari2600/album.png",
+            "menu": "classic/atari2600/menu.png",
+            "home": "classic/atari2600/home.png",
+            "queue": "classic/atari2600/queue.png",
+            "settings": "classic/atari2600/settings.png"
+          },
+          "zooms": {
+            "table": "classic/atari2600/zoom-table.png",
+            "hero": "classic/atari2600/zoom-hero.png",
+            "player": "classic/atari2600/zoom-player.png",
+            "lyrics": "classic/atari2600/zoom-lyrics.png",
+            "menu": "classic/atari2600/zoom-menu.png",
+            "sidebar": "classic/atari2600/zoom-sidebar.png",
+            "queue": "classic/atari2600/zoom-queue.png",
+            "settings": "classic/atari2600/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.96,
+              "fg": "#9a8266",
+              "bg": "#3b2412",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "classic/atari2600/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Classic C64",
+          "dir": "classic/c64",
+          "shots": {
+            "album": "classic/c64/album.png",
+            "menu": "classic/c64/menu.png",
+            "home": "classic/c64/home.png",
+            "queue": "classic/c64/queue.png",
+            "settings": "classic/c64/settings.png"
+          },
+          "zooms": {
+            "table": "classic/c64/zoom-table.png",
+            "hero": "classic/c64/zoom-hero.png",
+            "player": "classic/c64/zoom-player.png",
+            "lyrics": "classic/c64/zoom-lyrics.png",
+            "menu": "classic/c64/zoom-menu.png",
+            "sidebar": "classic/c64/zoom-sidebar.png",
+            "queue": "classic/c64/zoom-queue.png",
+            "settings": "classic/c64/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Classic Cassette Tape",
+          "dir": "classic/cassette-tape",
+          "shots": {
+            "album": "classic/cassette-tape/album.png",
+            "menu": "classic/cassette-tape/menu.png",
+            "home": "classic/cassette-tape/home.png",
+            "queue": "classic/cassette-tape/queue.png",
+            "settings": "classic/cassette-tape/settings.png"
+          },
+          "zooms": {
+            "table": "classic/cassette-tape/zoom-table.png",
+            "hero": "classic/cassette-tape/zoom-hero.png",
+            "player": "classic/cassette-tape/zoom-player.png",
+            "lyrics": "classic/cassette-tape/zoom-lyrics.png",
+            "menu": "classic/cassette-tape/zoom-menu.png",
+            "sidebar": "classic/cassette-tape/zoom-sidebar.png",
+            "queue": "classic/cassette-tape/zoom-queue.png",
+            "settings": "classic/cassette-tape/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 2.8,
+              "fg": "#84795b",
+              "bg": "#ddd0a8",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "classic/cassette-tape/zoom-worst-1.png"
+            },
+            {
+              "text": "Promenade",
+              "ratio": 3.71,
+              "fg": "#c0301c",
+              "bg": "#ddd0a8",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue",
+              "zoom": "classic/cassette-tape/zoom-worst-2.png"
+            }
+          ]
+        },
+        {
+          "title": "Classic DOS Blue",
+          "dir": "classic/dos-blue",
+          "shots": {
+            "album": "classic/dos-blue/album.png",
+            "menu": "classic/dos-blue/menu.png",
+            "home": "classic/dos-blue/home.png",
+            "queue": "classic/dos-blue/queue.png",
+            "settings": "classic/dos-blue/settings.png"
+          },
+          "zooms": {
+            "table": "classic/dos-blue/zoom-table.png",
+            "hero": "classic/dos-blue/zoom-hero.png",
+            "player": "classic/dos-blue/zoom-player.png",
+            "lyrics": "classic/dos-blue/zoom-lyrics.png",
+            "menu": "classic/dos-blue/zoom-menu.png",
+            "sidebar": "classic/dos-blue/zoom-sidebar.png",
+            "queue": "classic/dos-blue/zoom-queue.png",
+            "settings": "classic/dos-blue/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Classic Hot Dog Stand",
+          "dir": "classic/hot-dog-stand",
+          "shots": {
+            "album": "classic/hot-dog-stand/album.png",
+            "menu": "classic/hot-dog-stand/menu.png",
+            "home": "classic/hot-dog-stand/home.png",
+            "queue": "classic/hot-dog-stand/queue.png",
+            "settings": "classic/hot-dog-stand/settings.png"
+          },
+          "zooms": {
+            "table": "classic/hot-dog-stand/zoom-table.png",
+            "hero": "classic/hot-dog-stand/zoom-hero.png",
+            "player": "classic/hot-dog-stand/zoom-player.png",
+            "lyrics": "classic/hot-dog-stand/zoom-lyrics.png",
+            "menu": "classic/hot-dog-stand/zoom-menu.png",
+            "sidebar": "classic/hot-dog-stand/zoom-sidebar.png",
+            "queue": "classic/hot-dog-stand/zoom-queue.png",
+            "settings": "classic/hot-dog-stand/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Promenade",
+              "ratio": 2.72,
+              "fg": "#e00000",
+              "bg": "#ffa89e",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue",
+              "zoom": "classic/hot-dog-stand/zoom-worst-2.png"
+            },
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.4,
+              "fg": "#7f573f",
+              "bg": "#ffa89e",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "classic/hot-dog-stand/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Classic Nintendo Gray",
+          "dir": "classic/nes-gray",
+          "shots": {
+            "album": "classic/nes-gray/album.png",
+            "menu": "classic/nes-gray/menu.png",
+            "home": "classic/nes-gray/home.png",
+            "queue": "classic/nes-gray/queue.png",
+            "settings": "classic/nes-gray/settings.png"
+          },
+          "zooms": {
+            "table": "classic/nes-gray/zoom-table.png",
+            "hero": "classic/nes-gray/zoom-hero.png",
+            "player": "classic/nes-gray/zoom-player.png",
+            "lyrics": "classic/nes-gray/zoom-lyrics.png",
+            "menu": "classic/nes-gray/zoom-menu.png",
+            "sidebar": "classic/nes-gray/zoom-sidebar.png",
+            "queue": "classic/nes-gray/zoom-queue.png",
+            "settings": "classic/nes-gray/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 2.81,
+              "fg": "#73726e",
+              "bg": "#c9c5bb",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "classic/nes-gray/zoom-worst-1.png"
+            },
+            {
+              "text": "Promenade",
+              "ratio": 3.51,
+              "fg": "#c8001a",
+              "bg": "#c9c5bb",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue",
+              "zoom": "classic/nes-gray/zoom-worst-2.png"
+            }
+          ]
+        },
+        {
+          "title": "Classic Nokia 3310",
+          "dir": "classic/nokia-3310",
+          "shots": {
+            "album": "classic/nokia-3310/album.png",
+            "menu": "classic/nokia-3310/menu.png",
+            "home": "classic/nokia-3310/home.png",
+            "queue": "classic/nokia-3310/queue.png",
+            "settings": "classic/nokia-3310/settings.png"
+          },
+          "zooms": {
+            "table": "classic/nokia-3310/zoom-table.png",
+            "hero": "classic/nokia-3310/zoom-hero.png",
+            "player": "classic/nokia-3310/zoom-player.png",
+            "lyrics": "classic/nokia-3310/zoom-lyrics.png",
+            "menu": "classic/nokia-3310/zoom-menu.png",
+            "sidebar": "classic/nokia-3310/zoom-sidebar.png",
+            "queue": "classic/nokia-3310/zoom-queue.png",
+            "settings": "classic/nokia-3310/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.16,
+              "fg": "#5b7443",
+              "bg": "#b4d38f",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "classic/nokia-3310/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
