@@ -1,0 +1,136 @@
+{
+  "themes": [
+    {
+      "id": "crt-monitor",
+      "variants": [
+        {
+          "title": "Crt Monitor Amber",
+          "dir": "crt-monitor/amber",
+          "shots": {
+            "album": "crt-monitor/amber/album.png",
+            "menu": "crt-monitor/amber/menu.png",
+            "home": "crt-monitor/amber/home.png",
+            "queue": "crt-monitor/amber/queue.png",
+            "settings": "crt-monitor/amber/settings.png"
+          },
+          "zooms": {
+            "table": "crt-monitor/amber/zoom-table.png",
+            "hero": "crt-monitor/amber/zoom-hero.png",
+            "player": "crt-monitor/amber/zoom-player.png",
+            "lyrics": "crt-monitor/amber/zoom-lyrics.png",
+            "menu": "crt-monitor/amber/zoom-menu.png",
+            "sidebar": "crt-monitor/amber/zoom-sidebar.png",
+            "queue": "crt-monitor/amber/zoom-queue.png",
+            "settings": "crt-monitor/amber/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 4.23,
+              "fg": "#916d2c",
+              "bg": "#0c0600",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "crt-monitor/amber/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Crt Monitor Blue",
+          "dir": "crt-monitor/blue",
+          "shots": {
+            "album": "crt-monitor/blue/album.png",
+            "menu": "crt-monitor/blue/menu.png",
+            "home": "crt-monitor/blue/home.png",
+            "queue": "crt-monitor/blue/queue.png",
+            "settings": "crt-monitor/blue/settings.png"
+          },
+          "zooms": {
+            "table": "crt-monitor/blue/zoom-table.png",
+            "hero": "crt-monitor/blue/zoom-hero.png",
+            "player": "crt-monitor/blue/zoom-player.png",
+            "lyrics": "crt-monitor/blue/zoom-lyrics.png",
+            "menu": "crt-monitor/blue/zoom-menu.png",
+            "sidebar": "crt-monitor/blue/zoom-sidebar.png",
+            "queue": "crt-monitor/blue/zoom-queue.png",
+            "settings": "crt-monitor/blue/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Crt Monitor Green",
+          "dir": "crt-monitor/green",
+          "shots": {
+            "album": "crt-monitor/green/album.png",
+            "menu": "crt-monitor/green/menu.png",
+            "home": "crt-monitor/green/home.png",
+            "queue": "crt-monitor/green/queue.png",
+            "settings": "crt-monitor/green/settings.png"
+          },
+          "zooms": {
+            "table": "crt-monitor/green/zoom-table.png",
+            "hero": "crt-monitor/green/zoom-hero.png",
+            "player": "crt-monitor/green/zoom-player.png",
+            "lyrics": "crt-monitor/green/zoom-lyrics.png",
+            "menu": "crt-monitor/green/zoom-menu.png",
+            "sidebar": "crt-monitor/green/zoom-sidebar.png",
+            "queue": "crt-monitor/green/zoom-queue.png",
+            "settings": "crt-monitor/green/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Crt Monitor Red",
+          "dir": "crt-monitor/red",
+          "shots": {
+            "album": "crt-monitor/red/album.png",
+            "menu": "crt-monitor/red/menu.png",
+            "home": "crt-monitor/red/home.png",
+            "queue": "crt-monitor/red/queue.png",
+            "settings": "crt-monitor/red/settings.png"
+          },
+          "zooms": {
+            "table": "crt-monitor/red/zoom-table.png",
+            "hero": "crt-monitor/red/zoom-hero.png",
+            "player": "crt-monitor/red/zoom-player.png",
+            "lyrics": "crt-monitor/red/zoom-lyrics.png",
+            "menu": "crt-monitor/red/zoom-menu.png",
+            "sidebar": "crt-monitor/red/zoom-sidebar.png",
+            "queue": "crt-monitor/red/zoom-queue.png",
+            "settings": "crt-monitor/red/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.8,
+              "fg": "#955a53",
+              "bg": "#0c0101",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "crt-monitor/red/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
