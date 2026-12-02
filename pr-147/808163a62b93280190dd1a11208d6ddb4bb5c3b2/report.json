@@ -1,0 +1,49 @@
+{
+  "themes": [
+    {
+      "id": "creme",
+      "variants": [
+        {
+          "title": "Creme",
+          "dir": "creme/creme",
+          "shots": {
+            "album": "creme/creme/album.png",
+            "menu": "creme/creme/menu.png",
+            "home": "creme/creme/home.png",
+            "queue": "creme/creme/queue.png",
+            "settings": "creme/creme/settings.png"
+          },
+          "zooms": {
+            "table": "creme/creme/zoom-table.png",
+            "hero": "creme/creme/zoom-hero.png",
+            "player": "creme/creme/zoom-player.png",
+            "lyrics": "creme/creme/zoom-lyrics.png",
+            "menu": "creme/creme/zoom-menu.png",
+            "sidebar": "creme/creme/zoom-sidebar.png",
+            "queue": "creme/creme/zoom-queue.png",
+            "settings": "creme/creme/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 4.39,
+              "fg": "#8c837c",
+              "bg": "#221f1d",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "creme/creme/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
