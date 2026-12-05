@@ -17,7 +17,10 @@
 	const navigation: Shortcut[] = [
 		{ keys: ['Ctrl', 'K'], action: 'Quick search' },
 		{ keys: ['Ctrl', 'F'], action: 'Open search' },
-		{ keys: ['/'], action: 'Filter the current page' },
+		{
+			keys: ['/'],
+			action: 'Filter the current page. The arrow and page keys walk what it finds.'
+		},
 		{ keys: ['Ctrl', ','], action: 'Open settings' },
 		{ keys: ['Ctrl', 'R'], action: 'Reload the current page' },
 		{ keys: ['Alt', '←'], action: 'Go back' },
@@ -40,6 +43,7 @@
 		{ keys: ['↑'], action: 'Previous result' },
 		{ keys: ['↓'], action: 'Next result' },
 		{ keys: ['Enter'], action: 'Play the song, or open anything else' },
+		{ keys: ['Shift', 'Enter'], action: 'Add the song to the queue. This works in search too.' },
 		{ keys: ['Ctrl', 'Enter'], action: "Open the song's page" },
 		{ keys: ['Esc'], action: 'Close quick search' }
 	];
@@ -49,6 +53,17 @@
 		{ keys: ['↓'], action: 'Select the next row' },
 		{ keys: ['Shift', '↑'], action: 'Extend the selection up' },
 		{ keys: ['Shift', '↓'], action: 'Extend the selection down' },
+		{
+			keys: ['Page Up'],
+			action: 'Select the row a screen up. Hold Shift to extend the selection.'
+		},
+		{
+			keys: ['Page Down'],
+			action: 'Select the row a screen down. Hold Shift to extend the selection.'
+		},
+		{ keys: ['Home'], action: 'Select the first row. Hold Shift to extend the selection.' },
+		{ keys: ['End'], action: 'Select the last row. Hold Shift to extend the selection.' },
+		{ keys: ['Ctrl', 'A'], action: 'Select every row' },
 		{ keys: ['Alt', '↑'], action: 'Move the selected song up in a playlist you own' },
 		{ keys: ['Alt', '↓'], action: 'Move the selected song down in a playlist you own' },
 		{ keys: ['Enter'], action: 'Play or open the selected row' },
@@ -107,7 +122,8 @@
 <p>
 	On macOS, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>, except for Previous and Next song, and
 	<kbd>⌥</kbd>
-	for <kbd>Alt</kbd>. Change any shortcut in <MenuPath steps={['Settings', 'Keybinds']} />.
+	for <kbd>Alt</kbd>. Change any shortcut in <MenuPath steps={['Settings', 'Keybinds']} />. Shuffle
+	and Repeat have no key until you set one there.
 </p>
 
 <p class="note">

@@ -46,17 +46,20 @@
 <h3 id="soloist">Soloist</h3>
 <p>
 	Soloist is Spotify's own player for other apps. It plays lossless, and it plays on accounts the
-	built-in player gets a <strong>Playback key error</strong> on. Set it up in
-	<MenuPath steps={['Settings', 'Playback', 'Use Soloist']} />.
+	built-in player gets a <strong>Playback key error</strong> on. It needs Premium and an API key
+	from Spotify's developer dashboard. Set it up in
+	<MenuPath steps={['Settings', 'Playback', 'Use Soloist']} />, which walks you through getting the
+	key.
 </p>
 <p>
-	To pair it, start a song in Spotify on another device on the same network and pick
-	<strong>Sonora Soloist</strong> from its device list. If it doesn't show up, turn off VPNs on both devices
-	and let UDP 5353 through your firewall.
+	Setup signs Soloist in with your Spotify account by itself. If that fails, start a song in Spotify
+	on another device on the same network and pick <strong>Sonora Soloist</strong> from its device list.
+	If it doesn't show up, turn off VPNs on both devices and Docker or OrbStack networks on this computer,
+	and let UDP 5353 and the TCP port the setup names through your firewall.
 </p>
 <p>
-	While Soloist plays, the equalizer and output settings don't apply. Soloist runs on Windows
-	x86_64, macOS on Apple silicon and Linux x86_64 or ARM.
+	While Soloist plays, the equalizer and output settings don't apply, and Spotify songs can't be
+	downloaded. Soloist runs on Windows x86_64, macOS on Apple silicon and Linux x86_64 or ARM.
 </p>
 
 <h3 id="spotify-connect">Spotify Connect and Jams</h3>
@@ -79,11 +82,21 @@
 <h2 id="deezer">Deezer</h2>
 <p>Sign in through the Deezer window or paste your <code>arl</code> cookie.</p>
 
+<h2 id="tidal">Tidal</h2>
+<p>
+	Sign in by entering the code Sonora shows at <code>link.tidal.com</code>. You need a subscription.
+	Without one, Sonora says so once and links to the plans.
+</p>
+
 <h2 id="subsonic">Subsonic and Navidrome</h2>
 <p>
 	An address without a scheme is taken as <code>http://</code>, so type <code>https://</code> if
 	your server uses TLS. Pick which libraries to browse under
 	<MenuPath steps={['Settings', 'General', 'Streaming services', 'Library']} />.
+</p>
+<p>
+	On Navidrome, <strong>Copy link</strong> on a song, album, artist or playlist copies a public share
+	link, unless the server has sharing turned off.
 </p>
 
 <h2 id="jellyfin">Jellyfin</h2>
@@ -92,11 +105,20 @@
 	settings.
 </p>
 
+<h2 id="plex">Plex</h2>
+<p>
+	Sign in with your Plex account in the browser. If the account can use more than one server, Sonora
+	asks which one to play from.
+</p>
+
 <h2 id="local-files">Local files</h2>
 <p>
 	Add folders under <MenuPath steps={['Settings', 'General', 'Music folders']} />. Sonora doesn't
-	watch them, so press <strong>Rescan</strong> after you add music. To use Sonora with local files
-	only, choose <strong>Continue offline</strong> on the sign-in screen.
+	watch them, so press <strong>Rescan</strong> after you add music.
+	<strong>Update metadata</strong> next to it reads again only the songs whose files changed, and
+	<strong>Refresh</strong> on a library page picks up tags edited in other apps unless the folder is
+	on network storage. To use Sonora with local files only, choose <strong>Continue offline</strong> on
+	the sign-in screen.
 </p>
 <ul>
 	<li>MP3, FLAC, M4A, MP4, AAC, OGG, Opus, WAV, AIFF, WavPack, APE, WebM and MKA play.</li>
@@ -106,13 +128,29 @@
 	</li>
 	<li>
 		Lyrics come from the tags or a <code>.lrc</code> or <code>.ttml</code> file next to the track,
-		once <strong>Local</strong> is on under
+		while <strong>Local files</strong> is on under
 		<MenuPath steps={['Settings', 'Lyrics', 'Lyrics sources']} />.
 	</li>
 	<li>Several artist tags show as separate artists. One tag is never split.</li>
 	<li>Right-click a track and choose <strong>Edit tags</strong> to change its tags.</li>
-	<li>M3U playlists import from the Create playlist dialog and export from a playlist's menu.</li>
+	<li>
+		In the Create playlist dialog, <strong>Import playlist…</strong> opens an M3U or M3U8 file and
+		<strong>Playlist from folder…</strong> turns a folder of music, subfolders included, into a
+		playlist. <strong>Export playlist…</strong> in a local playlist's menu saves it as M3U8.
+	</li>
 </ul>
+
+<h2 id="radio">Internet radio</h2>
+<p>
+	Add stations by their stream address under
+	<MenuPath steps={['Settings', 'General', 'Radio stations']} />, or import a <code>.m3u</code> or
+	<code>.pls</code> list there. Once you add one, <strong>Radio</strong> shows in the sidebar, where you
+	can drag stations into your own order or pin them.
+</p>
+<p>
+	Stations play with any service. On a Subsonic server, the server's own stations show too, and
+	stations you add are saved on the server.
+</p>
 
 <h2 id="quality">Audio quality</h2>
 <p>
@@ -127,7 +165,14 @@
 		{#each qualities as row (row.provider)}
 			<tr><td>{row.provider}</td><td>{row.levels}</td></tr>
 		{/each}
-		<tr><td>Subsonic, Jellyfin, Plex and local files</td><td>The original file</td></tr>
+		<tr>
+			<td>Subsonic and Jellyfin</td>
+			<td>
+				The original file, or what you pick under <strong>Stream format</strong> and
+				<strong>Maximum bitrate</strong>
+			</td>
+		</tr>
+		<tr><td>Plex and local files</td><td>The original file</td></tr>
 	</tbody>
 </table>
 

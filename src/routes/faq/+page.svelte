@@ -61,8 +61,8 @@
 
 				<Question id="windows-warning" question="Why does Windows warn about an unknown publisher?">
 					<p>
-						The Windows builds aren't code-signed yet. We've applied to the SignPath Foundation for
-						that. Until it comes through, click
+						The Windows builds aren't code-signed yet. The SignPath Foundation will sign them once
+						its certificate for Sonora is in place. Until then, click
 						<MenuPath steps={['More info', 'Run anyway']} /> the first time.
 					</p>
 				</Question>

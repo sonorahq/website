@@ -17,7 +17,11 @@ export const areas: Area[] = [
 		id: 'playback',
 		title: 'Playback',
 		entries: [
-			{ text: 'A quality setting where the provider offers more than one stream', pull: 1004 },
+			{
+				text: 'A quality setting where the provider offers more than one stream',
+				pull: 1004,
+				done: '0.44.0'
+			},
 			{ text: 'SponsorBlock for YouTube Music', issue: 431, done: '0.50.0' }
 		]
 	},
@@ -25,7 +29,7 @@ export const areas: Area[] = [
 		id: 'lyrics',
 		title: 'Lyrics',
 		entries: [
-			{ text: 'Choose the order lyrics providers are tried in', pull: 973 },
+			{ text: 'Choose the order lyrics providers are tried in', pull: 973, done: '0.44.0' },
 			{ text: 'Unison as a lyrics provider', issue: 477 },
 			{ text: 'Glow and wave animation for lyrics', issue: 423 }
 		]
@@ -35,7 +39,7 @@ export const areas: Area[] = [
 		title: 'Library and playlists',
 		entries: [
 			{ text: 'Reorder playlists and give them custom covers', issue: 806 },
-			{ text: 'Import and export playlists in a standard format', issue: 642 },
+			{ text: 'Import and export playlists in a standard format', issue: 642, done: '0.46.0' },
 			{ text: 'A stats page with your top tracks, artists and listening time', issue: 1168 }
 		]
 	},

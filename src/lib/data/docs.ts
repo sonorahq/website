@@ -20,7 +20,7 @@ export const groups: { label: string; pages: DocPage[] }[] = [
 				slug: 'providers',
 				title: 'Providers',
 				summary:
-					'How signing in works for each service, their quirks, and the audio quality you get.'
+					'How signing in works for each service, their quirks, the audio quality you get, and internet radio.'
 			},
 			{
 				slug: 'downloads',
