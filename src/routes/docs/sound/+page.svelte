@@ -13,10 +13,9 @@
 
 <h2 id="output">Output device</h2>
 <p>
-	For bit-perfect playback on Linux or macOS, pick a device under <strong>Direct to hardware</strong
-	>
-	and turn on <strong>Match sample rate</strong>. If you hear crackles, raise the
-	<strong>Buffer size</strong>.
+	For bit-perfect playback, pick a device under <strong>Direct to hardware</strong> and turn on
+	<strong>Match sample rate</strong>. On Windows this plays in WASAPI exclusive mode, past the
+	Windows mixer. If you hear crackles, raise the <strong>Buffer size</strong>.
 </p>
 
 <h2 id="equalizer">Equalizer</h2>

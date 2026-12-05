@@ -17,7 +17,10 @@
 	play only in Sonora on this computer, except Subsonic, Jellyfin and Plex ones, which are plain
 	audio files.
 </p>
-<p class="note">Apple Music downloads need an internet connection to play.</p>
+<p class="note">
+	Apple Music downloads need an internet connection to play. While Spotify plays through
+	<a href="/docs/providers#soloist">Soloist</a>, Spotify songs can't be downloaded.
+</p>
 
 <h2 id="offline">Offline mode</h2>
 <p>
