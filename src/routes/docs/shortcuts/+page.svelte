@@ -61,8 +61,14 @@
 			keys: ['Page Down'],
 			action: 'Select the row a screen down. Hold Shift to extend the selection.'
 		},
-		{ keys: ['Home'], action: 'Select the first row. Hold Shift to extend the selection.' },
-		{ keys: ['End'], action: 'Select the last row. Hold Shift to extend the selection.' },
+		{
+			keys: ['Home'],
+			action: 'Select the first row, also ⌘↑ on macOS. Hold Shift to extend the selection.'
+		},
+		{
+			keys: ['End'],
+			action: 'Select the last row, also ⌘↓ on macOS. Hold Shift to extend the selection.'
+		},
 		{ keys: ['Ctrl', 'A'], action: 'Select every row' },
 		{ keys: ['Alt', '↑'], action: 'Move the selected song up in a playlist you own' },
 		{ keys: ['Alt', '↓'], action: 'Move the selected song down in a playlist you own' },
