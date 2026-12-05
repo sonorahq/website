@@ -5,6 +5,7 @@ export const flags = new Map([
 	['en-US', 'us'],
 	['de', 'de'],
 	['es', 'es'],
+	['ca', 'es-ct'],
 	['fr', 'fr'],
 	['it', 'it'],
 	['id', 'id'],
@@ -19,7 +20,8 @@ export const flags = new Map([
 	['tr', 'tr'],
 	['sq', 'al'],
 	['ko', 'kr'],
-	['vi', 'vn']
+	['vi', 'vn'],
+	['fa', 'ir']
 ]);
 
 export type Language = { code: string; name: string; flag: string; share: number; total?: number };
