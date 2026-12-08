@@ -76,8 +76,26 @@
 			<td><code>traffic_light_reversed</code></td>
 			<td><code>true</code> swaps minimize and maximize in the dots</td>
 		</tr>
+		<tr>
+			<td><code>frame_cap</code></td>
+			<td>
+				Frames a second Sonora draws at most, such as <code>120</code>. <code>0</code> means no cap. Applies
+				from the next start.
+			</td>
+		</tr>
+		<tr>
+			<td><code>battery_saver</code></td>
+			<td>
+				The same cap, only while the window is behind others, such as <code>30</code>. Applies from
+				the next start.
+			</td>
+		</tr>
 	</tbody>
 </table>
+<p>
+	<code>scrobble_percent</code> and <code>scrobble_four_minutes</code> sit at the top level. See
+	<a href="/docs/scrobbling#when">Scrobbling</a>.
+</p>
 
 <h2 id="home-manager">NixOS and Home Manager</h2>
 <p>
