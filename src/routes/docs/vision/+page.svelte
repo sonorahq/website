@@ -95,6 +95,6 @@
 
 <h2 id="direction">Where is it heading?</h2>
 <p>
-	There are countless features on the <a href="/docs/roadmap">roadmap</a>. Even when there are none
-	left, there will always be things to improve.
+	There are countless features still to build. Even when there are none left, there will always be
+	things to improve.
 </p>
