@@ -1,7 +1,7 @@
 {
 	"schema_version": 2,
 	"source_repository": "https://github.com/sonorahq/sonora",
-	"release_tag": "v0.52.0",
-	"source_commit": "e7d9bf1c5b9e2485ade23f7c7e9568e900a8577f",
-	"updated_at": "2026-12-05T18:50:03.000Z"
+	"release_tag": "v0.53.0",
+	"source_commit": "7de4887d12f32f5524dddb21655d377bb09455f1",
+	"updated_at": "2026-12-08T16:16:18.000Z"
 }

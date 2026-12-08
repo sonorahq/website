@@ -58,8 +58,10 @@
 	and let UDP 5353 and the TCP port the setup names through your firewall.
 </p>
 <p>
-	While Soloist plays, the equalizer and output settings don't apply, and Spotify songs can't be
-	downloaded. Soloist runs on Windows x86_64, macOS on Apple silicon and Linux x86_64 or ARM.
+	Soloist plays on the output device picked in <a href="/docs/sound">Sound</a>, or on the system
+	default when that device is under <strong>Direct to hardware</strong>. The equalizer and the other
+	output settings don't apply to it, and Spotify songs can't be downloaded while it plays. Soloist
+	runs on Windows x86_64, macOS on Apple silicon and Linux x86_64 or ARM.
 </p>
 
 <h3 id="spotify-connect">Spotify Connect and Jams</h3>
@@ -124,7 +126,8 @@
 	<li>MP3, FLAC, M4A, MP4, AAC, OGG, Opus, WAV, AIFF, WavPack, APE, WebM and MKA play.</li>
 	<li>
 		Covers come from the file, or from <code>cover.*</code> or <code>folder.*</code> next to it.
-		Artist pictures come from <code>artist.*</code> in a folder named after the artist.
+		Artist pictures come from <code>artist.*</code> and banners from <code>banner.*</code> in a folder
+		named after the artist.
 	</li>
 	<li>
 		Lyrics come from the tags or a <code>.lrc</code> or <code>.ttml</code> file next to the track,
@@ -137,6 +140,10 @@
 		In the Create playlist dialog, <strong>Import playlist…</strong> opens an M3U or M3U8 file and
 		<strong>Playlist from folder…</strong> turns a folder of music, subfolders included, into a
 		playlist. <strong>Export playlist…</strong> in a local playlist's menu saves it as M3U8.
+	</li>
+	<li>
+		Opening an <code>.m3u</code> or <code>.m3u8</code> file plays the songs it lists. Drop one, or a folder,
+		on the queue to add its songs.
 	</li>
 </ul>
 

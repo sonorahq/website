@@ -1,5 +1,11 @@
 <script lang="ts">
+	import Code from '$lib/components/docs/Code.svelte';
 	import MenuPath from '$lib/components/docs/MenuPath.svelte';
+
+	const threshold = `{
+  "scrobble_percent": 80,
+  "scrobble_four_minutes": false
+}`;
 </script>
 
 <svelte:head>
@@ -46,3 +52,10 @@
 	A track counts once you've listened to half of it or four minutes, whichever comes first. Tracks
 	under 30 seconds never count. Plays made offline are sent once you're back online.
 </p>
+<p>
+	To ask for more, set <code>scrobble_percent</code> in the
+	<a href="/docs/settings">settings file</a>
+	to anything from 50 to 100. <code>"scrobble_four_minutes": false</code> stops four minutes from counting
+	a long track early.
+</p>
+<Code label="settings.json" lang="json" text={threshold} />

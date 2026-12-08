@@ -32,5 +32,5 @@
 </p>
 <p class="note">
 	While Spotify plays through <a href="/docs/providers#soloist">Soloist</a>, the equalizer and
-	output settings don't apply.
+	output settings don't apply. Soloist uses the picked device, unless it's under Direct to hardware.
 </p>
