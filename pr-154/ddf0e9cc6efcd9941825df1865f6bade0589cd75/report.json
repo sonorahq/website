@@ -1,0 +1,34 @@
+{
+  "themes": [
+    {
+      "id": "test",
+      "variants": [
+        {
+          "title": "test",
+          "dir": "test/test",
+          "shots": {
+            "album": "test/test/album.png",
+            "menu": "test/test/menu.png",
+            "home": "test/test/home.png",
+            "queue": "test/test/queue.png",
+            "settings": "test/test/settings.png"
+          },
+          "zooms": {
+            "table": "test/test/zoom-table.png",
+            "hero": "test/test/zoom-hero.png",
+            "player": "test/test/zoom-player.png",
+            "lyrics": "test/test/zoom-lyrics.png",
+            "menu": "test/test/zoom-menu.png",
+            "sidebar": "test/test/zoom-sidebar.png",
+            "queue": "test/test/zoom-queue.png",
+            "settings": "test/test/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
