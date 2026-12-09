@@ -263,7 +263,7 @@ class GitHub {
 
 	/**
 	 * Commits the theme to a branch of its own off `main` and opens the pull request, returning
-	 * its address. Refuses a theme id that is taken on `main` or already waiting on its branch.
+	 * its address. Refuses a theme id that is taken on `main` or waiting in an open pull request.
 	 */
 	async open(id: string, pull: Pull): Promise<string> {
 		const themes = await this.call<{ name: string }[]>(
@@ -302,10 +302,8 @@ class GitHub {
 				sha: commit.sha
 			});
 		} catch (error) {
-			if (error instanceof Failure && error.status === 422) {
-				throw new Refusal(`A theme called "${id}" is already waiting for review.`, 409);
-			}
-			throw error;
+			if (!(error instanceof Failure && error.status === 422)) throw error;
+			await this.reclaim(id, pull.branch, commit.sha);
 		}
 		const opened = await this.call<{ html_url: string }>('POST', `/repos/${this.repo}/pulls`, {
 			title: pull.title,
@@ -314,6 +312,22 @@ class GitHub {
 			body: pull.body
 		});
 		return opened.html_url;
+	}
+
+	/**
+	 * Moves an existing theme branch to `sha` when no open pull request uses it, since GitHub keeps
+	 * the branch of a closed pull request. Refuses while a pull request for the theme is still open.
+	 */
+	private async reclaim(id: string, branch: string, sha: string): Promise<void> {
+		const owner = this.repo.split('/')[0];
+		const open = await this.call<unknown[]>(
+			'GET',
+			`/repos/${this.repo}/pulls?state=open&head=${encodeURIComponent(`${owner}:${branch}`)}`
+		);
+		if (open.length > 0) {
+			throw new Refusal(`A theme called "${id}" is already waiting for review.`, 409);
+		}
+		await this.call('PATCH', `/repos/${this.repo}/git/refs/heads/${branch}`, { sha, force: true });
 	}
 
 	private call<T>(method: string, path: string, body?: unknown): Promise<T> {
