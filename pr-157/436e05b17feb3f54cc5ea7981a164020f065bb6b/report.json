@@ -1,0 +1,141 @@
+{
+  "themes": [
+    {
+      "id": "deezer",
+      "variants": [
+        {
+          "title": "Deezer Dark",
+          "dir": "deezer/dark",
+          "shots": {
+            "album": "deezer/dark/album.png",
+            "menu": "deezer/dark/menu.png",
+            "home": "deezer/dark/home.png",
+            "queue": "deezer/dark/queue.png",
+            "settings": "deezer/dark/settings.png"
+          },
+          "zooms": {
+            "table": "deezer/dark/zoom-table.png",
+            "hero": "deezer/dark/zoom-hero.png",
+            "player": "deezer/dark/zoom-player.png",
+            "lyrics": "deezer/dark/zoom-lyrics.png",
+            "menu": "deezer/dark/zoom-menu.png",
+            "sidebar": "deezer/dark/zoom-sidebar.png",
+            "queue": "deezer/dark/zoom-queue.png",
+            "settings": "deezer/dark/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.89,
+              "fg": "#737274",
+              "bg": "#141216",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "deezer/dark/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Deezer Light",
+          "dir": "deezer/light",
+          "shots": {
+            "album": "deezer/light/album.png",
+            "menu": "deezer/light/menu.png",
+            "home": "deezer/light/home.png",
+            "queue": "deezer/light/queue.png",
+            "settings": "deezer/light/settings.png"
+          },
+          "zooms": {
+            "table": "deezer/light/zoom-table.png",
+            "hero": "deezer/light/zoom-hero.png",
+            "player": "deezer/light/zoom-player.png",
+            "lyrics": "deezer/light/zoom-lyrics.png",
+            "menu": "deezer/light/zoom-menu.png",
+            "sidebar": "deezer/light/zoom-sidebar.png",
+            "queue": "deezer/light/zoom-queue.png",
+            "settings": "deezer/light/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 2.63,
+              "fg": "#989799",
+              "bg": "#f5f2f8",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "deezer/light/zoom-worst-1.png"
+            },
+            {
+              "text": "Promenade",
+              "ratio": 4.17,
+              "fg": "#a238ff",
+              "bg": "#f5f2f8",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue",
+              "zoom": "deezer/light/zoom-worst-2.png"
+            }
+          ]
+        },
+        {
+          "title": "Deezer Midnight Orchid",
+          "dir": "deezer/midnight-orchid",
+          "shots": {
+            "album": "deezer/midnight-orchid/album.png",
+            "menu": "deezer/midnight-orchid/menu.png",
+            "home": "deezer/midnight-orchid/home.png",
+            "queue": "deezer/midnight-orchid/queue.png",
+            "settings": "deezer/midnight-orchid/settings.png"
+          },
+          "zooms": {
+            "table": "deezer/midnight-orchid/zoom-table.png",
+            "hero": "deezer/midnight-orchid/zoom-hero.png",
+            "player": "deezer/midnight-orchid/zoom-player.png",
+            "lyrics": "deezer/midnight-orchid/zoom-lyrics.png",
+            "menu": "deezer/midnight-orchid/zoom-menu.png",
+            "sidebar": "deezer/midnight-orchid/zoom-sidebar.png",
+            "queue": "deezer/midnight-orchid/zoom-queue.png",
+            "settings": "deezer/midnight-orchid/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 3.72,
+              "fg": "#7c6c7c",
+              "bg": "#2c042c",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "deezer/midnight-orchid/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
