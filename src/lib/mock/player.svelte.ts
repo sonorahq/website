@@ -279,6 +279,22 @@ export const player = {
 		queued = [];
 		hand = 0;
 	},
+	/** Takes the song at `index` out of the history, the songs up next or the similar tracks. */
+	drop(list: 'past' | 'queued' | 'suggested', index: number) {
+		if (list === 'past') past = past.filter((_, at) => at !== index);
+		else if (list === 'queued') {
+			queued = queued.filter((_, at) => at !== index);
+			if (index < hand) hand -= 1;
+		} else suggested = suggested.filter((_, at) => at !== index);
+	},
+	/** Moves the song up next at `from` into the gap before the one at `gap`. */
+	move(from: number, gap: number) {
+		if (gap === from || gap === from + 1) return;
+		const moved = queued[from];
+		const rest = queued.filter((_, at) => at !== from);
+		const to = gap > from ? gap - 1 : gap;
+		queued = [...rest.slice(0, to), moved, ...rest.slice(to)];
+	},
 	/** Puts songs at the front of the queue, after the ones queued by hand, or at its very end. */
 	enqueue(ids: string[], where: 'next' | 'end' | 'last') {
 		const fresh = ids.filter((id) => id !== current);

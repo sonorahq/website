@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { still as stilled, type Spring } from '$lib/mock/motion';
 
 	let {
 		color,
@@ -7,7 +8,9 @@
 		playing = false,
 		gain = 1,
 		max = 160,
-		wander = false
+		wander = false,
+		shown = true,
+		presence = $bindable(1)
 	}: {
 		color: string;
 		style?: string;
@@ -17,7 +20,15 @@
 		/** Draws random levels instead of the spectrum, so it moves whether or not anything
 		 *  plays, as the desktop's Now playing preview does. */
 		wander?: boolean;
+		/** Whether the spectrum is wanted. It rises in and sinks away on springs of its own rather than popping. */
+		shown?: boolean;
+		/** How much of the spectrum shows, from 0 to 1, which the veil over it follows. */
+		presence?: number;
 	} = $props();
+
+	/** The desktop's `RISE` and `SINK`: the spectrum coming into view, and leaving a little quicker. */
+	const RISE: Spring = { duration: 0.5, bounce: 0 };
+	const SINK: Spring = { duration: 0.3, bounce: 0 };
 
 	const BANDS = 32;
 	const GAP = 3;
@@ -189,7 +200,15 @@
 	onMount(() => {
 		if (!canvas) return;
 		const host = canvas;
-		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const still = stilled();
+		const springOf = (spring: Spring) => {
+			const omega = (2 * Math.PI) / spring.duration;
+			return { stiffness: omega * omega, damping: 2 * (1 - spring.bounce) * omega };
+		};
+		const rise = springOf(RISE);
+		const sink = springOf(SINK);
+		let near = shown && (still || wander) ? 1 : 0;
+		let speed = 0;
 		let frame = 0;
 
 		const size = () => {
@@ -209,6 +228,26 @@
 		const tick = (now: number) => {
 			const step = last ? Math.min((now - last) / 1000, 0.25) : 0;
 			last = now;
+			const goal = shown ? 1 : 0;
+			if (still) {
+				near = goal;
+				speed = 0;
+			} else {
+				const pull = shown ? rise : sink;
+				const slice = Math.min(step, 0.064);
+				const parts = Math.max(Math.ceil(slice / (1 / 240)), 1);
+				for (let i = 0; i < parts; i += 1) {
+					speed += (-pull.stiffness * (near - goal) - pull.damping * speed) * (slice / parts);
+					near += speed * (slice / parts);
+				}
+				if (Math.abs(near - goal) < 1e-3 && Math.abs(speed) < 1e-2) {
+					near = goal;
+					speed = 0;
+				}
+			}
+			const seen = Math.min(Math.max(near, 0), 1);
+			if (seen !== presence) presence = seen;
+			host.style.opacity = seen < 1 ? String(seen) : '';
 			const live = playing && !still && frames.length > 0;
 
 			if (wander) {
@@ -238,7 +277,10 @@
 			levels = levels.map((bands, channel) =>
 				bands.map((level, band) => level + (heard[channel][band] - level) * ease)
 			);
+			const full = levels;
+			levels = levels.map((bands) => bands.map((level) => level * seen));
 			draw();
+			levels = full;
 			frame = requestAnimationFrame(tick);
 		};
 

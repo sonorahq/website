@@ -38,7 +38,17 @@ export type Item = {
 	onclick?: () => void;
 };
 
-export type Sheet = { items: Item[]; tiles?: Tile[]; width?: number; footer?: string[] };
+/**
+ * What a menu holds. `width` fixes how wide it draws, and `least` is the narrowest it draws while
+ * its rows may widen it, as the item menus' shared width is.
+ */
+export type Sheet = {
+	items: Item[];
+	tiles?: Tile[];
+	width?: number;
+	least?: number;
+	footer?: string[];
+};
 
 type Open = {
 	x: number;
@@ -49,6 +59,8 @@ type Open = {
 	above: boolean;
 	build: () => Sheet;
 	owner: string;
+	/** The button that opened the menu, which a press on does not count as one outside it. */
+	trigger: Element | null;
 };
 
 let open = $state<Open | null>(null);
@@ -77,7 +89,16 @@ export const menu = {
 		event.preventDefault();
 		event.stopPropagation();
 		const at = inside(event.clientX, event.clientY);
-		open = { x: at.x, y: at.y, span: 0, align: 'start', above: false, build, owner };
+		open = {
+			x: at.x,
+			y: at.y,
+			span: 0,
+			align: 'start',
+			above: false,
+			build,
+			owner,
+			trigger: null
+		};
 	},
 	/** Opens a menu under its trigger, or above it with `above`, lined up with its `align` edge. */
 	from(
@@ -93,7 +114,7 @@ export const menu = {
 		const rect = trigger.getBoundingClientRect();
 		const corner = inside(align === 'end' ? rect.right : rect.left, above ? rect.top : rect.bottom);
 		const span = rect.height / corner.scale;
-		open = { x: corner.x, y: corner.y, span, align, above, build, owner };
+		open = { x: corner.x, y: corner.y, span, align, above, build, owner, trigger };
 	},
 	close() {
 		open = null;

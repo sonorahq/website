@@ -262,20 +262,10 @@ export const nav: { top: NavEntry[]; library: NavEntry[] } = {
 	library: [
 		{ screen: 'library', tab: 'Songs', label: 'Songs', icon: 'music' },
 		{ screen: 'library', tab: 'Albums', label: 'Albums', icon: 'disc-3' },
-		{ screen: 'library', tab: 'Artists', label: 'Artists', icon: 'user' },
+		{ screen: 'library', tab: 'Artists', label: 'Artists', icon: 'guitar' },
 		{ screen: 'library', tab: 'Playlists', label: 'Playlists', icon: 'list-music' }
 	]
 };
-
-export const columns = [
-	{ key: 'index', label: '#', width: 44, align: 'center' },
-	{ key: 'title', label: 'Title', width: 302.575, sortable: true },
-	{ key: 'artist', label: 'Artist', width: 152.425, sortable: true },
-	{ key: 'plays', label: 'Plays', width: 108, sortable: true },
-	{ key: 'length', label: 'Length', width: 120, align: 'right', sortable: true }
-];
-
-export const TRAIL = 4;
 
 export const total = tracks.reduce((sum, track) => sum + track.length, 0);
 

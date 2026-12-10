@@ -1,16 +1,41 @@
 <script lang="ts">
 	import { shelf } from '$lib/mock/album';
 	import { accounts } from '$lib/mock/accounts.svelte';
+	import { equalizer } from '$lib/mock/equalizer.svelte';
+	import { menu } from '$lib/mock/menu.svelte';
 	import { player } from '$lib/mock/player.svelte';
 	import { settings } from '$lib/mock/settings.svelte';
-	import Logo from '../Logo.svelte';
 	import { palette } from '$lib/mock/theme';
+	import Logo from '../Logo.svelte';
 	import Ambient from './Ambient.svelte';
 	import Icon from './Icon.svelte';
 	import Visualizer from './Visualizer.svelte';
 
-	let { kind }: { kind: 'now-playing' | 'lyrics' | 'sound' | 'discord' } = $props();
+	/**
+	 * The previews of the settings pages where seeing a setting beats reading it, as the
+	 * desktop's `preview` module: a miniature of Now playing, the lyrics sheet, the signal path
+	 * of the sound and the status Discord shows. Each follows the settings it pictures, and the
+	 * Discord card is also where its name, badge and buttons change.
+	 */
+	let {
+		kind,
+		width = 640
+	}: {
+		kind: 'now-playing' | 'lyrics' | 'sound' | 'discord';
+		/** How wide the preview stands, which sets its height by its aspect. */
+		width?: number;
+	} = $props();
 
+	/** How tall each preview stands for its width: Now playing over the settings or beside
+	 *  them, and the lyrics sheet, as the desktop's `ASPECT` and `SIDE_ASPECT`. */
+	const NOW_PLAYING = 0.5;
+	const BESIDE = 1.35;
+	const LYRICS = 0.4;
+	/** How much of a preview shows while the feature it pictures is off. */
+	const DIMMED = 0.4;
+	/** Where the sung line stands down the lyrics sheet, and how far through it the sweep is. */
+	const ANCHOR = 0.36;
+	const SUNG = 0.55;
 	/** The desktop's sample verses, the Japanese one sung with its romanization under it. */
 	const SAMPLE = [
 		'Arbitrary data',
@@ -24,6 +49,12 @@
 	const tint = $derived(shelf.get(player.track.album)?.tint);
 	/** The visualizer's colour, the accent Now playing takes from the cover. */
 	const accent = $derived(palette(tint, true, 'Dark')['--m-primary']);
+	const beside = $derived(kind === 'now-playing' && width < 400);
+	const height = $derived(
+		Math.round(
+			width * (kind === 'lyrics' ? LYRICS : kind === 'now-playing' && beside ? BESIDE : NOW_PLAYING)
+		)
+	);
 
 	/** The peaks stop short of the artist line, as in fullscreen, by a pad. */
 	const PAD = 8;
@@ -45,32 +76,41 @@
 		measure();
 		return () => watch.disconnect();
 	});
-	const wash = $derived(
-		tint
-			? `radial-gradient(120% 140% at 20% 20%, hsl(${tint.hue} 45% 32%), transparent 60%), radial-gradient(120% 140% at 90% 90%, hsl(${tint.second?.hue ?? tint.hue} 40% 26%), transparent 60%), #0b0b0b`
-			: '#0b0b0b'
-	);
 
-	let tick = $state(0);
-	$effect(() => {
-		if (!player.playing) return;
-		let frame = 0;
-		const run = () => {
-			tick += 0.25;
-			frame = requestAnimationFrame(run);
-		};
-		frame = requestAnimationFrame(run);
-		return () => cancelAnimationFrame(frame);
-	});
+	/** The verse size the lyrics sheet sets the sample in, fullscreen's title size and a little
+	 *  more, scaled by the Now playing lyrics size, with the romanization's lane under it. */
+	const verse = $derived(27 * settings.fullscreenLyrics);
+	const lane = $derived(14 * settings.fullscreenLyrics);
+	const haze = (distance: number) =>
+		settings.blurLyrics ? Math.pow(Math.min(distance / 2, 1), 0.45) : 0;
 
 	const album = $derived(shelf.get(player.track.album)?.title ?? '');
-	/** The buttons under the status: the track on its service unless details are hidden, and
-	 *  Sonora's own, in that order. */
+	const provider = $derived(accounts.current);
+	const NAMES = [
+		'Sonora',
+		'Provider',
+		'Music',
+		'Title',
+		'Artist',
+		'Album artist',
+		'Artist - Title'
+	];
+	const BADGES = ['Provider', 'Artist picture', 'Sonora', 'None'];
+
+	const status = $derived.by(() => {
+		const name = settings.discordName;
+		if (name === 'Title') return player.track.title;
+		if (name === 'Artist' || name === 'Album artist') return player.track.artist;
+		if (name === 'Artist - Title') return `${player.track.artist} - ${player.track.title}`;
+		if (name === 'Provider') return provider?.name ?? 'Sonora';
+		if (name === 'Music') return 'Music';
+		return 'Sonora';
+	});
+
+	/** The buttons under the status: the track on its service, and Sonora's own. */
 	const buttons = $derived([
-		...(settings.discordShown.includes('Provider') && !settings.discordAnonymous && accounts.current
-			? [`Listen on ${accounts.current.name}`]
-			: []),
-		...(settings.discordShown.includes('Sonora') ? ['Get Sonora'] : [])
+		{ id: 'Provider', label: `Listen on ${provider?.name ?? 'Sonora'}`, shown: !!provider },
+		{ id: 'Sonora', label: 'Get Sonora', shown: true }
 	]);
 
 	/** Time the way Discord counts it, minutes and seconds both padded. */
@@ -83,151 +123,274 @@
 			: `${pad(Math.floor(whole / 60))}:${pad(whole % 60)}`;
 	}
 
-	const status = $derived.by(() => {
-		const name = String(settings.discordName);
-		if (name === 'Title') return player.track.title;
-		if (name === 'Artist') return player.track.artist;
-		if (name === 'Artist - Title') return `${player.track.artist} - ${player.track.title}`;
-		if (name === 'Provider') return accounts.current?.name ?? 'Sonora';
-		if (name === 'Music') return 'Music';
-		return 'Sonora';
-	});
+	function choose(
+		trigger: HTMLElement,
+		owner: string,
+		options: string[],
+		current: string,
+		pick: (value: string) => void
+	) {
+		menu.from(
+			trigger,
+			owner,
+			() => ({
+				width: 170,
+				items: options.map((option) => ({
+					id: option,
+					label: option,
+					selected: option === current,
+					onclick: () => pick(option)
+				}))
+			}),
+			{ align: 'start' }
+		);
+	}
+
+	function flipButton(id: string) {
+		settings.discordShown = settings.discordShown.includes(id)
+			? settings.discordShown.filter((one) => one !== id)
+			: [...settings.discordShown, id];
+	}
+
+	/** The sound path from the service to the device, one tile a stage. */
+	const steps = $derived([
+		{
+			icon: provider?.glyph ?? 'music',
+			tint: provider?.brand || '',
+			label: provider?.name ?? 'Source',
+			detail: player.playing ? 'Vorbis · 44.1 kHz · 320 kbps' : 'Not playing'
+		},
+		...(settings.normalisation
+			? [{ icon: 'gauge', tint: '', label: 'Loudness', detail: '−3.2 dB' }]
+			: []),
+		...(equalizer.enabled
+			? [{ icon: 'sliders-horizontal', tint: '', label: 'Equalizer', detail: equalizer.sound }]
+			: []),
+		...(player.playing && settings.sampleRate !== 44.1
+			? [
+					{
+						icon: 'arrow-right-left',
+						tint: '',
+						label: 'Resampling',
+						detail: `44.1 → ${settings.sampleRate} kHz`
+					}
+				]
+			: []),
+		{
+			icon: 'speaker',
+			tint: '',
+			label:
+				settings.outputDevice === 'System default' ? 'Default Audio Device' : settings.outputDevice,
+			detail: `${settings.sampleRate} kHz`
+		}
+	]);
 </script>
 
-<div class="preview" aria-hidden="true">
-	{#if kind === 'now-playing'}
-		<!-- a miniature of Now playing: the ambient field, random levels standing in for the
-		     spectrum so it moves whether or not anything plays, and the cover over its name -->
-		<div class="stage" class:plain={!settings.ambient} bind:this={stage}>
-			{#if settings.ambient}<Ambient {tint} moving={settings.ambientMotion} />{/if}
-			{#if settings.visualizer !== 'Off'}
-				<Visualizer color={accent} style={String(settings.visualizer)} wander max={reach} />
-			{/if}
-			<div class="center">
-				<img class="cover" src={player.track.cover} alt="" />
-				<div class="words" bind:this={meta}>
-					<span class="title">{player.track.title}</span>
-					<span class="artist">{player.track.artist}</span>
-				</div>
+{#if kind === 'sound'}
+	<div class="path" role="list" aria-label="Signal path">
+		{#each steps as step, at (step.label)}
+			{#if at > 0}<span class="link"><Icon name="chevron-right" size={14} /></span>{/if}
+			<div class="node" role="listitem" aria-label={step.label}>
+				<span class="glyph" style:color={step.tint || undefined}
+					><Icon name={step.icon} size={16} /></span
+				>
+				<span class="label">{step.label}</span>
+				{#if step.detail}<span class="detail">{step.detail}</span>{/if}
 			</div>
-		</div>
-	{:else if kind === 'lyrics'}
-		<div
-			class="sheet"
-			style:background={wash}
-			style:font-size="{Math.round(30 * Number(settings.panelLyrics))}px"
-		>
-			<p class="line gone" class:hazy={settings.blurLyrics}>{SAMPLE[1]}</p>
-			<div class="sung">
-				<p class="line now" class:swept={settings.karaoke}>
-					<span class="base">{SAMPLE[2]}</span>
-					{#if settings.karaoke}<span class="lit" aria-hidden="true">{SAMPLE[2]}</span>{/if}
-				</p>
-				{#if settings.romanized}<p class="roman">{ROMANIZED}</p>{/if}
+		{/each}
+	</div>
+{:else if kind === 'discord'}
+	<div class="frame surface" class:off={!settings.discord}>
+		<div class="discord" role="group" aria-label="Discord status preview">
+			<button
+				type="button"
+				class="header"
+				disabled={!settings.discord}
+				onclick={(event) =>
+					choose(
+						event.currentTarget,
+						'discord-name',
+						NAMES,
+						settings.discordName,
+						(value) => (settings.discordName = value)
+					)}
+			>
+				<span>Listening to {status}</span>
+				<Icon name="chevron-down" size={14} />
+			</button>
+			<div class="activity">
+				<span class="art">
+					{#if settings.discordAnonymous}
+						<span class="app"><Logo size={68} /></span>
+					{:else}
+						<img src={player.track.cover} alt="" />
+					{/if}
+					<button
+						type="button"
+						class="badge"
+						class:ghost={settings.discordBadge === 'None'}
+						aria-label="Badge"
+						disabled={!settings.discord}
+						onclick={(event) =>
+							choose(
+								event.currentTarget,
+								'discord-badge',
+								BADGES,
+								settings.discordBadge === 'Artist' ? 'Artist picture' : settings.discordBadge,
+								(value) => (settings.discordBadge = value === 'Artist picture' ? 'Artist' : value)
+							)}
+					>
+						{#if settings.discordBadge === 'None'}
+							<span class="disc"><Icon name="plus" size={14} /></span>
+						{:else if settings.discordBadge === 'Sonora'}
+							<span class="disc sonora"><Logo size={20} /></span>
+						{:else if settings.discordBadge === 'Artist'}
+							<span class="disc"><img src={player.track.cover} alt="" /></span>
+						{:else}
+							<span class="disc" style:--brand={provider?.brand || '#5865f2'}
+								><Icon name={provider?.glyph ?? 'music'} size={16} /></span
+							>
+						{/if}
+						<span class="pencil"><Icon name="pencil" size={14} /></span>
+					</button>
+				</span>
+				<span class="lines">
+					<span class="title"
+						>{settings.discordAnonymous ? 'Listening to music' : player.track.title}</span
+					>
+					{#if !settings.discordAnonymous}
+						<span class="text">{player.track.artist}</span>
+						{#if album && settings.discordAlbum}<span class="text">{album}</span>{/if}
+					{/if}
+					{#if player.playing && settings.discordAnonymous}
+						<span class="time lone">{discordClock(player.elapsed)} elapsed</span>
+					{:else if player.playing}
+						<span class="timing">
+							<span class="time">{discordClock(player.elapsed)}</span>
+							<span class="bar"><span style:width="{player.progress * 100}%"></span></span>
+							<span class="time">{discordClock(player.track.length)}</span>
+						</span>
+					{/if}
+				</span>
 			</div>
-			<p class="line next" class:hazy={settings.blurLyrics}>{SAMPLE[3]}</p>
-		</div>
-	{:else if kind === 'sound'}
-		<div class="path">
-			<span class="step"><Icon name="music" size={14} /> Vorbis · 44.1 kHz</span>
-			<Icon name="chevron-right" size={12} />
-			<span class="step"
-				><Icon name="sliders-horizontal" size={14} />
-				{settings.equalizer ? 'Equalizer' : 'Volume'}</span
-			>
-			<Icon name="chevron-right" size={12} />
-			<span class="step"
-				><Icon name="volume-2" size={14} />
-				{settings.outputDevice} · {settings.sampleRate} kHz · {settings.buffer} frames</span
-			>
-			<div class="meter">
-				{#each [0, 1] as side (side)}
-					<span class="channel">
-						<span
-							class="level"
-							style:width="{player.playing
-								? 45 + 30 * Math.abs(Math.sin(tick * 0.6 + side)) * player.volume
-								: 0}%"
-						></span>
-					</span>
+			<div class="buttons">
+				{#each buttons.filter((one) => one.shown) as one (one.id)}
+					{@const on = settings.discordShown.includes(one.id)}
+					<button
+						type="button"
+						class="button"
+						class:ghost={!on}
+						aria-pressed={on}
+						disabled={!settings.discord}
+						onclick={() => flipButton(one.id)}
+					>
+						{#if !on}<Icon name="plus" size={14} />{/if}
+						{one.label}
+						{#if on}<span class="cross"><Icon name="x" size={12} /></span>{/if}
+					</button>
 				{/each}
 			</div>
 		</div>
-	{:else}
-		<div class="surface">
+		<p class="hint">Click the name, the badge or a button to change it</p>
+	</div>
+{:else}
+	<div class="frame" aria-hidden="true">
+		{#if kind === 'now-playing'}
+			<!-- a miniature of Now playing: the ambient field, random levels standing in for the
+			     spectrum so it moves whether or not anything plays, and the cover over its name -->
 			<div
-				class="discord"
-				class:off={!settings.discord}
-				role="group"
-				aria-label="Discord status preview"
+				class="stage"
+				class:plain={!settings.ambient}
+				style:height="{height}px"
+				bind:this={stage}
 			>
-				<span class="header">Listening to {status}</span>
-				<div class="activity">
-					<span class="art">
-						{#if settings.discordAnonymous}
-							<span class="app"><Logo size={68} /></span>
-						{:else}
-							<img src={player.track.cover} alt="" />
-						{/if}
-						{#if settings.discordBadge && accounts.current}
-							<span class="badge" style:--brand={accounts.current.brand || '#5865f2'}>
-								<span class="disc"><Icon name={accounts.current.glyph} size={16} /></span>
-							</span>
-						{/if}
-					</span>
-					<span class="lines">
-						<span class="title"
-							>{settings.discordAnonymous ? 'Listening to music' : player.track.title}</span
-						>
-						{#if !settings.discordAnonymous}
-							<span class="text">{player.track.artist}</span>
-							{#if album}<span class="text">{album}</span>{/if}
-						{/if}
-						{#if player.playing && settings.discordAnonymous}
-							<span class="time lone">{discordClock(player.elapsed)} elapsed</span>
-						{:else if player.playing}
-							<span class="timing">
-								<span class="time">{discordClock(player.elapsed)}</span>
-								<span class="bar"><span style:width="{player.progress * 100}%"></span></span>
-								<span class="time">{discordClock(player.track.length)}</span>
-							</span>
-						{/if}
-					</span>
-				</div>
-				{#if buttons.length}
-					<div class="buttons">
-						{#each buttons as label (label)}<span class="button">{label}</span>{/each}
-					</div>
+				{#if settings.ambient}<Ambient {tint} moving={settings.ambientMotion} />{/if}
+				{#if settings.visualizer !== 'Off'}
+					<Visualizer color={accent} style={String(settings.visualizer)} wander max={reach} />
 				{/if}
+				<div class="center">
+					<img
+						class="cover"
+						src={player.track.cover}
+						alt=""
+						style:width="{Math.round(height * 0.46)}px"
+					/>
+					<div class="words" bind:this={meta} style:max-width="{width * 0.6}px">
+						<span class="title">{player.track.title}</span>
+						<span class="artist">{player.track.artist}</span>
+					</div>
+				</div>
 			</div>
-		</div>
-	{/if}
-</div>
+		{:else}
+			<div
+				class="sheet"
+				class:plain={!settings.ambient}
+				class:off={!settings.lyrics}
+				style:height="{height}px"
+				style:--verse="{verse}px"
+				style:--lane="{lane}px"
+				style:--gap="{verse * 0.6}px"
+			>
+				{#if settings.ambient}<Ambient {tint} moving={settings.ambientMotion} />{/if}
+				<div class="verses before" style:bottom="{height * (1 - ANCHOR)}px">
+					{#each [0, 1] as at (at)}
+						<p
+							class="verse"
+							style:filter="blur({haze(2 - at) * 4}px)"
+							style:opacity={1 - haze(2 - at) * 0.4}
+						>
+							{SAMPLE[at]}
+						</p>
+					{/each}
+				</div>
+				<div class="verses after" style:top="{height * ANCHOR}px">
+					<div class="sung">
+						<p class="verse now" class:swept={settings.karaoke}>
+							<span class="base">{SAMPLE[2]}</span>
+							{#if settings.karaoke}<span class="lit" style:--sung={SUNG}>{SAMPLE[2]}</span>{/if}
+						</p>
+						{#if settings.romanized && settings.scripts.includes('Japanese')}
+							<p class="roman">{ROMANIZED}</p>
+						{/if}
+					</div>
+					{#each [3, 4] as at (at)}
+						<p
+							class="verse"
+							style:filter="blur({haze(at - 2) * 4}px)"
+							style:opacity={1 - haze(at - 2) * 0.4}
+						>
+							{SAMPLE[at]}
+						</p>
+					{/each}
+				</div>
+			</div>
+		{/if}
+	</div>
+{/if}
 
 <style>
-	.preview {
-		margin: 3.5px 0 21px;
+	/* a preview framed in the theme's radius with the border around it */
+	.frame {
+		position: relative;
+		width: 100%;
 		overflow: hidden;
 		border: 1px solid var(--m-border);
 		border-radius: var(--m-radius);
-		background: color-mix(in srgb, var(--m-secondary) 45%, transparent);
+		background: var(--m-background);
 	}
 
-	.stage {
+	.stage,
+	.sheet {
 		position: relative;
-		aspect-ratio: 1 / 0.5;
 		overflow: hidden;
 		background: #0b0b0b;
 		color: #fafafa;
 	}
 
-	.stage.plain {
+	.stage.plain,
+	.sheet.plain {
 		background: var(--m-background);
 		color: var(--m-foreground);
-	}
-
-	.stage.plain .artist {
-		color: var(--m-muted-foreground);
 	}
 
 	.center {
@@ -242,7 +405,6 @@
 
 	.cover {
 		position: relative;
-		height: 46%;
 		aspect-ratio: 1;
 		border-radius: var(--m-radius);
 		object-fit: cover;
@@ -251,12 +413,10 @@
 	.words {
 		position: relative;
 		display: flex;
-		max-width: 60%;
 		flex-direction: column;
 		align-items: center;
 		gap: 3.5px;
 		margin-top: 7px;
-		line-height: 1.2;
 	}
 
 	.words span {
@@ -266,7 +426,7 @@
 		white-space: nowrap;
 	}
 
-	.title {
+	.words .title {
 		font-size: 14px;
 		font-weight: 600;
 	}
@@ -276,22 +436,44 @@
 		color: rgb(255 255 255 / 0.62);
 	}
 
-	.sheet {
-		position: relative;
-		display: flex;
-		aspect-ratio: 1 / 0.4;
-		flex-direction: column;
-		justify-content: center;
-		gap: 0.3em;
-		overflow: hidden;
-		padding: 0 1.1em;
-		color: #fafafa;
-		transition: background 320ms ease;
+	.stage.plain .artist {
+		color: var(--m-muted-foreground);
 	}
 
-	.line,
+	.sheet.off {
+		opacity: 0.4;
+	}
+
+	/* the verses fade out at the sheet's top and bottom edges, as the lyrics panel does */
+	.verses {
+		position: absolute;
+		right: 0;
+		left: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap);
+		padding: 0 24px;
+	}
+
+	.before {
+		padding-bottom: var(--gap);
+	}
+
+	.sheet {
+		mask-image: linear-gradient(
+			to bottom,
+			transparent,
+			#000 calc(var(--verse) * 1.25),
+			#000 calc(100% - var(--verse) * 1.25),
+			transparent
+		);
+	}
+
+	.verse,
 	.roman {
+		position: relative;
 		margin: 0;
+		font-size: var(--verse);
 		font-weight: 700;
 		line-height: 1.2;
 		white-space: nowrap;
@@ -299,106 +481,99 @@
 		text-overflow: ellipsis;
 	}
 
-	.gone,
-	.next {
-		font-size: 0.8em;
-		color: rgb(255 255 255 / 0.32);
-		transition: filter 200ms ease;
-	}
-
-	.hazy {
-		filter: blur(2.5px);
+	.verse {
+		color: color-mix(in srgb, currentColor 40%, transparent);
 	}
 
 	.now {
-		position: relative;
-		white-space: normal;
-		color: rgb(255 255 255 / 0.5);
+		color: currentColor;
 	}
 
-	.now:not(.swept) {
-		color: #fff;
+	.now.swept .base {
+		color: color-mix(in srgb, currentColor 45%, transparent);
 	}
 
 	.lit {
 		position: absolute;
 		inset: 0;
-		color: #fff;
-		clip-path: inset(0 100% 0 0);
-		animation: sweep 3.2s linear infinite;
+		clip-path: inset(0 calc((1 - var(--sung)) * 100%) 0 0);
 	}
 
-	@keyframes sweep {
-		0% {
-			clip-path: inset(0 100% 0 0);
-		}
-		80%,
-		100% {
-			clip-path: inset(0 0 0 0);
-		}
+	.sung {
+		display: flex;
+		flex-direction: column;
+		gap: calc(var(--lane) * 0.25);
 	}
 
 	.roman {
-		font-size: 0.6em;
+		font-size: var(--lane);
 		font-weight: 600;
-		color: rgb(255 255 255 / 0.6);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.lit {
-			animation: none;
-			clip-path: inset(0 45% 0 0);
-		}
+		color: color-mix(in srgb, currentColor 70%, transparent);
 	}
 
 	.path {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		width: 100%;
+		align-items: stretch;
 		gap: 7px;
-		padding: 14px 17.5px;
-		font-size: 12px;
+	}
+
+	.link {
+		display: flex;
+		flex: none;
+		align-items: center;
+		color: color-mix(in srgb, var(--m-muted-foreground) 60%, transparent);
+	}
+
+	.node {
+		display: flex;
+		flex: 1;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 3.5px;
+		padding: 10.5px 7px;
+		border: 1px solid var(--m-border);
+		border-radius: var(--m-radius);
+		background: var(--m-background);
+	}
+
+	.glyph {
+		display: flex;
 		color: var(--m-muted-foreground);
 	}
 
-	.step {
-		display: inline-flex;
-		align-items: center;
-		gap: 5px;
-		padding: 3.5px 8px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		color: var(--m-foreground);
+	.node .label,
+	.node .detail {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	.meter {
-		display: flex;
-		width: 100%;
-		flex-direction: column;
-		gap: 4px;
-		margin-top: 7px;
+	.node .label {
+		font-size: 12px;
+		font-weight: 500;
 	}
 
-	.channel {
-		height: 4px;
-		border-radius: 2px;
-		background: color-mix(in srgb, var(--m-muted-foreground) 25%, transparent);
-	}
-
-	.level {
-		display: block;
-		height: 100%;
-		border-radius: 2px;
-		background: var(--m-primary);
-		transition: width 120ms linear;
+	.node .detail {
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
+		color: var(--m-muted-foreground);
 	}
 
 	/* the card Discord shows for the status, in Discord's own colours and sizes */
 	.surface {
 		display: flex;
-		justify-content: center;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
 		padding: 20px;
-		background: var(--m-background);
+	}
+
+	.surface.off .discord {
+		opacity: 0.4;
 	}
 
 	.discord {
@@ -412,19 +587,36 @@
 		background: #2b2d31;
 		font-family: 'Inter', sans-serif;
 		line-height: 1.3;
-		transition: opacity 200ms ease;
 	}
 
-	.discord.off {
-		opacity: 0.4;
+	.discord button {
+		font: inherit;
 	}
 
 	.header {
-		overflow: hidden;
-		font-size: 14px;
+		display: flex;
+		max-width: 100%;
+		align-items: center;
+		align-self: flex-start;
+		gap: 4px;
+		margin: -2px -4px;
+		padding: 2px 4px;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
 		color: #dbdee1;
+		font-size: 14px;
+		cursor: pointer;
+	}
+
+	.header span {
+		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.header:hover:not(:disabled) {
+		background: #ffffff14;
 	}
 
 	.activity {
@@ -464,8 +656,10 @@
 		bottom: -4px;
 		display: flex;
 		padding: 4px;
+		border: 0;
 		border-radius: 50%;
 		background: #2b2d31;
+		cursor: pointer;
 	}
 
 	.disc {
@@ -474,9 +668,42 @@
 		height: 32px;
 		align-items: center;
 		justify-content: center;
+		overflow: hidden;
 		border-radius: 50%;
 		background: var(--brand);
 		color: #fff;
+	}
+
+	.disc img {
+		border-radius: 0;
+	}
+
+	.disc.sonora {
+		background: #fff;
+	}
+
+	.badge.ghost .disc {
+		background: transparent;
+		color: #ffffff8c;
+		outline: 1px dashed #ffffff4d;
+		outline-offset: -1px;
+	}
+
+	.pencil {
+		position: absolute;
+		inset: 4px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 50%;
+		background: #000000a6;
+		color: #fff;
+		opacity: 0;
+		transition: opacity 140ms ease;
+	}
+
+	.badge:hover:not(:disabled) .pencil {
+		opacity: 1;
 	}
 
 	.lines {
@@ -519,7 +746,7 @@
 	}
 
 	.time.lone {
-		margin-top: 4px;
+		margin-top: 8px;
 	}
 
 	.bar {
@@ -544,19 +771,46 @@
 	}
 
 	.button {
+		position: relative;
 		display: flex;
 		height: 32px;
 		align-items: center;
 		justify-content: center;
+		gap: 6px;
+		border: 0;
 		border-radius: 8px;
 		background: #4e5058;
 		font-size: 14px;
 		font-weight: 500;
 		color: #fff;
-		cursor: default;
+		cursor: pointer;
 	}
 
-	.button:hover {
+	.button:hover:not(:disabled) {
 		background: #6d6f78;
+	}
+
+	.button.ghost {
+		background: transparent;
+		color: #ffffff8c;
+		outline: 1px dashed #ffffff4d;
+		outline-offset: -1px;
+	}
+
+	.button.ghost:hover:not(:disabled) {
+		background: #ffffff14;
+	}
+
+	.cross {
+		position: absolute;
+		right: 10px;
+		display: flex;
+		color: #ffffff8c;
+	}
+
+	.hint {
+		margin: 0;
+		font-size: 12px;
+		color: var(--m-muted-foreground);
 	}
 </style>

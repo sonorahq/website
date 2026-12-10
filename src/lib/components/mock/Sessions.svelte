@@ -2,6 +2,7 @@
 	import { menu, type Item } from '$lib/mock/menu.svelte';
 	import { accounts } from '$lib/mock/accounts.svelte';
 	import { devices, together } from '$lib/mock/together.svelte';
+	import { press } from '$lib/mock/motion';
 	import Icon from './Icon.svelte';
 
 	let { onmembers }: { onmembers: () => void } = $props();
@@ -117,6 +118,7 @@
 	title="Sessions"
 	aria-label="Sessions"
 	aria-haspopup="menu"
+	use:press
 	onclick={(event) =>
 		menu.from(event.currentTarget, 'sessions', sheet, { align: 'end', above: true })}
 >
@@ -139,6 +141,7 @@
 		background: none;
 		color: var(--m-muted-foreground);
 		cursor: pointer;
+		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
 
 	.sessions.busy {
@@ -148,6 +151,7 @@
 	.sessions:hover,
 	.sessions.open {
 		background: var(--m-secondary-hover);
+		transition-duration: 0s;
 	}
 
 	.glyph {

@@ -1,71 +1,106 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { menu } from '$lib/mock/menu.svelte';
-	import { albumMenu, artistMenu } from '$lib/mock/menus';
-	import { ABOUT_FALLBACK, albumsOf, artistColumns, artists, popularOf } from '$lib/mock/screens';
-	import { albums } from '$lib/mock/album';
+	import { albumMenu, artistMenu, trackMenu } from '$lib/mock/menus';
+	import {
+		ABOUT_FALLBACK,
+		albumsOf,
+		announced,
+		artistColumns,
+		artists,
+		engaged,
+		popularOf
+	} from '$lib/mock/screens';
+	import { albums, clock, records } from '$lib/mock/album';
 	import { player } from '$lib/mock/player.svelte';
 	import { route } from '$lib/mock/route.svelte';
+	import { library } from '$lib/mock/library.svelte';
 	import About from '../About.svelte';
 	import Card from '../Card.svelte';
-	import { library } from '$lib/mock/library.svelte';
 	import Control from '../Control.svelte';
 	import Modal from '../Modal.svelte';
 	import PageHero from '../PageHero.svelte';
+	import PageScroll from '../PageScroll.svelte';
+	import Picks from '../Picks.svelte';
+	import Rail, { cardLayout } from '../Rail.svelte';
+	import TabBar from '../TabBar.svelte';
 	import Table from '../Table.svelte';
 
-	const CARD = 145;
-	const GAP = 33;
-	const COLUMNS = 4;
+	/** How many rows of releases show before Show all, and the popular songs a list shows folded and unfolded. */
 	const RELEASE_ROWS = 2;
 	const LISTED = 5;
 	const LISTED_MAX = 10;
-	const RAIL_GAP = 16;
+	const DIALOG = 630;
 
-	const FILTERS = [
-		{ id: 'All', kinds: [] },
-		{ id: 'Singles', kinds: ['Single'] },
-		{ id: 'Albums', kinds: ['Album'] },
-		{ id: 'EPs', kinds: ['Ep'] }
+	type Filter = 'All' | 'Singles' | 'Albums' | 'EPs';
+	const FILTERS: { id: Filter; kind: string }[] = [
+		{ id: 'All', kind: '' },
+		{ id: 'Singles', kind: 'Single' },
+		{ id: 'Albums', kind: 'Album' },
+		{ id: 'EPs', kind: 'Ep' }
 	];
 
-	let { id = 'chopin' }: { id?: string } = $props();
-
-	const DIALOG = 630;
+	let { id = 'chopin', mode = 'Grid' }: { id?: string; mode?: 'Grid' | 'List' } = $props();
 
 	let expanded = $state(false);
 	let spread = $state(false);
-	let filter = $state('All');
+	let filter = $state<Filter>('All');
 	let telling = $state(false);
+	let width = $state(0);
+	let now = $state(Date.now());
 
 	const artist = $derived(artists.find((one) => one.id === id) ?? artists[0]);
 	const popular = $derived(popularOf(artist.id));
 	const releases = $derived(albumsOf(artist.id));
 	const mine = $derived(popular.some((track) => track.id === player.id));
 	const holding = $derived(mine && player.playing);
-
 	const listed = $derived(popular.slice(0, expanded ? LISTED_MAX : LISTED));
+	const grid = $derived(cardLayout(width - 48));
 
+	/** The desktop's `release_filters`: All, and each kind the artist has released. */
 	const filters = $derived(
-		FILTERS.filter(
-			(one) => !one.kinds.length || releases.some((entry) => one.kinds.includes(entry.release))
-		).map((one) => one.id)
+		FILTERS.filter((one) => !one.kind || releases.some((entry) => entry.release === one.kind))
 	);
-
 	const matching = $derived(
-		filter === 'All'
-			? releases
-			: releases.filter((entry) =>
-					(FILTERS.find((one) => one.id === filter)?.kinds ?? []).includes(entry.release)
-				)
+		releases.filter((entry) => {
+			const kind = FILTERS.find((one) => one.id === filter)?.kind;
+			return !kind || entry.release === kind;
+		})
 	);
+	const shown = $derived(spread ? matching : matching.slice(0, grid.columns * RELEASE_ROWS));
+	const rows = $derived(
+		Array.from({ length: Math.ceil(shown.length / grid.columns) }, (_, at) =>
+			shown.slice(at * grid.columns, (at + 1) * grid.columns)
+		)
+	);
+	const appears = $derived(albums.filter((entry) => entry.artist !== artist.name).slice(0, 6));
 
-	const shown = $derived(spread ? matching : matching.slice(0, COLUMNS * RELEASE_ROWS));
+	const upcoming = $derived(announced[artist.id]);
+	const left = $derived(upcoming ? Math.max(Math.floor((upcoming.at - now) / 1000), 0) : 0);
 
-	function narrow(next: string) {
-		if (filter === next) return;
-		filter = next;
-		spread = false;
+	/** The desktop's `release-countdown-left` sentence. */
+	function countdown(seconds: number) {
+		const unit = (value: number, name: string) => `${value} ${name}${value === 1 ? '' : 's'}`;
+		return `Out in ${unit(Math.floor(seconds / 86400), 'day')}, ${unit(Math.floor(seconds / 3600) % 24, 'hour')}, ${unit(Math.floor(seconds / 60) % 60, 'minute')} and ${unit(seconds % 60, 'second')}`;
 	}
+
+	/** Redraws at each second boundary while a release is on its way, as the desktop's tick does. */
+	let tick = 0;
+	function schedule() {
+		tick = window.setTimeout(
+			() => {
+				now = Date.now();
+				schedule();
+			},
+			1000 - (Date.now() % 1000)
+		);
+	}
+	$effect(() => {
+		if (!upcoming) return;
+		schedule();
+		return () => clearTimeout(tick);
+	});
+	onDestroy(() => clearTimeout(tick));
 
 	$effect(() => {
 		void artist;
@@ -75,38 +110,52 @@
 		telling = false;
 	});
 
-	let slide = $state(0);
-
-	const appears = $derived(albums.filter((entry) => entry.artist !== artist.name).slice(0, 6));
-	const reachable = $derived(Math.max(appears.length - COLUMNS, 0));
+	const playingAlbum = (entry: string) =>
+		player.playing && engaged(albums.find((one) => one.id === entry)?.title ?? '', 'Album');
+	function playAlbum(entry: (typeof albums)[number]) {
+		const tracks = records.get(entry.id) ?? [];
+		if (engaged(entry.title, 'Album')) player.toggle();
+		else
+			player.play(
+				tracks.map((track) => track.id),
+				entry.title,
+				'Album'
+			);
+	}
+	function start(place: number) {
+		const track = popular[place];
+		if (!track) return;
+		if (track.id === player.id) player.toggle();
+		else
+			player.play(
+				popular.slice(place).map((one) => one.id),
+				artist.name,
+				'Artist'
+			);
+	}
 </script>
 
 <div class="frame">
-	<div class="screen" class:washed={!!artist.image}>
-		{#if artist.image}
-			<div class="banner" aria-hidden="true">
-				{#key artist.id}
-					<img src={artist.image} alt="" />
-				{/key}
-			</div>
-		{/if}
+	<PageScroll side={0}>
 		<PageHero
 			title={artist.name}
 			cover={artist.image}
 			fallback="user-round"
 			circle
+			band="portrait"
+			banner={artist.image}
 			meta={[`${artist.listeners} monthly listeners`]}
 		>
 			{#snippet actions()}
 				<Control
 					variant="filled"
-					icon={holding ? 'pause' : 'play'}
+					icon={holding ? 'pause-filled' : 'play-filled'}
 					label={holding ? 'Pause' : 'Play'}
 					wide
 					onclick={() => {
 						if (holding) player.pause();
 						else if (mine) player.resume();
-						else if (popular.length) player.select(popular[0].id);
+						else start(0);
 					}}
 				/>
 				<Control variant="outline" icon="shuffle" title="Shuffle" />
@@ -129,119 +178,137 @@
 			{/snippet}
 		</PageHero>
 
-		<h2>Popular</h2>
-		<div class="listed">
-			<Table framed columns={artistColumns} rows={listed} />
-			{#if popular.length > LISTED}
-				<span class="toggle">
-					<Control
-						small
-						label={expanded ? 'Show less' : 'Show all'}
-						trailing={expanded ? 'chevron-up' : 'chevron-down'}
-						onclick={() => (expanded = !expanded)}
-					/>
-				</span>
-			{/if}
-		</div>
-
-		{#if releases.length}
-			<section class="releases">
-				<h2 class="flush">Releases</h2>
-				{#if filters.length}
-					<div class="filters">
-						{#each filters as one (one)}
+		<!-- the body measures with its side padding, which the grid takes off again -->
+		<div class="body" bind:clientWidth={width}>
+			{#if mode === 'List'}
+				<h2 class="bold popular">Popular</h2>
+				<div class="listed">
+					<Table framed columns={artistColumns} rows={listed} artist={artist.name} />
+					{#if popular.length > LISTED}
+						<span class="toggle">
 							<Control
 								small
-								variant="outline"
-								label={one}
-								selected={filter === one}
-								onclick={() => narrow(one)}
+								label={expanded ? 'Show less' : 'Show all'}
+								trailing={expanded ? 'chevron-up' : 'chevron-down'}
+								onclick={() => (expanded = !expanded)}
 							/>
-						{/each}
-					</div>
-				{/if}
-				<div class="grid" style:gap="21px {GAP}px">
-					{#each shown as entry (entry.id)}
-						<Card
-							tile={CARD}
-							flat
-							weight={600}
-							title={entry.title}
-							meta="{entry.released} · {entry.artist}"
-							cover={entry.cover}
-							onpress={() => route.go({ screen: 'album', id: entry.id })}
-							oncontext={(event: MouseEvent) =>
-								menu.at(event, `album-${entry.id}`, () => albumMenu(entry.id))}
-						/>
-					{/each}
-				</div>
-				{#if matching.length > COLUMNS * RELEASE_ROWS}
-					<span class="toggle">
-						<Control
-							small
-							label={spread ? 'Show less' : 'Show all'}
-							trailing={spread ? 'chevron-up' : 'chevron-down'}
-							onclick={() => (spread = !spread)}
-						/>
-					</span>
-				{/if}
-			</section>
-		{/if}
-
-		{#if appears.length}
-			<section class="rail">
-				<div class="rail-head">
-					<h2 class="flush">Appears on</h2>
-					{#if appears.length > COLUMNS}
-						<div class="steps">
-							<Control
-								icon="chevron-left"
-								title="Previous"
-								variant="outline"
-								small
-								disabled={slide === 0}
-								onclick={() => (slide = Math.max(slide - COLUMNS, 0))}
-							/>
-							<Control
-								icon="chevron-right"
-								title="Next"
-								variant="outline"
-								small
-								disabled={slide >= reachable}
-								onclick={() => (slide = Math.min(slide + COLUMNS, reachable))}
-							/>
-						</div>
+						</span>
 					{/if}
 				</div>
-				<div class="lane">
-					<div class="run" style:transform="translateX(-{slide * (CARD + RAIL_GAP)}px)">
-						{#each appears as entry (entry.id)}
+			{:else}
+				<Picks title="Popular" items={popular} key={(track) => track.id}>
+					{#snippet row(track, place)}
+						<Card
+							title={track.title}
+							cover={track.cover}
+							trailing={clock(track.length)}
+							tint={track.id === player.id ? 'var(--m-primary)' : ''}
+							playing={track.id === player.id && player.playing}
+							onplay={() => start(place)}
+							onpress={() => start(place)}
+							oncontext={(event: MouseEvent) =>
+								menu.at(event, `track-${track.id}`, () => trackMenu(track))}
+						/>
+					{/snippet}
+				</Picks>
+			{/if}
+
+			{#if upcoming && left > 0}
+				<section class="section">
+					<h2 class="countdown">Release countdown</h2>
+					<Card
+						title={upcoming.title}
+						cover={upcoming.cover}
+						meta={countdown(left)}
+						onpress={() => {}}
+					/>
+				</section>
+			{/if}
+
+			{#if releases.length}
+				<section class="section releases">
+					<h2 class="bold">Releases</h2>
+					{#if filters.length}
+						<TabBar
+							label="Releases"
+							options={filters.map((one) => ({ id: one.id, label: one.id }))}
+							chosen={filter}
+							onpick={(next) => {
+								filter = next;
+								spread = false;
+							}}
+						/>
+					{/if}
+					<div class="grid">
+						{#each rows as row, at (at)}
+							<div class="row" style:gap="{grid.gap}px">
+								{#each row as entry (entry.id)}
+									<Card
+										tile={grid.card}
+										flat
+										weight={600}
+										underline
+										title={entry.title}
+										meta="{entry.released} · {entry.artist}"
+										cover={entry.cover}
+										hue={entry.tint}
+										playing={playingAlbum(entry.id)}
+										onplay={() => playAlbum(entry)}
+										onpress={() => route.go({ screen: 'album', id: entry.id })}
+										oncontext={(event: MouseEvent) =>
+											menu.at(event, `album-${entry.id}`, () => albumMenu(entry.id))}
+									/>
+								{/each}
+							</div>
+						{/each}
+					</div>
+					{#if matching.length > grid.columns * RELEASE_ROWS}
+						<span class="toggle">
+							<Control
+								small
+								label={spread ? 'Show less' : 'Show all'}
+								trailing={spread ? 'chevron-up' : 'chevron-down'}
+								onclick={() => (spread = !spread)}
+							/>
+						</span>
+					{/if}
+				</section>
+			{/if}
+
+			{#if appears.length}
+				<div class="section">
+					<Rail title="Appears on" items={appears} key={(entry) => entry.id}>
+						{#snippet card(entry, tile)}
 							<Card
-								tile={CARD}
+								{tile}
 								flat
 								weight={600}
+								underline
 								title={entry.title}
 								meta="{entry.released} · {entry.artist}"
 								cover={entry.cover}
+								hue={entry.tint}
+								playing={playingAlbum(entry.id)}
+								onplay={() => playAlbum(entry)}
 								onpress={() => route.go({ screen: 'album', id: entry.id })}
 								oncontext={(event: MouseEvent) =>
 									menu.at(event, `album-${entry.id}`, () => albumMenu(entry.id))}
 							/>
-						{/each}
-					</div>
+						{/snippet}
+					</Rail>
 				</div>
-			</section>
-		{/if}
+			{/if}
 
-		<div class="about">
-			<About
-				name={artist.name}
-				cover={artist.image}
-				biography={artist.biography}
-				onpress={() => (telling = true)}
-			/>
+			<div class="section">
+				<About
+					name={artist.name}
+					cover={artist.image}
+					biography={artist.biography}
+					onpress={() => (telling = true)}
+				/>
+			</div>
 		</div>
-	</div>
+	</PageScroll>
 
 	{#if telling}
 		<Modal
@@ -266,149 +333,68 @@
 		display: flex;
 		flex: 1;
 		min-width: 0;
+		min-height: 0;
 	}
 
-	.screen {
-		position: relative;
+	.body {
 		display: flex;
-		flex: 1;
-		min-width: 0;
+		flex: none;
 		flex-direction: column;
-		padding: 24px;
-		background: var(--m-background);
-		overflow-y: auto;
-		scrollbar-width: thin;
-		scrollbar-color: color-mix(in srgb, var(--m-muted-foreground) 45%, transparent) transparent;
-	}
-
-	/* an artist without a banner gets a wash of their portrait's colours above and behind the hero */
-	.washed {
-		padding-top: calc(24px + 84px);
-	}
-
-	.banner {
-		position: absolute;
-		top: 0;
-		left: 0;
-		right: 0;
-		height: calc(24px + 84px + 140px);
-		overflow: hidden;
-		pointer-events: none;
-		mask-image: linear-gradient(to bottom, #000 43.5%, transparent 100%);
-	}
-
-	.banner img {
-		position: absolute;
-		inset: -96px;
-		width: calc(100% + 192px);
-		height: calc(100% + 192px);
-		object-fit: cover;
-		filter: blur(48px) saturate(1.2);
-		animation: wash 600ms ease;
-	}
-
-	.banner::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background:
-			linear-gradient(
-				to bottom,
-				transparent 21.75%,
-				color-mix(in srgb, var(--m-background) 85%, transparent) 100%
-			),
-			color-mix(in srgb, var(--m-background) 30%, transparent);
-	}
-
-	@keyframes wash {
-		from {
-			opacity: 0;
-		}
-	}
-
-	.banner + :global(.hero) {
-		position: relative;
+		padding: 0 24px;
 	}
 
 	h2 {
 		margin: 0;
-		padding-bottom: 10.5px;
 		font-size: 24px;
-		font-weight: 700;
+		font-weight: 600;
+		line-height: 1.25;
 		letter-spacing: normal;
-		text-align: left;
 	}
 
-	h2.flush {
-		padding-bottom: 0;
+	h2.bold {
+		font-weight: 700;
 	}
 
-	.listed {
+	.popular {
+		padding-bottom: 10.5px;
+	}
+
+	.countdown {
+		padding-bottom: 7px;
+	}
+
+	.section {
 		display: flex;
 		flex: none;
 		flex-direction: column;
-		align-items: flex-start;
-		gap: 7px;
-	}
-
-	.releases {
-		display: flex;
-		flex: none;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 10.5px;
 		padding-top: 21px;
 	}
 
-	.filters {
-		display: flex;
-		flex: none;
-		gap: 3.5px;
-	}
-
-	.toggle {
-		display: flex;
-		flex: none;
+	.releases {
+		align-items: flex-start;
+		gap: 10.5px;
 	}
 
 	.grid {
 		display: flex;
 		width: 100%;
-		flex-wrap: wrap;
-		flex: none;
-	}
-	.about {
-		display: flex;
-		flex: none;
-		padding-top: 21px;
+		flex-direction: column;
+		gap: 21px;
 	}
 
-	.rail {
+	.row {
+		display: flex;
+		width: 100%;
+	}
+
+	.listed {
 		display: flex;
 		flex-direction: column;
-		gap: 10.5px;
+		align-items: flex-start;
+		gap: 7px;
 	}
 
-	.rail-head {
+	.toggle {
 		display: flex;
-		height: 39px;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 14px;
-	}
-
-	.steps {
-		display: flex;
-		gap: 3.5px;
-	}
-
-	.lane {
-		overflow: hidden;
-	}
-
-	.run {
-		display: flex;
-		gap: 16px;
-		transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
 	}
 </style>

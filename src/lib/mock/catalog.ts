@@ -1,124 +1,61 @@
 /** The version the mock reports when GitHub cannot be reached at build time. */
 export const version = '0.47.0';
 
-export const startups = [
-	'Home',
-	'Search',
-	'History',
-	'Songs',
-	'Albums',
-	'Playlists',
-	'Artists',
-	'Local Music'
-];
-
-export const visualizers = ['Off', 'Bars', 'Wave', 'Bars and wave'];
-
-export const autohides = ['Automatic', 'Always hidden', 'Always shown'];
-
-export const paces = ['Slow', 'Standard', 'Quick'];
-
-export const savers = ['Off', '30 FPS', '20 FPS', '10 FPS'];
-
-export const stillness = ['System', 'Always', 'Never'];
-
-export const corners = ['Square', 'Subtle', 'Rounded', 'Round'];
-
-export const presets = [
-	'Custom',
-	'Flat',
-	'Bass boost',
-	'Bass reducer',
-	'Treble boost',
-	'Vocal',
-	'Rock',
-	'Pop',
-	'Jazz',
-	'Classical',
-	'Electronic',
-	'Acoustic',
-	'Loudness'
-];
-
-export const statuses = ['Sonora', 'Provider', 'Music', 'Title', 'Artist', 'Artist - Title'];
-
-export const bands = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-
+/** Every streaming service in the order the desktop lists them, with the colour of its mark. */
 export const providers = [
-	{
-		glyph: 'spotify',
-		brand: '#1ed760',
-		name: 'Spotify',
-		status: 'Playing from this service',
-		stored: true,
-		active: true
-	},
-	{
-		glyph: 'applemusic',
-		brand: '#fa2d48',
-		name: 'Apple Music',
-		status: 'Not connected',
-		stored: false,
-		active: false
-	},
 	{
 		glyph: 'youtubemusic',
 		brand: '#ff0033',
 		name: 'YouTube Music',
-		status: 'Connected',
 		stored: true,
-		active: false
+		active: false,
+		guest: true
 	},
+	{ glyph: 'spotify', brand: '#1ed760', name: 'Spotify', stored: true, active: true, guest: false },
+	{
+		glyph: 'applemusic',
+		brand: '#fa2d48',
+		name: 'Apple Music',
+		stored: false,
+		active: false,
+		guest: false
+	},
+	{ glyph: 'tidal', brand: '', name: 'Tidal', stored: false, active: false, guest: false },
+	{ glyph: 'deezer', brand: '#a238ff', name: 'Deezer', stored: false, active: false, guest: false },
+	{
+		glyph: 'jellyfin',
+		brand: '#00a4dc',
+		name: 'Jellyfin',
+		stored: false,
+		active: false,
+		guest: false
+	},
+	{ glyph: 'plex', brand: '#e5a00d', name: 'Plex', stored: false, active: false, guest: false },
 	{
 		glyph: 'subsonic',
 		brand: '#ffa31a',
 		name: 'Subsonic',
-		status: 'Not connected',
 		stored: false,
-		active: false
+		active: false,
+		guest: false
 	},
 	{
-		glyph: 'deezer',
-		brand: '#a238ff',
-		name: 'Deezer',
-		status: 'Not connected',
+		glyph: 'soundcloud',
+		brand: '#ff5500',
+		name: 'SoundCloud',
 		stored: false,
-		active: false
-	},
-	{
-		glyph: 'tidal',
-		brand: '',
-		name: 'Tidal',
-		status: 'Not connected',
-		stored: false,
-		active: false
+		active: false,
+		guest: false
 	}
 ];
 
+/** The scrobbling services, each with the colour of its mark and what its card says once linked. */
 export const scrobblers = [
-	{
-		id: 'lastfm',
-		name: 'Last.fm',
-		detail:
-			'Sonora scrobbles through your own Last.fm API account. Create one, then paste the key and the secret here.',
-		status: 'Scrobbling as makakashan',
-		linked: true
-	},
-	{ id: 'librefm', name: 'Libre.fm', detail: '', status: 'Not connected', linked: false },
-	{
-		id: 'listenbrainz',
-		name: 'ListenBrainz',
-		detail: 'Paste a user token from your ListenBrainz settings page.',
-		status: 'Not connected',
-		linked: false
-	},
-	{
-		id: 'maloja',
-		name: 'Maloja',
-		detail: 'Point Sonora at your Maloja server and paste one of its API keys.',
-		status: 'Not connected',
-		linked: false
-	}
+	{ id: 'lastfm', name: 'Last.fm', brand: '#d51007', status: 'Scrobbling as makakashan' },
+	{ id: 'librefm', name: 'Libre.fm', brand: '#f57900', status: 'Connected' },
+	{ id: 'listenbrainz', name: 'ListenBrainz', brand: '#eb743b', status: 'Connected' },
+	{ id: 'maloja', name: 'Maloja', brand: '#dec329', status: 'Connected' },
+	{ id: 'tealfm', name: 'teal.fm', brand: '#14b8a6', status: 'Connected' }
 ];
 
 export const team = [
@@ -130,231 +67,284 @@ export const team = [
 ];
 
 export const notice =
-	'Copyright © 2026 Sonora Contributors. Sonora comes with absolutely no warranty. It is free software, and you are welcome to redistribute it under the terms of the GNU General Public License version 3 or later. Sonora is unofficial and is not affiliated with Spotify AB.';
+	'Copyright © 2026 Sonora Contributors. Sonora comes with absolutely no warranty. It is free software, and you are welcome to redistribute it under the terms of the GNU General Public License version 3 or later. Sonora is an unofficial client.';
 
+/**
+ * One setting as a row of the settings screen, named without building anything, the way the
+ * desktop's `Slot` is. A search reads its title and detail, and `Settings.svelte` draws it by
+ * its `control`. `key` names the setting in `settings` where the control changes one.
+ */
 export type Row = {
 	key: string;
 	title: string;
+	/** What the search matches besides the title. With `hint` it also stands behind an info
+	 *  mark after the label. */
 	detail?: string;
+	hint?: boolean;
 	control:
 		| 'switch'
 		| 'picker'
-		| 'slider'
-		| 'button'
-		| 'plain'
-		| 'stepper'
-		| 'drill'
+		| 'picks'
 		| 'segmented'
-		| 'toggles'
+		| 'chips'
+		| 'slider'
+		| 'stepper'
+		| 'font'
+		| 'drill'
+		| 'outward'
+		| 'button'
+		| 'value'
+		| 'version'
 		| 'equalizer'
-		| 'field';
-	/** A text field's hint, for a `field` row. */
-	hint?: string;
+		| 'keybind'
+		| 'field'
+		| 'scripts'
+		| 'block';
 	options?: string[];
+	/** How wide a picker's menu opens. */
+	width?: number;
+	chips?: Chip[];
+	/** A button's label, a field's hint, or what a drill row says before its chevron. */
 	label?: string;
+	icon?: string;
 	value?: string;
-	extra?: string;
-	needs?: string;
-	href?: string;
-	/** The drill-in page a row opens. */
+	/** The drill-in page a row opens, or `equalizer` and `customize` for screens of their own. */
 	opens?: string;
+	href?: string;
+	/** The rule that keeps the row on the page, read by `Settings.svelte`. */
+	needs?: string;
+	/** A keybind's default keys, spelled as the desktop spells them, such as `ctrl-f`. */
+	keys?: string | null;
 };
 
-/** What a group draws above its rows: a row of option cards, or a block of its own. */
+/** One toggle of a row of chips, the desktop's `chip` buttons. */
+export type Chip = { key: string; label: string; icon: string; detail: string; needs?: string };
+
+/** What a group draws in place of plain rows: option cards, or a block of its own. */
 export type Block =
 	| 'theme'
 	| 'icons'
 	| 'corners'
-	| 'visualizer'
 	| 'layout'
 	| 'quality'
 	| 'accounts'
-	| 'scrobbling'
+	| 'scrobbles'
+	| 'discord'
 	| 'priority'
-	| 'about';
+	| 'folders'
+	| 'stations';
 
-export type Group = { title?: string; icon?: string; block?: Block; rows: Row[] };
+/** One group of a section: its name in a column of its own beside it, an optional block of
+ *  cards, then its rows. `needs` keeps the whole group on the page only while it holds. */
+export type Group = { title?: string; cards?: Block; rows: Row[]; needs?: string };
 
 export type Section = {
 	id: string;
 	title: string;
-	preview?: 'now-playing' | 'lyrics' | 'sound' | 'discord';
+	/** What stands between the title and the groups. */
+	header?: 'mark' | 'profile';
+	preview?: 'now-playing' | 'lyrics' | 'sound';
+	/** The switch at the end of the title that turns the section's feature on. */
+	trailing?: string;
+	/** What stands under the groups, set apart by a line as a group is. */
+	footer?: 'about';
 	groups: Group[];
 };
 
-/** The settings tabs in the order the header shows them, with the icon of each. */
-export const tabs = [
-	{ id: 'General', icon: 'settings' },
-	{ id: 'Providers', icon: 'user-round' },
-	{ id: 'Appearance', icon: 'palette' },
-	{ id: 'Lyrics', icon: 'mic-vocal' },
-	{ id: 'Playback', icon: 'play' },
-	{ id: 'Integrations', icon: 'link' }
-];
+export type Tab = { id: string; icon: string; sections: Section[] };
 
-export const layouts = ['Classic', 'Compact', 'Centered'];
-
+export const corners = ['Square', 'Subtle', 'Rounded', 'Round'];
+export const layouts = ['Classic', 'Centered', 'Compact', 'Minimal'];
+export const visualizers = ['Off', 'Bars', 'Wave', 'Bars and wave'];
 export const qualities = [
 	{ id: 'Low', detail: 'Vorbis, 96 kbps' },
 	{ id: 'Normal', detail: 'Vorbis, 160 kbps' },
 	{ id: 'High', detail: 'Vorbis, 320 kbps' }
 ];
+/** Every lyrics source the desktop knows, in the order a fresh install prefers them. */
+export const lyricsSources = [
+	'Spotify',
+	'LRCLIB',
+	'Unison',
+	'Apple Music',
+	'YouTube Music',
+	'NetEase',
+	'Kugou'
+];
+export const writingSystems = [
+	'Japanese',
+	'Chinese',
+	'Korean',
+	'Cyrillic',
+	'Greek',
+	'Arabic',
+	'Other writing systems'
+];
+export const startups = ['Home', 'Search', 'Recents', 'Songs', 'Albums', 'Artists', 'Playlists'];
 
-export const lyricsSources = ['Spotify', 'LRCLIB', 'NetEase', 'Genius'];
+const switchRow = (key: string, title: string, detail: string, extra: Partial<Row> = {}): Row => ({
+	key,
+	title,
+	detail,
+	control: 'switch',
+	...extra
+});
 
-const general: Section = {
-	id: 'general',
-	title: 'General',
+const keybind = (key: string, title: string, keys: string | null): Row => ({
+	key,
+	title,
+	control: 'keybind',
+	keys
+});
+
+const providersSection: Section = {
+	id: 'providers',
+	title: 'Providers',
 	groups: [
 		{
-			title: 'Startup',
-			icon: 'house',
+			title: 'Library',
 			rows: [
 				{
-					key: 'startup',
-					title: 'Start on',
-					detail: 'The screen Sonora opens on launch',
-					control: 'picker',
-					options: startups
+					key: 'accounts',
+					title: 'Streaming services',
+					detail: 'The services this device can play from',
+					control: 'drill',
+					opens: 'accounts'
 				},
 				{
-					key: 'entries',
-					title: 'Sidebar entries',
-					detail: 'The sections listed in the sidebar',
-					control: 'picker',
-					label: 'Choose entries',
-					options: ['Home', 'Search', 'Your Library', 'Local Music', 'History', 'Pinned']
+					key: 'folders',
+					title: 'Music folders',
+					control: 'drill',
+					opens: 'folders',
+					label: '1 folder'
 				},
 				{
-					key: 'language',
-					title: 'Language',
-					detail: 'The language Sonora uses across the interface',
-					control: 'picker'
-				}
-			]
-		},
-		{
-			title: 'Window',
-			icon: 'panel-left-open',
-			rows: [
-				{
-					key: 'tray',
-					title: 'Keep running in the background',
-					detail: 'Keep Sonora running and playing after its window closes',
-					control: 'switch'
-				},
-				{
-					key: 'trayIcon',
-					title: 'Show in the system tray',
-					detail: 'Put an icon with playback controls in the system tray',
-					control: 'switch'
-				},
-				{
-					key: 'serverDecorations',
-					title: 'Server-side decorations',
-					detail: 'Let the compositor draw the title bar, border and shadow',
-					control: 'switch'
-				},
-				{
-					key: 'windowCorners',
-					title: 'Window corners',
-					detail: "How rounded the window's own corners are",
-					control: 'picker',
-					options: corners,
-					needs: 'clientDecorations'
-				}
-			]
-		},
-		{
-			title: 'Motion',
-			icon: 'loader-circle',
-			rows: [
-				{
-					key: 'motion',
-					title: 'Reduce motion',
-					detail: 'Skip interface animations and transitions',
-					control: 'segmented',
-					options: stillness
-				},
-				{
-					key: 'pace',
-					title: 'Animation speed',
-					detail: 'How fast interface animations play',
-					control: 'segmented',
-					options: paces
-				},
-				{
-					key: 'saver',
-					title: 'Throttle inactive window',
-					detail: 'Changes apply after restarting Sonora.',
-					control: 'segmented',
-					options: savers
-				}
-			]
-		},
-		{
-			title: 'Context menus',
-			icon: 'list',
-			rows: [
-				{
-					key: 'adaptiveMenu',
-					title: 'Adaptive context menu',
-					detail: 'Leaves out entries the row already shows, such as the album or the artist',
-					control: 'switch'
+					key: 'stations',
+					title: 'Radio stations',
+					detail:
+						'Internet radio you tune in to by its stream address. Once you add one, Radio shows in the sidebar',
+					control: 'drill',
+					opens: 'stations',
+					label: 'No stations yet'
 				}
 			]
 		}
 	]
 };
 
-const about: Section = {
-	id: 'about',
-	title: 'About',
+const generalSection: Section = {
+	id: 'general',
+	title: 'General',
 	groups: [
 		{
-			block: 'about',
+			title: 'Startup',
+			rows: [
+				switchRow(
+					'launchAtLogin',
+					'Open at login',
+					'Start Sonora when you log in to your computer'
+				),
+				{
+					key: 'startup',
+					title: 'Start on',
+					detail: 'The screen Sonora opens on launch',
+					control: 'picker',
+					options: startups,
+					width: 170
+				},
+				{
+					key: 'startupProvider',
+					title: 'Provider',
+					detail: 'The provider Sonora opens on launch',
+					control: 'picker',
+					options: ['Last used', 'Spotify', 'YouTube Music', 'Offline']
+				},
+				{
+					key: 'language',
+					title: 'Language',
+					detail: 'The language Sonora uses across the interface',
+					control: 'picker',
+					width: 260
+				}
+			]
+		},
+		{
+			title: 'Window',
+			rows: [
+				switchRow(
+					'tray',
+					'Keep running in the background',
+					'Keep Sonora running and playing after its window closes'
+				),
+				switchRow(
+					'trayIcon',
+					'Show in the system tray',
+					'Put an icon with playback controls in the system tray'
+				),
+				switchRow(
+					'nowPlayingOnFileOpen',
+					'Show Now playing when a file is opened',
+					'Switch to the Now playing view when a file is opened from a file manager'
+				)
+			]
+		},
+		{
+			title: 'Context menus',
+			rows: [
+				switchRow(
+					'adaptiveMenu',
+					'Adaptive context menu',
+					'Leaves out entries the row already shows, such as the album or the artist'
+				)
+			]
+		}
+	]
+};
+
+const aboutSection: Section = {
+	id: 'about',
+	title: 'About',
+	header: 'mark',
+	footer: 'about',
+	groups: [
+		{
+			title: 'Updates',
 			rows: [
 				{
 					key: 'version',
 					title: 'Version',
-					detail: 'The build of Sonora you are running',
-					control: 'plain'
+					detail: 'The build of sonora you are running',
+					control: 'version'
 				},
-				{
-					key: 'updates',
-					title: 'Check for updates',
-					detail: 'Ask GitHub once at startup whether a newer version is out',
-					control: 'switch'
-				},
-				{
-					key: 'channel',
-					title: 'Release channel',
-					detail:
-						'Stable follows releases. Nightly follows the build of main made every night, which gets changes first',
-					control: 'picker',
-					options: ['Stable', 'Nightly']
-				},
+				switchRow(
+					'updates',
+					'Check for updates automatically',
+					'Ask GitHub at startup and every few hours whether a newer version is out'
+				)
+			]
+		},
+		{
+			title: 'Project',
+			rows: [
 				{
 					key: 'log',
-					title: 'Log file',
-					detail: 'What Sonora wrote while running. Attach it to a bug report',
-					control: 'button',
-					label: 'Open'
+					title: 'Open log',
+					detail: 'Log file. What Sonora wrote while running. Attach it to a bug report',
+					control: 'outward'
 				},
 				{
 					key: 'license',
 					title: 'License',
 					detail: 'GNU General Public License version 3 or later',
-					control: 'button',
-					label: 'View',
-					href: 'https://www.gnu.org/licenses/gpl-3.0.html'
+					control: 'outward',
+					label: 'GPL-3.0 or later',
+					href: 'https://github.com/sonorahq/sonora/blob/main/LICENSE'
 				},
 				{
 					key: 'source',
 					title: 'Source code',
 					detail: 'The corresponding source for this build',
-					control: 'button',
-					label: 'GitHub',
+					control: 'outward',
 					href: 'https://github.com/sonorahq/sonora'
 				}
 			]
@@ -362,75 +352,72 @@ const about: Section = {
 	]
 };
 
-const providersPage: Section = {
-	id: 'providers',
-	title: 'Providers',
-	groups: [
-		{ title: 'Streaming services', icon: 'music', block: 'accounts', rows: [] },
-		{
-			title: 'Local files',
-			icon: 'file-music',
-			rows: [
-				{
-					key: 'folders',
-					title: 'Music folders',
-					detail: 'Not configured',
-					control: 'button',
-					label: 'Add folder…'
-				}
-			]
-		}
-	]
-};
-
-const appearance: Section = {
+const appearanceSection: Section = {
 	id: 'appearance',
 	title: 'Appearance',
 	groups: [
 		{
 			title: 'Theme',
-			icon: 'palette',
-			block: 'theme',
+			cards: 'theme',
 			rows: [
-				{
-					key: 'adaptive',
-					title: 'Adaptive theme',
-					detail: 'Tint the palette with the artwork of the playing album',
-					control: 'switch'
-				},
+				switchRow(
+					'adaptive',
+					'Adaptive theme',
+					'Tint the palette with the artwork of the playing album'
+				),
 				{
 					key: 'community',
 					title: 'Explore community themes',
 					detail: 'Find themes other people made and install them in one click',
-					control: 'drill',
+					control: 'outward',
 					opens: 'community'
 				}
 			]
 		},
-		{ title: 'Icon pack', icon: 'layout-grid', block: 'icons', rows: [] },
-		{ title: 'Corners', icon: 'maximize', block: 'corners', rows: [] },
+		{ title: 'Icon pack', cards: 'icons', rows: [] },
+		{ title: 'Corners', cards: 'corners', rows: [] },
 		{
-			title: 'Text',
-			icon: 'text-select',
+			title: 'Interface',
 			rows: [
 				{
-					key: 'typeface',
+					key: 'font',
 					title: 'Font',
-					detail: 'The typeface Sonora uses across the interface',
-					control: 'picker',
-					options: ['Default', 'Inter', 'JetBrains Mono', 'Noto Sans']
+					detail:
+						'The typeface Sonora uses across the interface. Font size. Base text size, everything else scales with it',
+					control: 'font'
 				},
 				{
-					key: 'fontSize',
-					title: 'Font size',
-					detail: 'Base text size, everything else scales with it',
-					control: 'stepper'
+					key: 'rowSize',
+					title: 'Row height',
+					detail: 'How tall the rows of song lists stand',
+					control: 'segmented',
+					options: ['Compact', 'Regular', 'Spacious']
+				},
+				{
+					key: 'motion',
+					title: 'Reduce motion',
+					detail: 'Skip interface animations and transitions',
+					control: 'segmented',
+					options: ['System', 'Always', 'Never']
+				},
+				{
+					key: 'pace',
+					title: 'Animation speed',
+					detail: 'How fast interface animations play',
+					control: 'segmented',
+					options: ['Slow', 'Standard', 'Quick']
+				},
+				{
+					key: 'panels',
+					title: 'Customize panels',
+					detail: 'Arrange the title bar, the sidebar and the player bar',
+					control: 'drill',
+					opens: 'customize'
 				}
 			]
 		},
 		{
 			title: 'Window',
-			icon: 'panel-left-open',
 			rows: [
 				{
 					key: 'opacity',
@@ -439,129 +426,192 @@ const appearance: Section = {
 					control: 'slider'
 				},
 				{
-					key: 'blurWindow',
-					title: 'Blur window',
-					detail: 'Draw the window over a blurred desktop. Needs an opacity below 100%',
-					control: 'switch'
-				},
-				{
 					key: 'blur',
-					title: 'Blur UI',
-					detail: 'Frost the menus and floating controls over whatever they cover',
-					control: 'switch'
+					title: 'Blur',
+					detail:
+						'Blur window. Draw the window over a blurred desktop. Blur UI. Frost the menus and floating controls over whatever they cover',
+					control: 'chips',
+					chips: [
+						{
+							key: 'blurWindow',
+							label: 'Window',
+							icon: 'monitor',
+							detail: 'Draw the window over a blurred desktop. Needs an opacity below 100%',
+							needs: 'seeThrough'
+						},
+						{
+							key: 'blur',
+							label: 'Interface',
+							icon: 'blend',
+							detail: 'Frost the menus and floating controls over whatever they cover'
+						}
+					]
+				},
+				switchRow(
+					'serverDecorations',
+					'Server-side decorations',
+					'Let the compositor draw the title bar, border and shadow'
+				),
+				{
+					key: 'controlsLeft',
+					title: 'Controls side',
+					detail: 'Which end of the title bar the controls sit on',
+					control: 'segmented',
+					options: ['Left', 'Right']
 				}
 			]
 		}
 	]
 };
 
-const playerBar: Section = {
+const playerBarSection: Section = {
 	id: 'player-bar',
 	title: 'Player bar',
 	groups: [
-		{ title: 'Layout', icon: 'layout-grid', block: 'layout', rows: [] },
 		{
-			title: 'Surface',
-			icon: 'blend',
+			cards: 'layout',
 			rows: [
 				{
-					key: 'playerBarTransparent',
-					title: 'Transparent player bar',
-					detail: 'Let pages and sidebars scroll underneath a frosted player bar',
-					control: 'switch'
-				}
+					key: 'playerBarIsland',
+					title: 'Island',
+					detail:
+						'Float the player bar over the page as a rounded pill in the layout you picked, on wide windows only or whenever the window has room for it',
+					hint: true,
+					control: 'segmented',
+					options: ['Off', 'Wide windows', 'When it fits']
+				},
+				switchRow(
+					'playerBarIslandPage',
+					'Center on page',
+					'Keep the island in the middle of the page between the sidebars. Off, it stays in the middle of the window',
+					{ hint: true }
+				),
+				switchRow(
+					'playerBarTransparent',
+					'Transparent player bar',
+					'Let pages and sidebars scroll underneath a frosted player bar',
+					{ hint: true }
+				),
+				switchRow(
+					'playerBarTimeLeft',
+					'Show time left',
+					'Count down the time left in the song instead of showing its length',
+					{ hint: true }
+				)
 			]
 		}
 	]
 };
 
-const nowPlaying: Section = {
+const nowPlayingSection: Section = {
 	id: 'now-playing',
 	title: 'Now playing',
 	preview: 'now-playing',
 	groups: [
 		{
-			title: 'Background',
-			icon: 'blend',
 			rows: [
 				{
-					key: 'ambient',
-					title: 'Ambient background',
-					detail: 'Fill Now playing with colours drawn from the cover',
-					control: 'switch'
+					key: 'background',
+					title: 'Background',
+					detail:
+						'Ambient background. Fill Now playing with colours drawn from the cover. Ambient motion. Drift the ambient colours instead of holding them still',
+					control: 'chips',
+					chips: [
+						{
+							key: 'ambient',
+							label: 'Ambient',
+							icon: 'palette',
+							detail: 'Fill Now playing with colours drawn from the cover'
+						},
+						{
+							key: 'ambientMotion',
+							label: 'Motion',
+							icon: 'loader-circle',
+							detail: 'Drift the ambient colours instead of holding them still',
+							needs: 'ambient'
+						}
+					]
 				},
 				{
-					key: 'ambientMotion',
-					title: 'Ambient motion',
-					detail: 'Drift the ambient colours instead of holding them still',
-					control: 'switch',
-					needs: 'ambient'
-				}
-			]
-		},
-		{
-			title: 'Visualizer',
-			icon: 'music-2',
-			block: 'visualizer',
-			rows: [
+					key: 'visualizer',
+					title: 'Visualizer',
+					detail: 'How the spectrum is drawn behind the artwork in Now playing',
+					control: 'picker',
+					options: visualizers,
+					width: 170
+				},
 				{
-					key: 'visualizerAbsolute',
-					title: 'Ignore volume',
-					detail: "Draw the spectrum at the track's own level, however loud Sonora plays it",
-					control: 'switch',
+					key: 'visualizerScreens',
+					title: 'Show in',
+					detail: 'The Now playing views the spectrum is drawn in',
+					control: 'picks',
+					label: 'Choose views',
+					options: ['Artwork', 'Lyrics', 'Queue'],
+					width: 170,
 					needs: 'visualizer'
-				}
+				},
+				switchRow(
+					'visualizerAbsolute',
+					'Ignore volume',
+					"Draw the spectrum at the track's own level, however loud Sonora plays it",
+					{ needs: 'visualizer' }
+				)
 			]
 		},
 		{
-			title: 'Controls',
-			icon: 'sliders-horizontal',
 			rows: [
 				{
 					key: 'fullscreenControls',
 					title: 'Hide controls',
 					detail: 'Fade out the playback controls in Now playing while the pointer rests',
-					control: 'segmented',
-					options: autohides
+					control: 'picker',
+					options: ['Automatic', 'Always hidden', 'Always shown'],
+					width: 170
 				},
-				{
-					key: 'osFullscreen',
-					title: 'Use OS fullscreen',
-					detail: 'Make Now playing fill the whole screen, the way F11 does',
-					control: 'switch'
-				}
+				switchRow(
+					'osFullscreen',
+					'Use OS fullscreen',
+					'Make Now playing fill the whole screen, the way F11 does'
+				)
 			]
 		}
 	]
 };
 
-const lyrics: Section = {
+const lyricsSection: Section = {
 	id: 'lyrics',
 	title: 'Lyrics',
 	preview: 'lyrics',
 	groups: [
 		{
-			title: 'Display',
-			icon: 'mic-vocal',
 			rows: [
-				{
-					key: 'karaoke',
-					title: 'Karaoke',
-					detail: 'Highlight lyrics word by word when timing is available',
-					control: 'switch'
-				},
-				{
-					key: 'blurLyrics',
-					title: 'Blur inactive lines',
-					detail: 'Blur upcoming and previous lines in the lyrics panel',
-					control: 'switch'
-				},
+				switchRow(
+					'lyrics',
+					'Show lyrics',
+					'Turn off to hide lyrics everywhere and stop looking them up'
+				)
+			]
+		},
+		{
+			title: 'Display',
+			needs: 'lyrics',
+			rows: [
+				switchRow('karaoke', 'Karaoke', 'Highlight lyrics word by word when timing is available'),
+				switchRow(
+					'blurLyrics',
+					'Blur inactive lines',
+					'Blur upcoming and previous lines in the lyrics panel'
+				),
+				switchRow(
+					'scrollPlainLyrics',
+					'Auto-scroll plain lyrics',
+					'Scroll lyrics without timing over the length of the song'
+				),
 				{
 					key: 'romanized',
 					title: 'Romanized lyrics',
 					detail: 'Show locally generated pronunciation for selected writing systems',
-					control: 'switch',
-					extra: 'Writing systems'
+					control: 'scripts'
 				},
 				{
 					key: 'panelLyrics',
@@ -579,135 +629,115 @@ const lyrics: Section = {
 		},
 		{
 			title: 'Sources',
-			icon: 'list-music',
+			needs: 'lyrics',
 			rows: [
 				{
 					key: 'lyricsSources',
 					title: 'Lyrics sources',
 					detail: 'Choose which services to search for lyrics',
 					control: 'drill',
-					opens: 'lyrics-sources'
+					opens: 'sources'
 				},
-				{
-					key: 'lyricsForLocal',
-					title: 'Look up lyrics for local files',
-					detail: 'Use metadata from local files to fetch lyrics from the internet',
-					control: 'switch'
-				}
+				switchRow(
+					'lyricsForLocal',
+					'Look up lyrics for local files',
+					'Use metadata from local files to fetch lyrics from the internet'
+				)
 			]
 		}
 	]
 };
 
-const lyricsSourcesPage: Section = {
-	id: 'lyrics-sources',
-	title: 'Lyrics sources',
-	groups: [
-		{
-			title: 'Order',
-			icon: 'arrow-up-down',
-			block: 'priority',
-			rows: [
-				{
-					key: 'lyricsPriority',
-					title: 'Provider priority',
-					detail: 'Sonora shows synced lyrics from the highest source that has them',
-					control: 'plain',
-					value: ' '
-				}
-			]
-		}
-	]
-};
-
-const playback: Section = {
+const playbackSection: Section = {
 	id: 'playback',
 	title: 'Playback',
 	groups: [
 		{
 			title: 'Playing',
-			icon: 'play',
 			rows: [
-				{
-					key: 'normalisation',
-					title: 'Normalize loudness',
-					detail: 'Keeps tracks at a consistent volume',
-					control: 'switch'
-				},
-				{
-					key: 'gapless',
-					title: 'Gapless playback',
-					detail: 'Runs one track into the next without a pause, the way an album was sequenced',
-					control: 'switch'
-				},
+				switchRow('normalisation', 'Normalize loudness', 'Keeps tracks at a consistent volume'),
+				switchRow(
+					'gapless',
+					'Gapless playback',
+					'Runs one track into the next without a pause, the way an album was sequenced'
+				),
+				switchRow(
+					'skipAi',
+					'Block AI music',
+					'Takes songs your streaming service or a community list marks as made by AI out of the queue and radio. A song you start yourself still plays'
+				),
 				{
 					key: 'sleep',
 					title: 'Sleep timer',
 					detail: 'Lets the music stop on its own after a set time, so it can play you to sleep',
 					control: 'slider'
 				},
-				{
-					key: 'stayAwake',
-					title: 'Stay awake while playing',
-					detail: 'Prevent sleep while playing and keep the display on while Now playing is open',
-					control: 'switch'
-				}
+				switchRow(
+					'stayAwake',
+					'Stay awake while playing',
+					'Prevent sleep while playing and keep the display on while Now playing is open'
+				)
 			]
 		},
 		{
 			title: 'Streaming quality',
-			icon: 'disc-3',
-			block: 'quality',
-			rows: []
+			cards: 'quality',
+			rows: [],
+			needs: 'streaming'
+		},
+		{
+			title: 'Protected playback',
+			needs: 'widevine',
+			rows: [
+				{
+					key: 'widevine',
+					title: 'Widevine module',
+					detail:
+						"Apple Music tracks and label releases on SoundCloud are encrypted and need Google's Widevine module. No browser here has one, so Sonora can download it from Google with your consent.",
+					hint: true,
+					control: 'button',
+					value: 'Not installed',
+					label: 'Download'
+				}
+			]
 		},
 		{
 			title: 'Sessions',
-			icon: 'users-round-collaboration',
 			rows: [
-				{
-					key: 'sessionsButton',
-					title: 'Show the Sessions button',
-					control: 'switch'
-				},
-				{
-					key: 'sessionsOfficial',
-					title: 'Use the official Sonora Sessions server',
-					control: 'switch'
-				},
+				switchRow('sessionsButton', 'Show the Sessions button', ''),
+				switchRow('sessionsOfficial', 'Use the official Sonora Sessions server', ''),
 				{
 					key: 'sessionsServer',
 					title: 'Server address',
 					control: 'field',
-					hint: 'wss://sessions.example.com',
-					label: 'Save',
+					label: 'wss://sessions.example.com',
 					needs: 'customSessions'
 				}
 			]
 		},
 		{
 			title: 'Spotify Connect',
-			icon: 'speaker',
+			needs: 'spotify',
 			rows: [
-				{
-					key: 'spotifyConnect',
-					title: 'Show as a Spotify device',
-					detail:
-						"List Sonora in the device picker of Spotify's apps, so you can control it from your phone and Spotify shows what you play",
-					control: 'switch'
-				},
+				switchRow(
+					'spotifyConnect',
+					'Show as a Spotify device',
+					"List Sonora in the device picker of Spotify's apps, so you can control it from your phone and Spotify shows what you play"
+				),
 				{
 					key: 'connectName',
 					title: 'Device name',
 					detail: "How Sonora is named in the device list of Spotify's apps",
 					control: 'picker',
-					options: ['Sonora', 'Sonora on this computer', 'Custom'],
+					options: ['Sonora (computer name)', 'Computer name', 'Custom'],
 					needs: 'spotifyConnect'
 				},
 				{
 					key: 'connectCustom',
 					title: 'Custom name',
+					detail: "The name to show. Left empty, Sonora and the computer's name are used",
 					control: 'field',
-					hint: 'Sonora',
+					label: 'Sonora',
 					needs: 'customConnect'
 				}
 			]
@@ -715,34 +745,31 @@ const playback: Section = {
 	]
 };
 
-const sound: Section = {
+const soundSection: Section = {
 	id: 'sound',
 	title: 'Sound',
 	preview: 'sound',
 	groups: [
 		{
 			title: 'Output',
-			icon: 'volume-2',
 			rows: [
 				{
 					key: 'outputDevice',
 					title: 'Output device',
 					detail: 'Audio device where Sonora plays',
 					control: 'picker',
-					options: ['System default', 'Built-in Audio', 'USB DAC', 'USB DAC (Direct to hardware)']
+					options: ['System default', 'Speakers', 'Headphones', 'Direct to hardware'],
+					width: 260
 				},
 				{
 					key: 'sampleRate',
 					title: 'Sample rate',
 					detail: 'What the device runs at. Sonora converts every track to it',
-					control: 'stepper'
+					control: 'value'
 				},
-				{
-					key: 'matchRate',
-					title: 'Match sample rate',
-					detail: 'Plays each track at its own sample rate',
-					control: 'switch'
-				},
+				switchRow('matchRate', 'Match sample rate', 'Needs a device under Direct to hardware', {
+					hint: true
+				}),
 				{
 					key: 'buffer',
 					title: 'Buffer size',
@@ -753,12 +780,12 @@ const sound: Section = {
 		},
 		{
 			title: 'Equalizer',
-			icon: 'sliders-horizontal',
 			rows: [
 				{
 					key: 'equalizer',
 					title: 'Equalizer',
-					detail: 'Shapes the sound with a preset or a curve of your own',
+					detail:
+						'Shapes the sound with a preset or a curve of your own. A ready-made sound, or one of your own profiles',
 					control: 'equalizer',
 					opens: 'equalizer'
 				}
@@ -767,167 +794,313 @@ const sound: Section = {
 	]
 };
 
-const storage: Section = {
+const storageSection: Section = {
 	id: 'storage',
 	title: 'Storage',
 	groups: [
 		{
 			title: 'Played tracks',
-			icon: 'rotate-ccw-clock',
 			rows: [
-				{
-					key: 'keepTracks',
-					title: 'Keep played tracks',
-					detail:
-						'Saves what you play, locked to this computer, so playing it again downloads nothing',
-					control: 'switch'
-				},
+				switchRow(
+					'keepTracks',
+					'Keep played tracks',
+					'Saves what you play, locked to this computer, so playing it again downloads nothing'
+				),
 				{
 					key: 'cacheSize',
 					title: 'Cache size',
-					detail: 'How much space the tracks you played may take',
+					detail:
+						'How much space the tracks you played may take. The ones played longest ago make room first, and downloads do not count toward it',
 					control: 'slider',
-					options: ['1 GB', '2 GB', '5 GB', '10 GB'],
 					needs: 'keepTracks'
 				},
 				{
-					key: 'cacheUsed',
+					key: 'cacheUsage',
 					title: 'Space used',
-					detail: 'What the tracks kept after playing take on this computer',
+					detail:
+						'What the tracks kept after playing take on this computer. Clearing them leaves your downloads alone',
 					control: 'button',
-					label: 'Clear',
-					value: '812 MB'
+					value: '1.4 GB',
+					label: 'Clear'
 				}
 			]
 		},
 		{
 			title: 'Downloads',
-			icon: 'download',
 			rows: [
+				switchRow('offline', 'Offline mode', 'Show and play only what you downloaded'),
 				{
-					key: 'offline',
-					title: 'Offline mode',
-					detail: 'Show and play only what you downloaded',
-					control: 'switch'
-				},
-				{
-					key: 'downloadsUsed',
+					key: 'downloadsUsage',
 					title: 'Space used',
 					detail: 'What the songs you downloaded take on this computer',
 					control: 'button',
-					label: 'Remove all',
-					value: '1.4 GB'
+					value: '312 MB',
+					label: 'Remove all'
 				}
 			]
 		}
 	]
 };
 
-const discord: Section = {
+const discordSection: Section = {
 	id: 'discord',
 	title: 'Discord',
-	preview: 'discord',
+	trailing: 'discord',
 	groups: [
 		{
 			rows: [
 				{
-					key: 'discord',
+					key: 'discordCard',
 					title: 'Show on Discord',
-					detail: 'Put the track you are playing on your Discord profile',
-					control: 'switch'
-				}
-			]
-		},
-		{
-			title: 'Status',
-			icon: 'radio',
-			rows: [
-				{
-					key: 'discordName',
-					title: 'Status name',
-					detail: 'What the status is called after the "Listening to" that your friends see',
-					control: 'picker',
-					options: statuses,
-					needs: 'discord'
-				},
-				{
-					key: 'discordPaused',
-					title: 'Show when paused',
-					detail: 'Keep the status on your Discord profile while the track is paused',
-					control: 'switch',
-					needs: 'discord'
-				},
-				{
-					key: 'discordBadge',
-					title: 'Show the provider badge',
-					detail: 'Mark the status with a small icon of the service the track came from',
-					control: 'switch',
-					needs: 'discord'
-				},
-				{
-					key: 'discordAnonymous',
-					title: 'Hide details',
-					detail: 'Say only that music is playing, without the title, artist or artwork',
-					control: 'switch',
-					needs: 'discord'
-				},
-				{
-					key: 'discordHideOnConnect',
-					title: 'Hide during Spotify Connect',
-					detail: "Leave the status to Spotify's own while another device plays",
-					control: 'switch',
-					needs: 'discord'
-				}
-			]
-		},
-		{
-			title: 'Buttons',
-			icon: 'link',
-			rows: [
-				{
-					key: 'discordButtons',
-					title: 'Buttons',
 					detail:
-						'Links under the status for your friends to open, one to the track on its service and one to Sonora',
-					control: 'toggles',
-					options: ['Provider', 'Sonora'],
-					needs: 'discord'
-				}
-			]
-		},
-		{
-			title: 'Local files',
-			icon: 'file-music',
-			rows: [
+						'Put the track you are playing on your Discord profile. Status name. Badge. Buttons',
+					control: 'block',
+					value: 'discord'
+				},
 				{
-					key: 'artworkForLocal',
-					title: 'Artwork for local files',
-					detail: 'Use metadata from local files to find a cover on Deezer for your Discord status',
-					control: 'switch',
-					needs: 'discord'
+					key: 'discordOptions',
+					title: 'Status',
+					detail:
+						'Show when paused. Hide details. Show album. Upload covers. Artwork for local files. Hide during Spotify Connect',
+					control: 'chips',
+					needs: 'discord',
+					chips: [
+						{
+							key: 'discordPaused',
+							label: 'Show when paused',
+							icon: 'pause',
+							detail: 'Keep the status on your Discord profile while the track is paused'
+						},
+						{
+							key: 'discordAnonymous',
+							label: 'Hide details',
+							icon: 'lock',
+							detail: 'Say only that music is playing, without the title, artist or artwork'
+						},
+						{
+							key: 'discordAlbum',
+							label: 'Show album',
+							icon: 'disc-3',
+							detail: 'Name the album on the line under the artist'
+						},
+						{
+							key: 'discordUpload',
+							label: 'Upload covers',
+							icon: 'image',
+							detail:
+								'Upload the cover from your server or your local files to a cover server so your status shows that exact picture'
+						},
+						{
+							key: 'artworkForLocal',
+							label: 'Artwork for local files',
+							icon: 'file-music',
+							detail:
+								'Use metadata from local files to find a cover on Deezer for your Discord status'
+						},
+						{
+							key: 'discordHideOnConnect',
+							label: 'Hide during Spotify Connect',
+							icon: 'speaker',
+							detail:
+								"Leave the status to Spotify's own while Sonora plays as a Spotify device or another device plays",
+							needs: 'spotifyConnect'
+						}
+					]
+				},
+				switchRow('discordCoverOfficial', 'Use the official cover server', '', {
+					needs: 'uploadCovers'
+				}),
+				{
+					key: 'discordCoverServer',
+					title: 'Server address',
+					control: 'field',
+					label: 'https://covers.example.com',
+					needs: 'ownCoverServer'
 				}
 			]
 		}
 	]
 };
 
-const scrobbling: Section = {
+const scrobblingSection: Section = {
 	id: 'scrobbling',
 	title: 'Scrobbling',
-	groups: [{ block: 'scrobbling', rows: [] }]
+	groups: [
+		{
+			cards: 'scrobbles',
+			rows: [
+				switchRow(
+					'scrobbleProvider',
+					'Scrobble provider plays',
+					'Turn this off if the provider already scrobbles to Last.fm, so each listen is not counted twice',
+					{ needs: 'provider' }
+				)
+			]
+		}
+	]
 };
 
-/** Each tab is one scrolling page of the sections that used to be pages of their own. */
-export const sections: Record<string, Section[]> = {
-	General: [general, about],
-	Providers: [providersPage],
-	Appearance: [appearance, playerBar, nowPlaying],
-	Lyrics: [lyrics],
-	Playback: [playback, sound, storage],
-	Integrations: [discord, scrobbling]
+const keybindsSection: Section = {
+	id: 'keybinds',
+	title: 'Keybinds',
+	groups: [
+		{
+			title: 'Playback',
+			rows: [
+				keybind('toggle-playback', 'Play or pause', 'space'),
+				keybind('song-previous', 'Previous track', 'ctrl-left'),
+				keybind('song-next', 'Next track', 'ctrl-right'),
+				keybind('volume-up', 'Volume up', 'up'),
+				keybind('volume-down', 'Volume down', 'down'),
+				keybind('seek-back', 'Seek back', 'left'),
+				keybind('seek-forward', 'Seek forward', 'right'),
+				keybind('toggle-shuffle', 'Shuffle', null),
+				keybind('toggle-repeat', 'Repeat', null)
+			]
+		},
+		{
+			title: 'Navigation',
+			rows: [
+				keybind('navigate-back', 'Go back', 'alt-left'),
+				keybind('navigate-forward', 'Go forward', 'alt-right'),
+				keybind('open-search', 'Search', 'ctrl-f'),
+				keybind('toggle-powerbar', 'Quick search', 'ctrl-k'),
+				keybind('open-filter', 'Filter the page', '/'),
+				keybind('open-settings', 'Open settings', 'ctrl-,'),
+				keybind('refresh', 'Refresh', 'ctrl-r')
+			]
+		},
+		{
+			title: 'View',
+			rows: [
+				keybind('toggle-fullscreen', 'Now playing', 'f'),
+				keybind('toggle-queue', 'Show the queue', 'q'),
+				keybind('toggle-lyrics', 'Show lyrics', 'l'),
+				keybind('toggle-window-fullscreen', 'Full screen window', 'f11'),
+				keybind('increase-font-size', 'Larger text', 'ctrl-='),
+				keybind('decrease-font-size', 'Smaller text', 'ctrl--'),
+				keybind('reset-font-size', 'Default text size', 'ctrl-0')
+			]
+		},
+		{
+			rows: [
+				{
+					key: 'keybindsReset',
+					title: 'Reset all shortcuts',
+					control: 'button',
+					label: 'Reset'
+				}
+			]
+		}
+	]
 };
 
-/** The pages a row opens on their own, with the tab they belong to. */
+/** The settings tabs in the order the header shows them, each one scrolling page of its
+ *  sections, as the desktop's `SettingsTab::sections`. */
+export const tabs: Tab[] = [
+	{ id: 'General', icon: 'settings', sections: [providersSection, generalSection, aboutSection] },
+	{
+		id: 'Appearance',
+		icon: 'palette',
+		sections: [appearanceSection, playerBarSection, nowPlayingSection]
+	},
+	{ id: 'Lyrics', icon: 'mic-vocal', sections: [lyricsSection] },
+	{ id: 'Playback', icon: 'play', sections: [playbackSection, soundSection, storageSection] },
+	{ id: 'Integrations', icon: 'link', sections: [discordSection, scrobblingSection] },
+	{ id: 'Keybinds', icon: 'keyboard', sections: [keybindsSection] }
+];
+
+/** The pages a row opens on their own, each with the tab it belongs to and returns to. */
 export const drills: Record<string, { tab: string; section: Section }> = {
-	'lyrics-sources': { tab: 'Lyrics', section: lyricsSourcesPage }
+	accounts: {
+		tab: 'General',
+		section: {
+			id: 'accounts',
+			title: 'Streaming services',
+			header: 'profile',
+			groups: [{ cards: 'accounts', rows: [] }]
+		}
+	},
+	folders: {
+		tab: 'General',
+		section: { id: 'folders', title: 'Music folders', groups: [{ cards: 'folders', rows: [] }] }
+	},
+	stations: {
+		tab: 'General',
+		section: { id: 'stations', title: 'Radio stations', groups: [{ cards: 'stations', rows: [] }] }
+	},
+	sources: {
+		tab: 'Lyrics',
+		section: {
+			id: 'sources',
+			title: 'Lyrics sources',
+			groups: [
+				{
+					rows: [
+						switchRow(
+							'wordSyncedFirst',
+							'Prioritize word-synced lyrics',
+							'Show lyrics timed word by word first, even from a source lower in the list'
+						)
+					]
+				},
+				{
+					title: 'Priority',
+					cards: 'priority',
+					rows: [
+						{
+							key: 'lyricsPriority',
+							title: 'Provider priority',
+							detail: 'Sonora shows synced lyrics from the highest source that has them',
+							control: 'block'
+						}
+					]
+				}
+			]
+		}
+	}
 };
+
+/** A setting a search found: the row, the tab it lives on, and the drill-in page holding it. */
+export type Hit = { row: Row; tab: string; drill: string | null; place: string };
+
+/**
+ * How well `text` answers `query`, or 0 when it does not: every word of the query has to show
+ * up in it, and a word that starts a word of the text counts over one found inside a word.
+ */
+function fuzzy(text: string, query: string): number {
+	const haystack = text.toLowerCase();
+	let score = 0;
+	for (const word of query.toLowerCase().split(/\s+/).filter(Boolean)) {
+		const at = haystack.indexOf(word);
+		if (at < 0) return 0;
+		score += at === 0 || /\W/.test(haystack[at - 1]) ? 3 : 1;
+	}
+	return score;
+}
+
+/**
+ * Every setting of every tab and drill-in page that answers `query`, best first, as the
+ * desktop's `found`: a hit in the title counts twice on top of one in the title and detail
+ * together. `shown` leaves out rows a rule takes off the page.
+ */
+export function search(query: string, shown: (row: Row) => boolean = () => true): Hit[] {
+	const needle = query.trim();
+	if (!needle) return [];
+	const scored: (Hit & { score: number })[] = [];
+	const visit = (section: Section, tab: string, drill: string | null) => {
+		for (const group of section.groups) {
+			for (const row of group.rows) {
+				if (row.key === 'discordCard' || row.key === 'lyricsPriority') continue;
+				if (!shown(row)) continue;
+				const whole = fuzzy(`${row.title} ${row.detail ?? ''}`, needle);
+				if (!whole) continue;
+				const place = drill ? `${tab} › ${section.title}` : tab;
+				scored.push({ row, tab, drill, place, score: whole + fuzzy(row.title, needle) * 2 });
+			}
+		}
+	};
+	for (const tab of tabs) for (const section of tab.sections) visit(section, tab.id, null);
+	for (const [id, drill] of Object.entries(drills)) visit(drill.section, drill.tab, id);
+	return scored.sort((one, other) => other.score - one.score);
+}

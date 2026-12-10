@@ -7,10 +7,12 @@
 	const on = $derived(player.likes(id));
 </script>
 
+<!-- the desktop's heart has no fill of its own, and its two glyphs pop one into the other -->
 <Control
 	icon={on ? 'heart-filled' : 'heart'}
-	title={on ? 'Remove from library' : 'Add to library'}
+	title={on ? 'Remove from Favorites' : 'Add to Favorites'}
 	{small}
+	bare
 	tint={on ? 'primary' : 'muted'}
 	onclick={(event: MouseEvent) => {
 		event.stopPropagation();

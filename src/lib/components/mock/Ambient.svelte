@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { still as stilled } from '$lib/mock/motion';
 
 	type Tint = { hue: number; saturation: number; second?: { hue: number; saturation: number } };
 
@@ -268,11 +269,12 @@ void main() {
 			gl.uniform1f(gl.getUniformLocation(blit, 'dither'), 1);
 		}
 
-		const started = performance.now();
-		let stepped = started;
+		let stepped = performance.now();
+		/** How far the field has drifted, in seconds. It moves only while the field moves, so a pause holds it where it stands. */
+		let clock = 0;
 		let drawn = 0;
 		let eased = drift;
-		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const still = stilled();
 		let frame = 0;
 		let low = [1, 1];
 
@@ -327,7 +329,8 @@ void main() {
 			const goal = colors().map(shaded);
 			const step = (now - stepped) / 1000;
 			stepped = now;
-			const delta = animates && painted ? 1 - Math.exp(-step / WASH) : 1;
+			const delta = !still && painted ? 1 - Math.exp(-step / WASH) : 1;
+			if (animates) clock += Math.min(step, 0.25);
 			painted = goal.map((color, index) =>
 				color.map((channel, at) => {
 					const from = painted?.[index][at] ?? channel;
@@ -345,7 +348,7 @@ void main() {
 				VIGNETTE,
 				CEILING
 			);
-			gl.uniform1f(at('time'), (animates ? (now - started) / 1000 : 0) + eased);
+			gl.uniform1f(at('time'), clock + eased);
 			gl.bindFramebuffer(gl.FRAMEBUFFER, target);
 			gl.viewport(0, 0, low[0], low[1]);
 			gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

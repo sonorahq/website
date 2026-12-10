@@ -9,8 +9,22 @@
 	import Scrubber from './Scrubber.svelte';
 	import Sessions from './Sessions.svelte';
 
-	let { tab = $bindable(), onfullscreen }: { tab: string; onfullscreen?: () => void } = $props();
+	let {
+		tab,
+		open = true,
+		onshow,
+		onfullscreen
+	}: {
+		/** The tab the right sidebar shows or last showed. */
+		tab: string;
+		/** Whether the right sidebar is open, which lights the button of its tab. */
+		open?: boolean;
+		/** Opens the right sidebar on a tab, or closes it when that tab shows already. `keep` leaves it open. */
+		onshow: (tab: string, keep?: boolean) => void;
+		onfullscreen?: () => void;
+	} = $props();
 
+	/** The speaker glyph for the volume, crossed out when silent, the desktop's `volume_icon`. */
 	const level = $derived(
 		player.volume <= 0.0001
 			? 'volume-x'
@@ -20,6 +34,19 @@
 					? 'volume-1'
 					: 'volume-2'
 	);
+
+	let restore = 0.7;
+
+	function mute() {
+		if (player.volume <= 0.0001) player.setVolume(restore);
+		else {
+			restore = player.volume;
+			player.setVolume(0);
+		}
+	}
+
+	/** Whether the panel button for `name` is lit, which it is while its tab shows. */
+	const lit = (name: string) => open && tab === name;
 </script>
 
 {#snippet transport()}
@@ -28,21 +55,36 @@
 			icon="shuffle"
 			title="Shuffle"
 			small
+			indicator={player.shuffle}
 			tint={player.shuffle ? 'primary' : 'muted'}
 			onclick={() => player.toggleShuffle()}
 		/>
-		<Control icon="skip-back" title="Previous track" small onclick={() => player.previous()} />
+		<Control
+			icon="skip-back"
+			title="Previous track"
+			small
+			belt="left"
+			onclick={() => player.previous()}
+		/>
 		<Control
 			icon={player.playing ? 'pause' : 'play'}
-			title={player.playing ? 'Pause' : 'Play'}
+			title={player.playing ? 'Pause' : 'Resume'}
 			small
 			onclick={() => player.toggle()}
 		/>
-		<Control icon="skip-forward" title="Next track" small onclick={() => player.next()} />
+		<Control
+			icon="skip-forward"
+			title="Next track"
+			small
+			belt="right"
+			onclick={() => player.next()}
+		/>
 		<Control
 			icon={player.repeat === 2 ? 'repeat-one' : 'repeat'}
-			title="Repeat"
+			title={player.repeat === 0 ? 'Repeat' : player.repeat === 1 ? 'Repeat all' : 'Repeat one'}
 			small
+			swap="blend"
+			indicator={player.repeat !== 0}
 			tint={player.repeat === 0 ? 'muted' : 'primary'}
 			onclick={() => player.cycleRepeat()}
 		/>
@@ -53,7 +95,12 @@
 	<div class="seek">
 		<span class="clock end">{clock(player.elapsed)}</span>
 		<div class="rail">
-			<Scrubber fraction={player.progress} label="Seek" onseek={(to: number) => player.seek(to)} />
+			<Scrubber
+				fraction={player.progress}
+				label="Song position"
+				bubble={(at: number) => clock(player.track.length * at)}
+				onseek={(to: number) => player.seek(to)}
+			/>
 		</div>
 		<span class="clock">{clock(player.track.length)}</span>
 	</div>
@@ -72,32 +119,40 @@
 {#snippet side()}
 	<div class="tabs">
 		{#if settings.sessionsButton && accounts.active}
-			<Sessions onmembers={() => (tab = 'members')} />
+			<Sessions onmembers={() => onshow('members', true)} />
 		{/if}
 		<Control
 			icon="mic-vocal"
 			title="Lyrics"
 			small
-			tint={tab === 'lyrics' ? '' : 'muted'}
-			selected={tab === 'lyrics'}
-			onclick={() => (tab = 'lyrics')}
+			tint={lit('lyrics') ? '' : 'muted'}
+			selected={lit('lyrics')}
+			onclick={() => onshow('lyrics')}
 		/>
 		<Control
 			icon="list-music"
 			title="Queue"
 			small
-			tint={tab === 'queue' ? '' : 'muted'}
-			selected={tab === 'queue'}
-			onclick={() => (tab = 'queue')}
+			tint={lit('queue') ? '' : 'muted'}
+			selected={lit('queue')}
+			onclick={() => onshow('queue')}
 		/>
 	</div>
 
 	<div class="sound">
-		<Control icon={level} title="Volume" small tint="muted" />
+		<Control
+			icon={level}
+			title={player.volume <= 0.0001 ? 'Unmute' : 'Mute'}
+			small
+			swap="snap"
+			tint="muted"
+			onclick={mute}
+		/>
 		<div class="volume">
 			<Scrubber
 				fraction={player.volume}
 				label="Volume"
+				level
 				onseek={(to: number) => player.setVolume(to)}
 			/>
 		</div>
@@ -140,6 +195,7 @@
 
 <style>
 	.bar {
+		position: relative;
 		display: flex;
 		flex: none;
 		align-items: center;
@@ -147,7 +203,6 @@
 		height: 76px;
 		padding: 0 17.5px;
 		background: var(--m-sidebar);
-		border-top: 1px solid transparent;
 	}
 
 	.now {
@@ -158,19 +213,24 @@
 		gap: 10.5px;
 	}
 
+	/* the title and artist lines, spaced like a track row's stacked title and artists */
 	.text {
 		display: flex;
 		flex: 1;
 		min-width: 0;
 		flex-direction: column;
 		justify-content: center;
+		gap: 5.25px;
+		line-height: 1.1;
 	}
 
+	/* one line of the title tall, so the heart beside it reaches past it rather than pushing the artist down */
 	.line {
 		display: flex;
 		min-width: 0;
 		align-items: center;
 		gap: 3.5px;
+		height: 15.4px;
 	}
 
 	.title,
@@ -182,7 +242,7 @@
 	}
 
 	.caption {
-		font-size: 12px;
+		font-size: 11.9px;
 		color: var(--m-muted-foreground);
 	}
 
@@ -218,7 +278,7 @@
 		font-variant-numeric: tabular-nums;
 		flex: none;
 		width: 37.4px;
-		font-size: 11px;
+		font-size: 10.78px;
 		color: var(--m-muted-foreground);
 		white-space: nowrap;
 	}
@@ -240,7 +300,17 @@
 	.frosted {
 		background: color-mix(in srgb, var(--m-popover) 70%, transparent);
 		backdrop-filter: blur(18px) saturate(1.8);
-		border-top-color: var(--m-border);
+	}
+
+	/* the edge takes no room, so the content sits where it does on an opaque bar */
+	.frosted::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		right: 0;
+		left: 0;
+		height: 1px;
+		background: var(--m-border);
 	}
 
 	.bar.compact {

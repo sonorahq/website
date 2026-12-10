@@ -99,17 +99,26 @@ const gardens: Line[] = [
 	[42.2, 46.4, 'But I was young and foolish, and now am full of tears']
 ];
 
+/** How much of its line the last word is held for, the way a sung line rests on its last syllable. */
+const HOLD = 0.38;
+
+/**
+ * Times every word of a line. The words share the line by their length, and the last one is
+ * held for `HOLD` of it, which gives the karaoke glow and swell something to show.
+ */
 const timed = (lines: Line[]) =>
 	lines.map(([start, end, text]) => {
 		const parts = text
 			.split(' ')
 			.map((word, spot, all) => (spot + 1 < all.length ? `${word} ` : word));
-		const weight = parts.reduce((sum, part) => sum + part.length, 0);
+		const span = end - start;
+		const last = parts.length > 1 ? span * HOLD : span;
+		const weight = parts.slice(0, -1).reduce((sum, part) => sum + part.length, 0);
 		let cursor = start;
-		const words = parts.map((part) => {
-			const span = (part.length / weight) * (end - start);
+		const words = parts.map((part, spot) => {
+			const share = spot + 1 === parts.length ? last : (part.length / weight) * (span - last);
 			const at = cursor;
-			cursor += span;
+			cursor += share;
 			return { word: part, start: at, end: cursor };
 		});
 		return { start, end, text, words };
@@ -130,11 +139,202 @@ const order = [...catalogue.keys()];
 let lastId = '';
 let lastPreset = -1;
 
-/** Every track gets a preset by its place in the catalogue; a switch never lands on the sheet that was just showing. */
+/** Every track gets a preset by its place in the catalogue; a switch never lands on the sheet that was just showing. Asking again for the track last asked for answers the same sheet, so every panel showing it agrees. */
 export function lyricsFor(id: string): Sheet {
+	if (id === lastId) return presets[lastPreset];
 	let preset = Math.max(order.indexOf(id), 0) % presets.length;
-	if (id !== lastId && preset === lastPreset) preset = (preset + 1) % presets.length;
+	if (preset === lastPreset) preset = (preset + 1) % presets.length;
 	lastId = id;
 	lastPreset = preset;
 	return presets[preset];
+}
+
+export type Verse = Sheet['lines'][number];
+export type Word = Verse['words'][number];
+
+/** A gap before a line at least this long, in seconds, is drawn as a row of notes. */
+export const INSTRUMENTAL_BREAK = 5;
+/** How long a word takes at the least to rise, in seconds. */
+const RISE_LEAST = 1.1;
+const GLOW_SHORT = 0.6;
+const GLOW_LONG = 1.2;
+const GLOW = 0.25;
+const GLOW_LONGEST = 2.2;
+const GLOW_MOST = 0.35;
+const GLOW_FADE = 0.4;
+const SWELL_SHORT = 1.5;
+const SWELL_LONG = 2.5;
+const SWELL = 0.1;
+const SWELL_SETTLE = 0.7;
+const SWELL_GROW = 0.5;
+const PACE_HEADROOM = 2;
+const PACE_LEAST = 10;
+const PACE_LAG = 0.4;
+
+/** Whether the sheet in the fullscreen player is on show, which the side panel's sheet rests behind. */
+export const stage = { fullscreen: false };
+
+export const progressBetween = (start: number, end: number, at: number) =>
+	at < start ? 0 : at >= end ? 1 : Math.min(Math.max((at - start) / (end - start), 0), 1);
+
+export const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
+/** When a line's own words end. */
+export const sungEnd = (line: Verse) => {
+	const last = line.words.findLast((word) => word.word.trim() !== '');
+	return last ? Math.max(last.end, last.start, line.start) : line.end;
+};
+
+/** The silence before line `index`, counted from the end of the line before it or the song's start. */
+export function gapBefore(lines: Verse[], index: number): number {
+	if (index === 0) return lines[0].start;
+	return Math.max(lines[index].start - sungEnd(lines[index - 1]), 0);
+}
+
+/** The line whose instrumental break is playing at `at`, if a break is. */
+export function activeInstrumental(lines: Verse[], at: number): number | null {
+	const next = lines.findIndex((line) => line.start > at);
+	if (next < 0) return null;
+	const gap = gapBefore(lines, next);
+	return gap >= INSTRUMENTAL_BREAK && at >= lines[next].start - gap ? next : null;
+}
+
+/** The line being sung at `at`, which is none during an instrumental break. */
+export function sungLine(lines: Verse[], at: number): number | null {
+	if (activeInstrumental(lines, at) !== null) return null;
+	const index = lines.findLastIndex((line) => line.start <= at);
+	return index < 0 ? null : index;
+}
+
+/** A row of the sheet: a line, or the notes of the break before it. */
+export type Row = { kind: 'verse' | 'break'; line: number };
+
+/** Every row of a sheet, each line after the notes of a long break before it. */
+export function rowsOf(lines: Verse[]): Row[] {
+	return lines.flatMap((_, line) =>
+		gapBefore(lines, line) >= INSTRUMENTAL_BREAK
+			? [
+					{ kind: 'break' as const, line },
+					{ kind: 'verse' as const, line }
+				]
+			: [{ kind: 'verse' as const, line }]
+	);
+}
+
+/** The row the sheet follows at `at`: the sung line, or the notes of a break playing. */
+export function activeRow(rows: Row[], lines: Verse[], at: number): number | null {
+	const sung = sungLine(lines, at);
+	if (sung !== null) return rows.findIndex((row) => row.kind === 'verse' && row.line === sung);
+	const breaking = activeInstrumental(lines, at);
+	if (breaking === null) return null;
+	return rows.findIndex((row) => row.kind === 'break' && row.line === breaking);
+}
+
+/** When the karaoke fill runs through word `index`, from the line's start for its first word to the next word's start at most. */
+function window(line: Verse, index: number): [number, number] {
+	const word = line.words[index];
+	const start = index === 0 ? Math.min(line.start, word.start) : word.start;
+	const sung = Math.max(word.end, start);
+	const next = line.words[index + 1];
+	if (!next) return [start, sung];
+	return [
+		start,
+		sung > start ? Math.min(Math.max(next.start, start), sung) : Math.max(next.start, start)
+	];
+}
+
+const letters = (word: Word) => Math.max(word.word.trim().length, 1);
+
+/** The most letters a second the karaoke fill may run through a sheet, from its median word. */
+export function paceLimit(lines: Verse[]): number {
+	const paces = lines.flatMap((line) =>
+		line.words.map((word, index) => {
+			const [from, to] = window(line, index);
+			return letters(word) / Math.max(to - from, 0.01);
+		})
+	);
+	if (!paces.length) return Infinity;
+	paces.sort((a, b) => a - b);
+	return Math.max(paces[Math.floor(paces.length / 2)] * PACE_HEADROOM, PACE_LEAST);
+}
+
+/** The fill windows of a line's words, kept from running faster than `pace` letters a second. */
+export function windows(line: Verse, pace: number): [number, number][] {
+	const plain = line.words.map((_, index) => window(line, index));
+	if (!Number.isFinite(pace)) return plain;
+	let free = 0;
+	return plain.map(([start, end], index) => {
+		const begin = Math.min(Math.max(start, free), start + PACE_LAG);
+		const least = letters(line.words[index]) / pace;
+		const finish = Math.max(Math.min(begin + least, end + PACE_LAG), end, begin);
+		free = finish;
+		return [begin, finish];
+	});
+}
+
+/** A monotone cubic through rising (time, value) keys that never overshoots a key. */
+export function monotone(keys: [number, number][], at: number): number {
+	if (!keys.length || at <= keys[0][0]) return 0;
+	const [end, last] = keys[keys.length - 1];
+	if (at >= end) return last;
+	const segment = Math.max(keys.findIndex((key, index) => index > 0 && at < key[0]) - 1, 0);
+	const slope = (index: number) =>
+		(keys[index + 1][1] - keys[index][1]) / Math.max(keys[index + 1][0] - keys[index][0], 1e-6);
+	const span = (index: number) => keys[index + 1][0] - keys[index][0];
+	const tangent = (index: number) => {
+		if (index === 0 || index + 1 >= keys.length) return 0;
+		const before = slope(index - 1);
+		const after = slope(index);
+		if (before <= 0 || after <= 0) return 0;
+		const left = span(index - 1);
+		const right = span(index);
+		const w1 = 2 * right + left;
+		const w2 = right + 2 * left;
+		return (w1 + w2) / (w1 / before + w2 / after);
+	};
+	const [t0, x0] = keys[segment];
+	const x1 = keys[segment + 1][1];
+	const h = Math.max(span(segment), 1e-6);
+	const s = Math.min(Math.max((at - t0) / h, 0), 1);
+	const s2 = s * s;
+	const s3 = s2 * s;
+	return (
+		(2 * s3 - 3 * s2 + 1) * x0 +
+		(s3 - 2 * s2 + s) * h * tangent(segment) +
+		(-2 * s3 + 3 * s2) * x1 +
+		(s3 - s2) * h * tangent(segment + 1)
+	);
+}
+
+/** How far a word sung from `start` to `end` has risen at `at`, from 0 to 1. */
+export function rising(start: number, end: number, at: number): number {
+	const span = Math.max(end - start, RISE_LEAST);
+	const progress = progressBetween(start, start + span, at);
+	return 1 - (1 - progress) * (1 - progress);
+}
+
+/** The opacity of the glow over a word held from `start` to `end`, 0 for a word held too briefly. */
+export function glowing(start: number, end: number, at: number): number {
+	const held = end - start;
+	const weight = Math.min(Math.max((held - GLOW_SHORT) / (GLOW_LONG - GLOW_SHORT), 0), 1);
+	if (weight <= 0 || at < start) return 0;
+	const fade = Math.min(held / 3, GLOW_FADE);
+	const gone = easeInOut(progressBetween(end, end + fade, at));
+	const longer = easeInOut(
+		Math.min(Math.max((held - GLOW_LONG) / (GLOW_LONGEST - GLOW_LONG), 0), 1)
+	);
+	const swell = easeInOut(progressBetween(start, start + held / 2, at));
+	return (GLOW * weight + (GLOW_MOST - GLOW) * longer * swell) * (1 - gone);
+}
+
+/** How much larger a word held from `start` to `end` is drawn at `at`, 0 for a word held too briefly. */
+export function swelling(start: number, end: number, at: number): number {
+	const held = end - start;
+	const weight = easeInOut(
+		Math.min(Math.max((held - SWELL_SHORT) / (SWELL_LONG - SWELL_SHORT), 0), 1)
+	);
+	if (weight <= 0) return 0;
+	const grow = easeInOut(progressBetween(start, start + held * SWELL_GROW, at));
+	const settle = easeInOut(progressBetween(end, end + SWELL_SETTLE, at));
+	return SWELL * weight * grow * (1 - settle);
 }

@@ -25,7 +25,7 @@
 	let ready = $state(false);
 
 	onMount(() => {
-		settings.motion = 'Never';
+		settings.motion = 'Always';
 		settings.ambient = false;
 		const shot: Shot = {
 			load(id, entries) {

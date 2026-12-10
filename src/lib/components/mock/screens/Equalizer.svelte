@@ -1,497 +1,717 @@
 <script lang="ts">
 	import {
+		CUSTOM,
+		devices,
 		equalizer,
-		HIGH,
+		hasGain,
 		kinds,
-		LOW,
-		presets,
+		OTHER_DEVICE,
+		FREQUENCY_RANGE,
+		GAIN_RANGE,
+		Q_RANGE,
 		profiles,
-		RANGE
+		TONE_RANGE,
+		withKind,
+		type Filter,
+		type Kind
 	} from '$lib/mock/equalizer.svelte';
-	import type { Filter, Kind } from '$lib/mock/equalizer.svelte';
-	import { player } from '$lib/mock/player.svelte';
+	import { menu } from '$lib/mock/menu.svelte';
+	import { press, rise } from '$lib/mock/motion';
 	import { route } from '$lib/mock/route.svelte';
+	import { settingsLayout } from '$lib/mock/settings.svelte';
 	import Control from '../Control.svelte';
+	import EqField from '../EqField.svelte';
+	import EqGraph from '../EqGraph.svelte';
+	import EqMeter from '../EqMeter.svelte';
 	import Icon from '../Icon.svelte';
+	import Modal from '../Modal.svelte';
 	import Picker from '../Picker.svelte';
-	import Scrubber from '../Scrubber.svelte';
+	import ResponseSketch, { sketchImage } from '../ResponseSketch.svelte';
+	import Segmented from '../Segmented.svelte';
+	import SettingsHeader from '../SettingsHeader.svelte';
 	import Switch from '../Switch.svelte';
 
-	const WIDTH = 640;
-	const HEIGHT = 220;
-	const STEPS = 160;
-	const BARS = 48;
-	const GRID_HZ = [50, 100, 200, 500, 1000, 2000, 5000, 10000];
-	const GRID_DB = [-12, -6, 0, 6, 12];
+	/**
+	 * The equalizer's own page, as the desktop's `EqualizerView` in its `SettingsFrame`: the sound
+	 * group with its picker, the response graph, the level strip and either the bass and treble
+	 * or the preamp, then in advanced mode the filters, the device rules and Equalizer APO text in
+	 * and out. `room` is the content area's width, which the settings column is laid out in.
+	 */
+	let { room = 662 }: { room?: number } = $props();
 
-	const sounds = [...Object.keys(presets), ...profiles];
+	/** The desktop's cover size, which the page's widths are counted in. */
+	const COVER = 140;
+	/** The sound picker's menu width, and the trigger's width in a wide room. */
+	const SOUND_WIDTH = COVER * 2.2;
+	const GRAPH_TALL = COVER * 2.8;
+	const GRAPH_SHORT = COVER * 2;
+	/** A number field's width, the bass and treble slider's, and the gain beside it. */
+	const FIELD = COVER * 0.6;
+	const TONE_SLIDER = COVER * 1.6;
+	const TONE_VALUE = COVER * 0.6;
+	/** The widths of a filter row's parts, so they line up from row to row. */
+	const KIND = COVER * 0.86;
+	const FREQUENCY = COVER * 0.72;
+	const GAIN = COVER * 0.62;
+	const WIDTH = COVER * 0.62;
+	/** How wide a rule's sound column is, so the sounds line up under each other. */
+	const SOUND_COLUMN = COVER * 1.4;
+	const NAME_DIALOG = COVER * 2.8;
+	/** The step the bass and treble move in, and how near 0 dB a drag rests on it. */
+	const TONE_STEP = 0.5;
+	const TONE_REST = 0.75;
+	const NARROW = 170;
+	const REGULAR = 190;
+	const WIDE_ROOM = 740;
+	const ROOMY = 620;
 
-	const x = (hz: number) => (Math.log(hz / LOW) / Math.log(HIGH / LOW)) * WIDTH;
-	const hzAt = (px: number) => LOW * Math.pow(HIGH / LOW, Math.min(Math.max(px / WIDTH, 0), 1));
-	const y = (db: number) => HEIGHT / 2 - (db / RANGE) * (HEIGHT / 2);
-	const dbAt = (py: number) => ((HEIGHT / 2 - py) / (HEIGHT / 2)) * RANGE;
-	const label = (hz: number) => (hz >= 1000 ? `${hz / 1000}k` : `${hz}`);
-	const figure = (db: number) => `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`;
+	const layout = $derived(settingsLayout(room));
+	const wide = $derived(layout.width >= WIDE_ROOM);
+	const roomy = $derived(layout.width >= ROOMY);
+	let top = $state(128);
 
-	const curve = $derived(
-		Array.from({ length: STEPS + 1 }, (_, step) => {
-			const hz = LOW * Math.pow(HIGH / LOW, step / STEPS);
-			return `${step ? 'L' : 'M'}${x(hz).toFixed(1)} ${y(equalizer.gain(hz, false)).toFixed(1)}`;
-		}).join(' ')
-	);
+	const figure = (value: number, decimals: number) => {
+		const text = value.toFixed(decimals).replace(/\.0+$|(\.\d*?)0+$/, '$1');
+		return text === '-0' ? '0' : text;
+	};
+	const signed = (db: number) => (db > 0 ? `+${figure(db, 1)}` : figure(db, 1));
 
-	let tick = $state(0);
-	$effect(() => {
-		if (!player.playing) return;
-		let frame = 0;
-		const run = () => {
-			tick += 1;
-			frame = requestAnimationFrame(run);
-		};
-		frame = requestAnimationFrame(run);
-		return () => cancelAnimationFrame(frame);
-	});
+	const soundOwner = `eq-sound-${Math.random().toString(36).slice(2)}`;
+	const soundOpen = $derived(menu.owner === soundOwner);
 
-	/** A spectrum of the music before the equalizer, the shape of a mix with some motion in it. */
-	const spectrum = $derived(
-		Array.from({ length: BARS }, (_, at) => {
-			const share = at / BARS;
-			const tilt = 0.85 - share * 0.55;
-			const swing = player.playing
-				? 0.12 * Math.sin(at * 1.7 + tick * 0.09) + 0.08 * Math.sin(at * 0.6 - tick * 0.05)
-				: -0.25;
-			return Math.max(0.04, (tilt + swing) * player.volume);
-		})
-	);
-
-	const level = $derived(
-		player.playing ? Math.min(0.62 + 0.1 * Math.sin(tick * 0.11) + equalizer.headroom / 40, 1) : 0
-	);
-
-	let svg = $state<SVGSVGElement | null>(null);
-	let dragging = $state<number | null>(null);
-	let hovered = $state<number | null>(null);
-
-	function point(event: PointerEvent) {
-		if (!svg) return { px: 0, py: 0 };
-		const box = svg.getBoundingClientRect();
-		return {
-			px: ((event.clientX - box.left) / box.width) * WIDTH,
-			py: ((event.clientY - box.top) / box.height) * HEIGHT
-		};
+	/** Opens the menu of every sound under the picker, each led by a sketch of its curve. */
+	function openSounds(trigger: HTMLElement) {
+		const ink = getComputedStyle(trigger).getPropertyValue('--m-muted-foreground').trim() || '#888';
+		menu.from(
+			trigger,
+			soundOwner,
+			() => {
+				const all = equalizer.sounds();
+				const named = new Set(profiles);
+				const items = all.flatMap((sound, at) => {
+					const filters = equalizer.curveOf(sound) ?? [];
+					const item = {
+						id: `sound-${sound}`,
+						label: sound,
+						cover: sketchImage(filters, ink),
+						selected: sound === equalizer.sound,
+						onclick: () => equalizer.choose(sound)
+					};
+					const divider = named.has(sound) && !named.has(all[at - 1]);
+					return divider ? [{ id: 'sound-profiles', separator: true }, item] : [item];
+				});
+				return { width: SOUND_WIDTH, items };
+			},
+			{ align: 'start' }
+		);
 	}
 
-	function grab(event: PointerEvent, filter: Filter) {
-		event.preventDefault();
-		equalizer.begin();
-		dragging = filter.id;
-		(event.currentTarget as Element).setPointerCapture(event.pointerId);
+	/** The gain a bass or treble slider at `fraction` stands for, resting at 0 dB near it. */
+	function toneGain(fraction: number) {
+		const [low, high] = TONE_RANGE;
+		const gain = low + fraction * (high - low);
+		return Math.abs(gain) < TONE_REST ? 0 : Math.round(gain / TONE_STEP) * TONE_STEP;
 	}
 
-	function drag(event: PointerEvent) {
-		if (dragging === null) return;
-		const { px, py } = point(event);
-		const filter = equalizer.filters.find((one) => one.id === dragging);
-		const shaped =
-			filter && !['Low pass', 'High pass', 'Notch', 'Band pass', 'All pass'].includes(filter.kind);
-		equalizer.update(dragging, {
-			hz: Math.round(hzAt(px)),
-			...(shaped ? { db: Math.round(Math.min(Math.max(dbAt(py), -RANGE), RANGE) * 10) / 10 } : {})
+	/** Drags a bass or treble slider, its thumb's centre following the pointer. */
+	function slide(event: PointerEvent, which: 'bass' | 'treble') {
+		const track = event.currentTarget as HTMLElement;
+		const seek = (clientX: number) => {
+			const rect = track.getBoundingClientRect();
+			const scale = rect.width / (track.offsetWidth || 1);
+			const travel = track.offsetWidth - 12;
+			const fraction = Math.min(Math.max(((clientX - rect.left) / scale - 6) / travel, 0), 1);
+			equalizer.tone(which, toneGain(fraction));
+		};
+		track.setPointerCapture(event.pointerId);
+		seek(event.clientX);
+		const moved = (next: PointerEvent) => seek(next.clientX);
+		const done = () => {
+			track.removeEventListener('pointermove', moved);
+			track.removeEventListener('pointerup', done);
+			track.removeEventListener('pointercancel', done);
+		};
+		track.addEventListener('pointermove', moved);
+		track.addEventListener('pointerup', done);
+		track.addEventListener('pointercancel', done);
+	}
+
+	/** Applies a typed value to filter `filter`, through the model's ranges. */
+	function edit(filter: Filter, key: 'hz' | 'db' | 'q', number: number): boolean {
+		const ranges = { hz: FREQUENCY_RANGE, db: GAIN_RANGE, q: Q_RANGE };
+		const [low, high] = ranges[key];
+		if (number < low || number > high) return false;
+		equalizer.update(filter.id, { [key]: number });
+		return true;
+	}
+
+	let naming = $state<'save' | 'rename' | null>(null);
+	let name = $state('');
+	let deleting = $state(false);
+	let nameField = $state<HTMLInputElement | null>(null);
+
+	function openNaming(kind: 'save' | 'rename') {
+		name = kind === 'save' ? equalizer.suggestedName() : equalizer.profileName;
+		naming = kind;
+		queueMicrotask(() => {
+			nameField?.focus();
+			nameField?.select();
 		});
 	}
 
-	function widen(event: WheelEvent, filter: Filter) {
-		event.preventDefault();
-		equalizer.update(filter.id, {
-			q:
-				Math.round(Math.min(Math.max(filter.q * (event.deltaY > 0 ? 0.9 : 1.1), 0.1), 10) * 100) /
-				100
-		});
+	function submitName() {
+		const done = naming === 'save' ? equalizer.saveAs(name) : equalizer.rename(name);
+		if (done) naming = null;
 	}
 
-	function add(event: MouseEvent) {
-		if (!equalizer.advanced || equalizer.full) return;
-		equalizer.add();
-		const last = equalizer.filters.at(-1);
-		if (!last || !svg) return;
-		const box = svg.getBoundingClientRect();
-		const px = ((event.clientX - box.left) / box.width) * WIDTH;
-		const py = ((event.clientY - box.top) / box.height) * HEIGHT;
-		equalizer.update(last.id, { hz: Math.round(hzAt(px)), db: Math.round(dbAt(py) * 10) / 10 });
-	}
+	let ruleDevice = $state<string | null>(null);
+	let ruleSound = $state<string | null>(null);
+	/** The output the mock plays on now, which a rule for it marks. */
+	const PLAYING_DEVICE = devices[0];
+	const connected = (device: string) =>
+		device === OTHER_DEVICE || device === PLAYING_DEVICE || device === 'Studio headphones';
+	const governing = $derived(
+		equalizer.rules.find((rule) => rule.device === PLAYING_DEVICE)?.device ??
+			equalizer.rules.find((rule) => rule.device === OTHER_DEVICE)?.device
+	);
 
-	function number(event: Event, id: number, key: 'hz' | 'db' | 'q') {
-		const value = Number((event.currentTarget as HTMLInputElement).value);
-		if (Number.isNaN(value)) return;
-		equalizer.begin();
-		equalizer.update(id, { [key]: value });
+	function addRule() {
+		if (!ruleDevice || !ruleSound) return;
+		equalizer.addRule({ device: ruleDevice, sound: ruleSound });
+		ruleDevice = null;
+		ruleSound = null;
 	}
 </script>
 
-<div class="screen">
-	<div class="column">
-		<button
-			type="button"
-			class="back"
-			onclick={() => route.go({ screen: 'settings', tab: 'Playback' })}
-		>
-			<Icon name="chevron-left" size={14} /> Sound
-		</button>
-		<h2 class="headline">Equalizer</h2>
+{#snippet heading(label: string, icon: string, action?: import('svelte').Snippet)}
+	<div class="heading" role="heading" aria-level={2}>
+		<span class="eyebrow"><Icon name={icon} size={12} />{label}</span>
+		{#if action}{@render action()}{/if}
+	</div>
+{/snippet}
 
-		<section class="group">
-			<div class="heading">
-				<span class="eyebrow"><Icon name="sliders-horizontal" size={12} /> Sound</span>
-				<div class="mode" role="tablist" aria-label="Mode">
-					<button
-						type="button"
-						role="tab"
-						aria-selected={!equalizer.advanced}
-						class:on={!equalizer.advanced}
-						onclick={() => equalizer.mode(false)}>Simple</button
-					>
-					<button
-						type="button"
-						role="tab"
-						aria-selected={equalizer.advanced}
-						class:on={equalizer.advanced}
-						onclick={() => equalizer.mode(true)}>Advanced</button
-					>
-				</div>
-			</div>
+{#snippet modes()}
+	<Segmented
+		name="Mode"
+		options={[
+			{ id: 'simple', label: 'Simple' },
+			{ id: 'advanced', label: 'Advanced' }
+		]}
+		value={equalizer.advanced ? 'advanced' : 'simple'}
+		onpick={(id) => equalizer.mode(id === 'advanced')}
+	/>
+{/snippet}
 
-			<div class="controls">
-				<div class="sound">
-					<Picker
-						value={equalizer.sound}
-						options={sounds}
-						width={240}
-						start
-						onpick={(name) => equalizer.choose(name)}
-					/>
-				</div>
-				<Switch checked={equalizer.enabled} label="Equalizer" onchange={() => equalizer.toggle()} />
-				<Control
-					icon="undo-2"
-					title="Undo"
-					disabled={!equalizer.undoable}
-					onclick={() => equalizer.undo()}
-				/>
-				<Control
-					icon="redo-2"
-					title="Redo"
-					disabled={!equalizer.redoable}
-					onclick={() => equalizer.redo()}
-				/>
-				{#if equalizer.advanced}
-					<span class="manage">
-						<Control icon="plus" title="Save as profile" />
-						<Control
-							icon="pencil"
-							title="Rename profile"
-							disabled={!profiles.includes(equalizer.sound)}
-						/>
-						<Control
-							icon="trash-2"
-							title="Delete profile"
-							disabled={!profiles.includes(equalizer.sound)}
-						/>
-					</span>
-				{/if}
-			</div>
+{#snippet addFilter()}
+	<Control
+		variant="outline"
+		small
+		icon="plus"
+		label="Add filter"
+		title="Add filter"
+		disabled={equalizer.full}
+		onclick={() => equalizer.add()}
+	/>
+{/snippet}
 
-			<svg
-				class="graph"
-				class:off={!equalizer.enabled}
-				bind:this={svg}
-				viewBox="0 0 {WIDTH} {HEIGHT}"
-				role="img"
-				aria-label="Frequency response, {equalizer.filters
-					.length} filters, preamp at {equalizer.preamp} dB"
-				onpointermove={drag}
-				onpointerup={() => (dragging = null)}
-				ondblclick={add}
+{#snippet toneRow(which: 'bass' | 'treble', title: string)}
+	{@const gain = equalizer[which]}
+	{@const [low, high] = TONE_RANGE}
+	{@const fraction = (gain - low) / (high - low)}
+	<div class="row">
+		<span class="title">{title}</span>
+		<div class="controls tone">
+			<div
+				class="slider"
+				style:width="{TONE_SLIDER}px"
+				role="slider"
+				tabindex="0"
+				aria-label={title}
+				aria-valuenow={gain}
+				aria-valuetext="{signed(gain)} dB"
+				onpointerdown={(event) => slide(event, which)}
+				onkeydown={(event) => {
+					if (event.key === 'ArrowRight' || event.key === 'ArrowUp')
+						equalizer.tone(which, toneGain(Math.min(fraction + 0.05, 1)));
+					else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown')
+						equalizer.tone(which, toneGain(Math.max(fraction - 0.05, 0)));
+				}}
 			>
-				{#each spectrum as bar, at (at)}
-					<rect
-						class="bar"
-						x={(at / BARS) * WIDTH + 1}
-						y={HEIGHT - bar * HEIGHT * 0.8}
-						width={WIDTH / BARS - 2}
-						height={bar * HEIGHT * 0.8}
-					/>
-				{/each}
-				{#each GRID_HZ as hz (hz)}
-					<line class="grid" x1={x(hz)} x2={x(hz)} y1="0" y2={HEIGHT} />
-					<text class="tick" x={x(hz) + 3} y={HEIGHT - 5}>{label(hz)}</text>
-				{/each}
-				{#each GRID_DB as db (db)}
-					<line class="grid" class:zero={db === 0} x1="0" x2={WIDTH} y1={y(db)} y2={y(db)} />
-					<text class="tick" x="4" y={y(db) - 4}>{db > 0 ? `+${db}` : db}</text>
-				{/each}
-				<line class="preamp" x1="0" x2={WIDTH} y1={y(equalizer.preamp)} y2={y(equalizer.preamp)} />
-				<path class="curve" d={curve} />
-				{#if equalizer.advanced}
-					{#each equalizer.filters as filter, at (filter.id)}
-						<g
-							class="dot"
-							class:lit={hovered === filter.id || dragging === filter.id}
-							class:muted={!filter.on}
-							role="slider"
-							tabindex="0"
-							aria-label="Filter {at + 1}"
-							aria-valuenow={filter.hz}
-							onpointerdown={(event) => grab(event, filter)}
-							onpointerenter={() => (hovered = filter.id)}
-							onpointerleave={() => (hovered = null)}
-							onwheel={(event) => widen(event, filter)}
-							oncontextmenu={(event) => {
-								event.preventDefault();
-								equalizer.remove(filter.id);
-							}}
-						>
-							<circle cx={x(filter.hz)} cy={y(filter.db)} r="11" class="halo" />
-							<circle cx={x(filter.hz)} cy={y(filter.db)} r="7" />
-							<text x={x(filter.hz)} y={y(filter.db) + 3.5}>{at + 1}</text>
-						</g>
-					{/each}
-				{/if}
-			</svg>
-
-			<div class="meter">
-				<span class="caption">Level</span>
-				<span class="track"><span class="fill" style:width="{level * 100}%"></span></span>
-				{#if equalizer.clipping > 0}
-					<span class="clip">Clipping by {equalizer.clipping.toFixed(1)} dB</span>
-					<button type="button" class="action" onclick={() => equalizer.setPreamp(null)}>
-						Lower preamp
-					</button>
-				{/if}
+				<span class="track"></span>
+				<span class="thumb" style:left="calc((100% - 12px) * {fraction})"></span>
 			</div>
+			<span class="reset" style:width="{TONE_VALUE}px">
+				<Control
+					small
+					label="{signed(gain)} dB"
+					title="Reset to 0 dB"
+					disabled={gain === 0}
+					onclick={() => equalizer.tone(which, 0)}
+				/>
+			</span>
+		</div>
+	</div>
+{/snippet}
 
-			{#if equalizer.advanced}
-				<div class="row">
-					<div class="text">
-						<span class="title">Preamp</span>
-						<span class="detail">{equalizer.manual ? 'Manual' : 'Automatic'}</span>
-					</div>
-					<div class="tone">
-						<Scrubber
-							fraction={(equalizer.preamp + RANGE) / (RANGE * 2)}
-							label="Preamp level"
-							onseek={(to: number) =>
-								equalizer.setPreamp(Math.round((to * RANGE * 2 - RANGE) * 10) / 10)}
-						/>
-						<span class="reading">{figure(equalizer.preamp)}</span>
-					</div>
-				</div>
+{#snippet filterRow(filter: Filter, at: number, count: number)}
+	{@const selected = equalizer.selected === filter.id}
+	{@const number = at + 1}
+	{#snippet toggle()}
+		<Switch
+			checked={filter.on}
+			label="Filter {number}"
+			onchange={(on) => equalizer.update(filter.id, { on })}
+		/>
+	{/snippet}
+	{#snippet kind(grow: boolean)}
+		<span class="kind" style:width={grow ? undefined : `${KIND}px`} class:grow>
+			<Picker
+				value={filter.kind}
+				options={kinds}
+				width={NARROW}
+				start
+				wide
+				name="Filter {number} type"
+				onpick={(next) => equalizer.update(filter.id, withKind(filter, next as Kind))}
+			/>
+		</span>
+	{/snippet}
+	{#snippet remove()}
+		<Control
+			small
+			icon="x"
+			title="Remove filter"
+			onclick={() => {
+				equalizer.remove(filter.id);
+				if (equalizer.lit === filter.id) equalizer.light(null);
+			}}
+		/>
+	{/snippet}
+	{#snippet values()}
+		<span class="cell" style:width={wide || roomy ? `${FREQUENCY}px` : undefined}>
+			<EqField
+				value={figure(filter.hz, 2)}
+				suffix="Hz"
+				label="Filter {number} frequency"
+				oncommit={(value) => edit(filter, 'hz', value)}
+			/>
+		</span>
+		<span class="cell" style:width={wide || roomy ? `${GAIN}px` : undefined}>
+			{#if hasGain(filter.kind)}
+				<EqField
+					value={figure(filter.db, 2)}
+					suffix="dB"
+					label="Filter {number} gain"
+					oncommit={(value) => edit(filter, 'db', value)}
+				/>
 			{:else}
-				{#each [['bass', 'Bass'], ['treble', 'Treble']] as const as [which, name] (which)}
-					<div class="row">
-						<div class="text"><span class="title">{name}</span></div>
-						<div class="tone">
-							<Scrubber
-								fraction={(equalizer[which] + 12) / 24}
-								label={name}
-								onseek={(to: number) => equalizer.tone(which, to * 24 - 12)}
-							/>
-							<span class="reading">{figure(equalizer[which])}</span>
-							<Control
-								icon="rotate-ccw-clock"
-								title="Reset to 0 dB"
-								small
-								disabled={equalizer[which] === 0}
-								onclick={() => equalizer.tone(which, 0, true)}
-							/>
-						</div>
-					</div>
-				{/each}
+				<span class="figure" aria-label="No gain">—</span>
 			{/if}
-		</section>
-
-		{#if equalizer.advanced}
-			<section class="group">
-				<div class="heading">
-					<span class="eyebrow"><Icon name="list" size={12} /> Filters</span>
-					<Control
-						icon="plus"
-						label="Add filter"
-						title="Add filter"
-						small
-						disabled={equalizer.full}
-						onclick={() => equalizer.add()}
-					/>
+		</span>
+		<span class="cell" style:width={wide || roomy ? `${WIDTH}px` : undefined}>
+			<EqField
+				value={figure(filter.q, 3)}
+				suffix="Q"
+				label="Filter {number} width"
+				oncommit={(value) => edit(filter, 'q', value)}
+			/>
+		</span>
+	{/snippet}
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<div
+		class="filter"
+		class:selected
+		class:wide={roomy}
+		role="listitem"
+		aria-label="Filter {number}"
+		aria-posinset={number}
+		aria-setsize={count}
+		onclick={() => equalizer.select(filter.id)}
+		onkeydown={(event) => event.key === 'Enter' && equalizer.select(filter.id)}
+		onpointerenter={() => equalizer.light(filter.id)}
+		onpointerleave={() => equalizer.lit === filter.id && equalizer.light(null)}
+	>
+		{#if roomy}
+			{@render toggle()}
+			{@render kind(false)}
+			<span class="spring"></span>
+			{@render values()}
+			{@render remove()}
+		{:else}
+			<div class="lines">
+				<div class="line">
+					{@render toggle()}
+					{@render kind(true)}
+					{@render remove()}
 				</div>
-				{#if !equalizer.filters.length}
-					<p class="vacant">No filters yet. Add one, pick a preset above, or import a profile.</p>
-				{/if}
-				{#each equalizer.filters as filter, at (filter.id)}
-					<div
-						class="filter"
-						class:lit={hovered === filter.id || dragging === filter.id}
-						role="group"
-						aria-label="Filter {at + 1}"
-						onpointerenter={() => (hovered = filter.id)}
-						onpointerleave={() => (hovered = null)}
-					>
-						<span class="index">{at + 1}</span>
-						<Switch
-							checked={filter.on}
-							label="Filter {at + 1}"
-							onchange={(on) => {
-								equalizer.begin();
-								equalizer.update(filter.id, { on });
-							}}
-						/>
-						<Picker
-							value={filter.kind}
-							options={kinds}
-							width={150}
-							start
-							onpick={(kind) => {
-								equalizer.begin();
-								equalizer.update(filter.id, { kind: kind as Kind });
-							}}
-						/>
-						<label class="field"
-							><input value={filter.hz} onchange={(event) => number(event, filter.id, 'hz')} /><span
-								>Hz</span
-							></label
-						>
-						<label class="field"
-							><input value={filter.db} onchange={(event) => number(event, filter.id, 'db')} /><span
-								>dB</span
-							></label
-						>
-						<label class="field"
-							><input value={filter.q} onchange={(event) => number(event, filter.id, 'q')} /><span
-								>Q</span
-							></label
-						>
-						<Control
-							icon="x"
-							title="Remove filter"
-							small
-							tint="muted"
-							onclick={() => equalizer.remove(filter.id)}
-						/>
-					</div>
-				{/each}
-			</section>
-
-			<section class="group">
-				<div class="heading">
-					<span class="eyebrow"><Icon name="headphones" size={12} /> Device rules</span>
-				</div>
-				<div class="rule">
-					<Icon name="headphones" />
-					<span class="text"
-						><span class="title">USB DAC</span><span class="detail">Playing now</span></span
-					>
-					<span class="reading">Headphones</span>
-				</div>
-				<div class="rule">
-					<Icon name="speaker" />
-					<span class="text"><span class="title">Any other device</span></span>
-					<span class="reading">Flat</span>
-				</div>
-			</section>
-
-			<section class="group">
-				<div class="heading">
-					<span class="eyebrow"><Icon name="arrow-right-left" size={12} /> Import and export</span>
-				</div>
-				<div class="transfer">
-					<Control
-						icon="folder-plus"
-						label="Import file…"
-						title="Import file…"
-						variant="outline"
-						small
-					/>
-					<Control icon="clipboard-paste" label="Paste" title="Paste" variant="outline" small />
-					<Control icon="copy" label="Copy" title="Copy" variant="outline" small />
-					<Control
-						icon="square-arrow-out-up-right"
-						label="Export file…"
-						title="Export file…"
-						variant="outline"
-						small
-					/>
-				</div>
-			</section>
+				<div class="line">{@render values()}</div>
+			</div>
 		{/if}
 	</div>
+{/snippet}
+
+<div class="equalizer" style:--m-top="{top}px">
+	<div class="screen">
+		<div class="column" style:width="{layout.width}px" style:padding-top="{top}px" in:rise>
+			<div class="head">
+				<span class="back">
+					<Control
+						small
+						icon="chevron-left"
+						label="Playback"
+						title="Playback"
+						tint="muted"
+						onclick={() => route.go({ screen: 'settings', tab: 'Playback' })}
+					/>
+				</span>
+				<h1 class="headline">Equalizer</h1>
+			</div>
+
+			<div class="body">
+				<section class="sound">
+					{@render heading('Sound', 'sliders-horizontal', modes)}
+					<div class="controls-row">
+						<button
+							type="button"
+							class="sound-picker"
+							class:open={soundOpen}
+							class:fixed={wide}
+							class:full={!wide && !roomy && equalizer.advanced}
+							style:width={wide ? `${SOUND_WIDTH}px` : undefined}
+							aria-haspopup="menu"
+							aria-expanded={soundOpen}
+							aria-label="Sound"
+							use:press
+							onclick={(event) => {
+								event.stopPropagation();
+								openSounds(event.currentTarget);
+							}}
+						>
+							<ResponseSketch />
+							<span class="sound-name">{equalizer.sound}</span>
+							<Icon name="chevron-down" />
+						</button>
+						<Switch
+							checked={equalizer.enabled}
+							label="Equalizer"
+							onchange={() => equalizer.toggle()}
+						/>
+						<span class="group">
+							<Control
+								icon="undo-2"
+								title="Undo"
+								disabled={!equalizer.undoable}
+								onclick={() => equalizer.undo()}
+							/>
+							<Control
+								icon="redo-2"
+								title="Redo"
+								disabled={!equalizer.redoable}
+								onclick={() => equalizer.redo()}
+							/>
+						</span>
+						{#if equalizer.advanced}
+							<span class="group manage">
+								<Control icon="plus" title="Save as profile" onclick={() => openNaming('save')} />
+								<Control
+									icon="pencil"
+									title="Rename profile"
+									disabled={equalizer.builtIn}
+									onclick={() => openNaming('rename')}
+								/>
+								<Control
+									icon="trash-2"
+									title="Delete profile"
+									disabled={equalizer.only || equalizer.builtIn}
+									onclick={() => (deleting = true)}
+								/>
+							</span>
+						{/if}
+					</div>
+
+					<div class="plot">
+						<EqGraph
+							height={layout.width >= WIDE_ROOM ? GRAPH_TALL : GRAPH_SHORT}
+							reshape={equalizer.advanced}
+						/>
+					</div>
+					<EqMeter />
+
+					{#if equalizer.advanced}
+						<div class="row">
+							<span class="title">Preamp</span>
+							<div class="controls preamp">
+								<Picker
+									value={equalizer.manual ? 'Manual' : 'Automatic'}
+									options={['Automatic', 'Manual']}
+									width={NARROW}
+									name="Preamp"
+									onpick={(choice) => equalizer.preampMode(choice === 'Automatic')}
+								/>
+								<span class="cell" style:width="{FIELD}px">
+									{#if equalizer.manual}
+										<EqField
+											value={figure(equalizer.curve.preamp ?? 0, 2)}
+											suffix="dB"
+											label="Preamp level"
+											oncommit={(db) => equalizer.setPreamp(db)}
+										/>
+									{:else}
+										<span class="figure">{figure(equalizer.ownPreamp, 1)} dB</span>
+									{/if}
+								</span>
+							</div>
+						</div>
+					{:else}
+						<div class="tones">
+							{@render toneRow('bass', 'Bass')}
+							{@render toneRow('treble', 'Treble')}
+						</div>
+					{/if}
+				</section>
+
+				{#if equalizer.advanced}
+					<section>
+						{@render heading('Filters', 'funnel', addFilter)}
+						{#if equalizer.filters.length}
+							<div class="filters" class:wide={roomy} role="list" aria-label="Filters">
+								{#each equalizer.filters as filter, at (filter.id)}
+									{@render filterRow(filter, at, equalizer.filters.length)}
+								{/each}
+							</div>
+						{:else}
+							<p class="vacant">
+								No filters yet. Add one, pick a preset above, or import a profile.
+							</p>
+						{/if}
+					</section>
+
+					<section>
+						{@render heading('Device rules', 'headphones')}
+						{#if equalizer.rules.length}
+							<div role="list" aria-label="Device rules">
+								{#each equalizer.rules as rule, at (rule.device)}
+									{@const playing = governing === rule.device}
+									{@const live = connected(rule.device)}
+									<div
+										class="rule"
+										class:absent={!live}
+										role="listitem"
+										aria-label={rule.device}
+										aria-posinset={at + 1}
+										aria-setsize={equalizer.rules.length}
+									>
+										<span class="device">
+											<span class="device-name">{rule.device}</span>
+											{#if playing || !live}
+												<span class="marker" class:playing
+													>{playing ? 'Playing now' : 'Not connected'}</span
+												>
+											{/if}
+										</span>
+										<span class="rule-sound" style:width="{SOUND_COLUMN}px">
+											{#if equalizer.curveOf(rule.sound)}<ResponseSketch sound={rule.sound} />{/if}
+											<span class="device-name">{rule.sound}</span>
+										</span>
+										<Control
+											small
+											icon="x"
+											title="Remove rule"
+											onclick={() => equalizer.removeRule(rule.device)}
+										/>
+									</div>
+								{/each}
+							</div>
+						{/if}
+						<div class="add-rule">
+							<span class="cell" style:width="{REGULAR}px">
+								<Picker
+									value={ruleDevice ?? 'Choose a device'}
+									options={[...devices, OTHER_DEVICE]}
+									width={REGULAR}
+									start
+									wide
+									name="Device"
+									onpick={(device) => (ruleDevice = device)}
+								/>
+							</span>
+							<span class="cell" style:width="{NARROW}px">
+								<Picker
+									value={ruleSound ?? 'Choose a sound'}
+									options={equalizer.sounds().filter((sound) => sound !== CUSTOM)}
+									width={REGULAR}
+									start
+									wide
+									name="Sound"
+									onpick={(sound) => (ruleSound = sound)}
+								>
+									{#snippet leading()}
+										{#if ruleSound}<ResponseSketch sound={ruleSound} />{/if}
+									{/snippet}
+								</Picker>
+							</span>
+							<span class="spring"></span>
+							<Control
+								variant="outline"
+								small
+								icon="plus"
+								label="Add rule"
+								title="Add rule"
+								disabled={!ruleDevice || !ruleSound}
+								onclick={addRule}
+							/>
+						</div>
+					</section>
+
+					<section>
+						{@render heading('Import and export', 'arrow-up-down')}
+						<div class="row">
+							<span class="title">Import</span>
+							<div class="controls">
+								<Control variant="outline" small label="Paste" title="Paste" />
+								<Control variant="outline" small label="Import file…" title="Import file…" />
+							</div>
+						</div>
+						<div class="row">
+							<span class="title">Export</span>
+							<div class="controls">
+								<Control
+									variant="outline"
+									small
+									label="Copy"
+									title="Copy"
+									onclick={() => navigator.clipboard?.writeText(equalizer.export()).catch(() => {})}
+								/>
+								<Control variant="outline" small label="Export file…" title="Export file…" />
+							</div>
+						</div>
+					</section>
+				{/if}
+			</div>
+		</div>
+	</div>
+
+	<SettingsHeader {room} tab="Playback" bind:height={top} />
+
+	{#if naming}
+		<Modal
+			title={naming === 'save' ? 'Save as profile' : 'Rename profile'}
+			width={NAME_DIALOG}
+			ondismiss={() => (naming = null)}
+		>
+			{#snippet body()}
+				<input
+					class="name"
+					bind:this={nameField}
+					bind:value={name}
+					placeholder="Profile name"
+					aria-label="Profile name"
+					onkeydown={(event) => {
+						if (event.key === 'Enter') submitName();
+						else if (event.key === 'Escape') naming = null;
+					}}
+				/>
+			{/snippet}
+			{#snippet actions()}
+				<Control label="Cancel" title="Cancel" onclick={() => (naming = null)} />
+				<Control variant="filled" label="Save" title="Save" onclick={submitName} />
+			{/snippet}
+		</Modal>
+	{/if}
+
+	{#if deleting}
+		<Modal
+			title="Delete profile"
+			detail="Delete “{equalizer.profileName}”? This cannot be undone."
+			ondismiss={() => (deleting = false)}
+		>
+			{#snippet actions()}
+				<Control label="Cancel" title="Cancel" onclick={() => (deleting = false)} />
+				<Control
+					variant="destructive"
+					label="Delete"
+					title="Delete"
+					onclick={() => {
+						equalizer.removeProfile();
+						deleting = false;
+					}}
+				/>
+			{/snippet}
+		</Modal>
+	{/if}
 </div>
 
 <style>
-	.screen {
+	.equalizer {
+		position: relative;
+		display: flex;
 		flex: 1;
 		min-width: 0;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	/* the rows dissolve into the header's blur and come out of the haze sharp past its tail */
+	.screen {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
 		overflow-y: auto;
-		scrollbar-width: thin;
-		scrollbar-color: color-mix(in srgb, var(--m-muted-foreground) 45%, transparent) transparent;
-		background: var(--m-background);
+		mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--m-top) + 48px));
 	}
 
 	.column {
-		max-width: 682px;
-		margin: 0 auto;
-		padding: 24px 21px 40px;
-		animation: page 320ms cubic-bezier(0.16, 1, 0.3, 1);
+		display: flex;
+		flex: none;
+		flex-direction: column;
+		padding-bottom: calc(48px + var(--m-bottom, 0px));
 	}
 
-	@keyframes page {
-		from {
-			opacity: 0;
-			transform: translateY(6px);
-		}
+	.head {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		margin-bottom: 24px;
 	}
 
 	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--m-muted-foreground);
-		font: inherit;
-		font-size: 13px;
-		cursor: pointer;
-	}
-
-	.back:hover {
-		color: var(--m-foreground);
+		display: flex;
+		margin-left: -8px;
 	}
 
 	.headline {
 		display: flex;
+		height: 36px;
 		align-items: center;
-		height: 40px;
 		margin: 0;
 		font-size: 24px;
 		font-weight: 600;
 	}
 
-	.group {
-		margin-top: 21px;
+	.body {
+		display: flex;
+		flex-direction: column;
+		gap: 40px;
 	}
 
-	.group + .group {
-		margin-top: 40px;
+	section {
+		display: flex;
+		flex-direction: column;
 	}
 
 	.heading {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 7px;
+		gap: 14px;
 		margin-bottom: 8px;
 	}
 
 	.eyebrow {
 		display: flex;
+		flex: none;
 		align-items: center;
 		gap: 7px;
 		font-size: 12px;
@@ -499,283 +719,307 @@
 		color: var(--m-muted-foreground);
 	}
 
-	.mode {
-		display: flex;
-		gap: 2px;
-		padding: 2px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-	}
-
-	.mode button {
-		height: 24px;
-		padding: 0 10px;
-		border: 0;
-		border-radius: max(calc(var(--m-radius) - 2px), 0px);
-		background: none;
-		color: var(--m-muted-foreground);
-		font: inherit;
-		font-size: 12px;
-		cursor: pointer;
-	}
-
-	.mode button.on {
-		background: var(--m-secondary-active);
-		color: var(--m-foreground);
-	}
-
-	.controls {
+	.controls-row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 7px;
+		gap: 10.5px 7px;
 	}
 
-	.manage {
+	.sound-picker {
 		display: flex;
-		margin-left: auto;
+		flex: 1;
+		min-width: 0;
+		align-items: center;
+		gap: 6px;
+		height: 32px;
+		padding: 0 12px;
+		border: 1px solid var(--m-border);
+		border-radius: var(--m-radius);
+		background: transparent;
+		color: var(--m-foreground);
+		font: inherit;
+		cursor: pointer;
+		transition: background-color var(--m-dim) var(--m-ease-out-quad);
+	}
+
+	.sound-picker:hover {
+		background: var(--m-secondary-hover);
+		transition-duration: 0s;
+	}
+
+	.sound-picker.open {
+		background: var(--m-secondary-active);
+	}
+
+	.sound-picker.fixed {
+		flex: none;
+	}
+
+	.sound-picker.full {
+		flex: none;
+		width: 100%;
+	}
+
+	.sound-name {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-align: left;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.group {
+		display: flex;
+		align-items: center;
 		gap: 3.5px;
 	}
 
-	.graph {
-		display: block;
-		width: 100%;
-		height: auto;
+	.manage {
+		margin-left: auto;
+	}
+
+	.plot {
 		margin-top: 10.5px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: color-mix(in srgb, var(--m-secondary) 45%, transparent);
-		touch-action: none;
-		user-select: none;
-	}
-
-	.graph.off .curve {
-		stroke: var(--m-muted-foreground);
-	}
-
-	.bar {
-		fill: color-mix(in srgb, var(--m-muted-foreground) 16%, transparent);
-	}
-
-	.grid {
-		stroke: color-mix(in srgb, var(--m-border) 70%, transparent);
-		stroke-width: 1;
-	}
-
-	.grid.zero {
-		stroke: var(--m-border);
-	}
-
-	.tick {
-		fill: var(--m-muted-foreground);
-		font-size: 10px;
-	}
-
-	.preamp {
-		stroke: var(--m-muted-foreground);
-		stroke-width: 1;
-		stroke-dasharray: 4 4;
-	}
-
-	.curve {
-		fill: none;
-		stroke: var(--m-primary);
-		stroke-width: 2.5;
-		stroke-linejoin: round;
-	}
-
-	.dot {
-		cursor: grab;
-	}
-
-	.dot circle {
-		fill: var(--m-primary);
-		stroke: var(--m-background);
-		stroke-width: 2;
-	}
-
-	.dot .halo {
-		fill: color-mix(in srgb, var(--m-primary) 25%, transparent);
-		stroke: none;
-		opacity: 0;
-		transition: opacity 140ms ease;
-	}
-
-	.dot.lit .halo {
-		opacity: 1;
-	}
-
-	.dot.muted circle {
-		fill: var(--m-muted-foreground);
-	}
-
-	.dot text {
-		fill: var(--m-primary-foreground);
-		font-size: 9px;
-		font-weight: 700;
-		text-anchor: middle;
-		pointer-events: none;
-	}
-
-	.meter {
-		display: flex;
-		align-items: center;
-		gap: 10.5px;
-		height: 26px;
-		margin-top: 10.5px;
-	}
-
-	.caption {
-		flex: none;
-		font-size: 12px;
-		color: var(--m-muted-foreground);
-	}
-
-	.track {
-		flex: 1;
-		height: 4px;
-		overflow: hidden;
-		border-radius: 2px;
-		background: color-mix(in srgb, var(--m-muted-foreground) 25%, transparent);
-	}
-
-	.fill {
-		display: block;
-		height: 100%;
-		background: var(--m-primary);
-		transition: width 80ms linear;
-	}
-
-	.clip {
-		font-size: 12px;
-		color: #e5484d;
-	}
-
-	.action {
-		display: inline-flex;
-		align-items: center;
-		height: 26px;
-		padding: 0 8.75px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: none;
-		color: var(--m-foreground);
-		font: inherit;
-		font-size: 12px;
-		cursor: pointer;
 	}
 
 	.row {
 		display: flex;
+		min-height: 52px;
 		align-items: center;
 		justify-content: space-between;
 		gap: 14px;
-		padding: 10.5px 0;
-		border-bottom: 1px solid var(--m-table-row-border);
 	}
 
-	.text {
-		display: flex;
+	.title {
 		flex: 1;
 		min-width: 0;
-		flex-direction: column;
-		gap: 2px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	.detail,
-	.reading {
-		font-size: 12px;
+	.controls {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 7px;
+	}
+
+	.controls.tone {
+		gap: 10.5px;
+	}
+
+	.tones {
+		margin-top: 7px;
+	}
+
+	.slider {
+		position: relative;
+		display: flex;
+		height: 24px;
+		flex: none;
+		align-items: center;
+		cursor: pointer;
+		touch-action: none;
+		outline: none;
+	}
+
+	.track {
+		width: 100%;
+		height: 4px;
+		border-radius: 999px;
+		background: var(--m-muted);
+	}
+
+	.thumb {
+		position: absolute;
+		top: 6px;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--m-foreground);
+	}
+
+	.reset {
+		display: flex;
+		flex: none;
+	}
+
+	.reset :global(button) {
+		width: 100%;
+	}
+
+	.cell {
+		display: flex;
+		flex: none;
+		min-width: 0;
+	}
+
+	.cell :global(.picker) {
+		width: 100%;
+	}
+
+	.figure {
+		display: flex;
+		width: 100%;
+		height: 26px;
+		align-items: center;
+		justify-content: flex-end;
+		padding: 0 10.5px;
+		font-size: 13px;
 		color: var(--m-muted-foreground);
 		white-space: nowrap;
 	}
 
-	.reading {
-		min-width: 58px;
-		text-align: right;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.tone {
+	.filters {
 		display: flex;
-		width: 300px;
-		align-items: center;
-		gap: 10.5px;
+		flex-direction: column;
+		gap: 3.5px;
 	}
 
-	.tone :global(:first-child) {
-		flex: 1;
-	}
-
-	.vacant {
-		margin: 0;
-		padding: 14px 0;
-		font-size: 13px;
-		color: var(--m-muted-foreground);
+	.filters.wide {
+		gap: 0;
 	}
 
 	.filter {
 		display: flex;
 		align-items: center;
 		gap: 7px;
-		padding: 5px 7px;
+		margin: 0 -10.5px;
+		padding: 7px 10.5px;
 		border-radius: var(--m-radius);
+		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
 
-	.filter.lit {
+	.filter.wide {
+		height: 52px;
+		padding-top: 0;
+		padding-bottom: 0;
+	}
+
+	.filter:hover:not(.selected) {
 		background: var(--m-secondary-hover);
+		transition-duration: 0s;
 	}
 
-	.index {
-		width: 16px;
-		font-size: 12px;
-		font-weight: 600;
-		color: var(--m-muted-foreground);
-		text-align: center;
+	.filter.selected {
+		background: var(--m-secondary-active);
+		transition-duration: 0s;
 	}
 
-	.field {
+	.kind {
+		display: flex;
+		flex: none;
+		min-width: 0;
+	}
+
+	.kind.grow {
+		flex: 1;
+	}
+
+	.spring {
+		flex: 1;
+	}
+
+	.lines {
+		display: flex;
+		flex: 1;
+		min-width: 0;
+		flex-direction: column;
+		gap: 7px;
+	}
+
+	.line {
 		display: flex;
 		align-items: center;
-		gap: 4px;
-		height: 26px;
-		padding: 0 7px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		font-size: 11px;
-		color: var(--m-muted-foreground);
+		gap: 7px;
 	}
 
-	.field input {
-		width: 44px;
-		border: 0;
-		background: none;
-		color: var(--m-foreground);
-		font: inherit;
-		font-size: 12px;
-		font-variant-numeric: tabular-nums;
-		text-align: right;
-		outline: none;
+	.line .cell {
+		flex: 1;
+	}
+
+	.vacant {
+		display: flex;
+		justify-content: center;
+		margin: 0;
+		padding: 16px;
+		border: 1px dashed var(--m-border);
+		border-radius: var(--m-radius);
+		font-size: 13px;
+		text-align: center;
+		color: var(--m-muted-foreground);
 	}
 
 	.rule {
 		display: flex;
+		height: 52px;
 		align-items: center;
 		gap: 10.5px;
-		padding: 8px 10.5px;
-		margin-bottom: 7px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
 	}
 
-	.transfer {
+	.rule.absent {
+		color: var(--m-muted-foreground);
+	}
+
+	.device {
 		display: flex;
-		flex-wrap: wrap;
+		flex: 1;
+		min-width: 0;
+		align-items: center;
 		gap: 7px;
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.column {
-			animation: none;
-		}
+	.device-name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.marker {
+		flex: none;
+		font-size: 12px;
+		color: var(--m-muted-foreground);
+	}
+
+	.marker.playing {
+		color: var(--m-primary);
+	}
+
+	.rule-sound {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 7px;
+	}
+
+	.add-rule {
+		display: flex;
+		min-height: 52px;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 7px;
+	}
+
+	.name {
+		height: 36px;
+		padding: 0 10.5px;
+		border: 1px solid var(--m-border);
+		border-radius: var(--m-radius);
+		background: color-mix(in srgb, var(--m-foreground) 4.5%, transparent);
+		color: var(--m-foreground);
+		font: inherit;
+		outline: none;
+		transition:
+			border-color var(--m-control) var(--m-ease-in-out),
+			box-shadow var(--m-control) var(--m-ease-in-out);
+	}
+
+	.name:focus {
+		border-color: color-mix(in srgb, var(--m-primary) 60%, var(--m-border));
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-primary) 25%, transparent);
 	}
 </style>

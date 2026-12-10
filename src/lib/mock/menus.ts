@@ -7,7 +7,12 @@ import { player } from '$lib/mock/player.svelte';
 import { route } from '$lib/mock/route.svelte';
 import { artists, playlists, popularOf } from '$lib/mock/screens';
 
+/** The narrowest an item menu draws, the desktop's `ITEM_MENU_WIDTH`. Longer rows widen it. */
 const ITEM_WIDTH = 196;
+/** The width of a submenu, the desktop's `SUBMENU_WIDTH`. */
+const SUBMENU_WIDTH = 220;
+/** The glyph of an entry that opens a page, the desktop's `OPEN_ICON`. */
+const OPEN_ICON = 'square-arrow-out-up-right';
 
 const artistOf = (name: string) => artists.find((artist) => artist.name === name);
 
@@ -16,13 +21,6 @@ function sections(groups: Item[][]): Item[] {
 	return groups
 		.filter((group) => group.length)
 		.flatMap((group, at) => (at ? [{ id: `section-${at}`, separator: true }, ...group] : group));
-}
-
-/** The row that opens the page a menu belongs to, left out while that page is the one on screen. */
-function openItem(stop: { screen: string; id: string }, label: string): Item[] {
-	const at = route.now;
-	if (at.screen === stop.screen && at.id === stop.id) return [];
-	return [{ id: 'open-page', label, icon: 'info', onclick: () => route.go(stop) }];
 }
 
 const copyLink = (id: string): Item => ({ id: `copy-${id}`, label: 'Copy link', icon: 'link' });
@@ -120,6 +118,22 @@ function queueItems(ids: string[], prefix: string): Item[] {
 	];
 }
 
+/** Plays the radio seeded by a song, album, artist or playlist. */
+const radioItem = (id: string, onclick?: () => void): Item => ({
+	id: `start-radio-${id}`,
+	label: 'Start radio',
+	icon: 'radio',
+	onclick
+});
+
+/** The entry that plays a whole album, artist or playlist from its start. */
+const playItem = (id: string, label: string, ids: string[], from: string, kind: string): Item => ({
+	id,
+	label,
+	icon: 'play',
+	onclick: () => player.play(ids, from, kind)
+});
+
 /** A song's menu. `album` leaves out Go to album on that album's own page, a `playlist` page
  *  adds Remove from playlist and the history adds Remove from history, as the desktop does. */
 export function trackMenu(
@@ -145,20 +159,15 @@ export function trackMenu(
 		{
 			id: 'go-to-artist',
 			label: 'Go to artist',
-			icon: 'user',
+			icon: 'guitar',
 			disabled: !artist,
 			onclick: () => artist && route.go({ screen: 'artist', id: artist.id })
 		},
-		{
-			id: 'song-radio',
-			label: 'Go to song radio',
-			icon: 'radio',
-			onclick: () => player.select(track.id)
-		}
+		radioItem(track.id, () => player.select(track.id))
 	];
 	const liked = player.likes(track.id);
 	return {
-		width: ITEM_WIDTH,
+		least: ITEM_WIDTH,
 		tiles: [
 			heartTile(track.id, liked, () => player.toggleLike(track.id)),
 			libraryTile(track.id),
@@ -176,7 +185,7 @@ export function trackMenu(
 					id: 'add-to-playlist',
 					label: 'Add to playlist',
 					icon: 'square-plus',
-					width: 220,
+					width: SUBMENU_WIDTH,
 					submenu: playlistRows([track.id])
 				},
 				...(playlist
@@ -211,7 +220,7 @@ export function albumMenu(id: string): Sheet {
 	const ids = (records.get(id) ?? []).map((track) => track.id);
 	const saved = library.saved(id);
 	return {
-		width: ITEM_WIDTH,
+		least: ITEM_WIDTH,
 		tiles: [
 			heartTile(id, saved, () => library.toggle(id)),
 			libraryTile(id),
@@ -224,17 +233,17 @@ export function albumMenu(id: string): Sheet {
 			pinTile('Album', id)
 		],
 		items: sections([
-			openItem({ screen: 'album', id }, 'Go to album'),
+			[playItem('play-album', 'Play album', ids, album?.title ?? '', 'Album')],
 			[
 				{
 					id: 'add-album-to-playlist',
 					label: 'Add to playlist',
 					icon: 'square-plus',
-					width: 220,
+					width: SUBMENU_WIDTH,
 					submenu: playlistRows(ids, { album: true })
 				}
 			],
-			queueItems(ids, 'album'),
+			[radioItem(id), ...queueItems(ids, 'album')],
 			[copyLink(id)]
 		])
 	};
@@ -244,7 +253,7 @@ export function playlistMenu(id: string): Sheet {
 	const list = playlists.find((entry) => entry.id === id);
 	const ids = (list?.tracks ?? []).map((track) => track.id);
 	return {
-		width: ITEM_WIDTH,
+		least: ITEM_WIDTH,
 		tiles: [
 			downloadTile(`playlist-${id}`, ids, {
 				key: `playlist-${id}`,
@@ -255,8 +264,8 @@ export function playlistMenu(id: string): Sheet {
 			pinTile('Playlist', id)
 		],
 		items: sections([
-			openItem({ screen: 'playlist', id }, 'Go to playlist'),
-			queueItems(ids, 'playlist'),
+			[playItem('play-playlist', 'Play playlist', ids, list?.name ?? '', 'Playlist')],
+			[radioItem(id), ...queueItems(ids, 'playlist')],
 			[
 				{ id: 'playlist-visibility', label: 'Make private', icon: 'user' },
 				{ id: 'edit-playlist', label: 'Edit playlist', icon: 'pencil' },
@@ -271,7 +280,7 @@ export function playlistMenu(id: string): Sheet {
 export function artistMenu(id: string, { here = false }: { here?: boolean } = {}): Sheet {
 	const followed = library.saved(id);
 	return {
-		width: ITEM_WIDTH,
+		least: ITEM_WIDTH,
 		tiles: [heartTile(id, followed, () => library.toggle(id)), pinTile('Artist', id)],
 		items: sections([
 			here
@@ -280,22 +289,19 @@ export function artistMenu(id: string, { here = false }: { here?: boolean } = {}
 						{
 							id: 'open-artist',
 							label: 'Go to artist',
-							icon: 'info',
+							icon: OPEN_ICON,
 							onclick: () => route.go({ screen: 'artist', id })
 						}
 					],
 			[
-				{
-					id: 'play-artist',
-					label: 'Play artist',
-					icon: 'play',
-					onclick: () =>
-						player.play(
-							popularOf(id).map((track) => track.id),
-							artists.find((entry) => entry.id === id)?.name ?? '',
-							'Artist'
-						)
-				},
+				playItem(
+					'play-artist',
+					'Play artist',
+					popularOf(id).map((track) => track.id),
+					artists.find((entry) => entry.id === id)?.name ?? '',
+					'Artist'
+				),
+				radioItem(id),
 				...queueItems(
 					popularOf(id).map((track) => track.id),
 					'artist'

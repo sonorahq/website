@@ -1,9 +1,20 @@
 <script lang="ts">
+	/**
+	 * The desktop's switch: a track 22 by 39 pixels with a 16 pixel thumb that travels across
+	 * and changes colour over `CONTROL`, its track lit the moment the pointer reaches it and
+	 * dimming over `DIM` once it leaves. A disabled switch fades and ignores the pointer.
+	 */
 	let {
 		checked = false,
 		onchange = undefined,
-		label = ''
-	}: { checked?: boolean; onchange?: (value: boolean) => void; label?: string } = $props();
+		label = '',
+		disabled = false
+	}: {
+		checked?: boolean;
+		onchange?: (value: boolean) => void;
+		label?: string;
+		disabled?: boolean;
+	} = $props();
 </script>
 
 <button
@@ -13,9 +24,13 @@
 	role="switch"
 	aria-checked={checked}
 	aria-label={label}
-	onclick={() => onchange?.(!checked)}
+	{disabled}
+	onclick={(event) => {
+		event.stopPropagation();
+		onchange?.(!checked);
+	}}
 >
-	<span class="knob"></span>
+	<span class="thumb"></span>
 </button>
 
 <style>
@@ -30,6 +45,9 @@
 		border-radius: 11px;
 		background: var(--m-muted);
 		cursor: pointer;
+		transition:
+			background-color var(--m-dim) var(--m-ease-out-quad),
+			border-color var(--m-control) var(--m-ease-in-out);
 	}
 
 	.switch.on {
@@ -37,33 +55,33 @@
 		background: var(--m-primary);
 	}
 
-	.switch:hover {
+	.switch:hover:not(:disabled) {
 		background: var(--m-secondary-hover);
+		transition-duration: 0s, var(--m-control);
 	}
 
-	.switch.on:hover {
+	.switch.on:hover:not(:disabled) {
 		background: var(--m-primary-hover);
 	}
 
-	.knob {
+	.switch:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	.thumb {
 		width: 16px;
 		height: 16px;
 		flex: none;
 		border-radius: 8px;
 		background: var(--m-muted-foreground);
 		transition:
-			margin-left 110ms cubic-bezier(0.455, 0.03, 0.515, 0.955),
-			background-color 110ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
+			margin-left var(--m-control) var(--m-ease-in-out),
+			background-color var(--m-control) var(--m-ease-in-out);
 	}
 
-	.switch.on .knob {
+	.switch.on .thumb {
 		margin-left: 17px;
 		background: var(--m-primary-foreground);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.knob {
-			transition: none;
-		}
 	}
 </style>

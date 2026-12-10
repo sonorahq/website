@@ -1,147 +1,133 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { menu } from '$lib/mock/menu.svelte';
+	import { press } from '$lib/mock/motion';
 	import Icon from './Icon.svelte';
 
+	/**
+	 * The desktop's `Picker`: a small outlined button naming the current choice, with a chevron,
+	 * that opens the shared menu under its right edge (`start` lines it up on the left). A
+	 * `sticky` picker keeps its menu open so several of `chosen` can be flipped in a row, and
+	 * its button names the choice rather than a value.
+	 */
 	let {
 		value = '',
 		options = [],
 		width = 190,
 		start = false,
+		sticky = false,
+		chosen = undefined,
+		disabled = false,
+		name = '',
+		wide = false,
+		leading = undefined,
 		onpick = undefined
 	}: {
 		value?: string;
 		options?: string[];
 		width?: number;
-		/** Opens the menu from the left edge, for a picker at the start of its row. */
 		start?: boolean;
+		sticky?: boolean;
+		/** The options ticked in a sticky menu. A plain picker ticks `value`. */
+		chosen?: string[];
+		disabled?: boolean;
+		name?: string;
+		/** Stretches the button across its slot with the chevron at the far end, as the equalizer's
+		 *  sound picker stands. */
+		wide?: boolean;
+		leading?: Snippet;
 		onpick?: (value: string) => void;
 	} = $props();
 
-	let open = $state(false);
+	const owner = `picker-${Math.random().toString(36).slice(2)}`;
+	const open = $derived(menu.owner === owner);
+
+	function toggle(trigger: HTMLElement) {
+		if (disabled) return;
+		menu.from(
+			trigger,
+			owner,
+			() => ({
+				width,
+				items: options.map((option) => ({
+					id: option,
+					label: option,
+					selected: sticky ? (chosen ?? []).includes(option) : option === value,
+					stays: sticky,
+					onclick: () => onpick?.(option)
+				}))
+			}),
+			{ align: start ? 'start' : 'end' }
+		);
+	}
 </script>
 
-<div class="picker">
-	<button type="button" class="face" onclick={() => (open = !open)} aria-expanded={open}>
-		<span class="label">{value}</span>
-		<Icon name="chevron-down" />
-	</button>
-
-	{#if open}
-		<div class="menu" class:start style:width="{width}px">
-			{#each options as option (option)}
-				<button
-					type="button"
-					class="item"
-					class:chosen={option === value}
-					onclick={() => {
-						onpick?.(option);
-						open = false;
-					}}
-				>
-					<span class="text">{option}</span>
-					{#if option === value}<span class="tick">✓</span>{/if}
-				</button>
-			{/each}
-		</div>
-	{/if}
-</div>
+<button
+	type="button"
+	class="picker"
+	class:open
+	class:wide
+	aria-haspopup="menu"
+	aria-expanded={open}
+	aria-label={name || undefined}
+	{disabled}
+	use:press
+	onclick={(event) => {
+		event.stopPropagation();
+		toggle(event.currentTarget);
+	}}
+>
+	{#if leading}{@render leading()}{/if}
+	<span class="label">{value}</span>
+	<Icon name="chevron-down" size={16} />
+</button>
 
 <style>
 	.picker {
-		position: relative;
-		display: flex;
-		flex: none;
-	}
-
-	.face {
 		display: inline-flex;
+		flex: none;
+		min-width: 0;
 		align-items: center;
 		gap: 4px;
 		height: 26px;
 		padding: 0 8px;
 		border: 1px solid var(--m-border);
 		border-radius: var(--m-radius);
-		background: none;
+		background: transparent;
 		color: var(--m-foreground);
 		font: inherit;
 		font-size: 13px;
+		white-space: nowrap;
 		cursor: pointer;
+		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
 
-	.face:hover {
+	.picker:hover:not(:disabled) {
 		background: var(--m-secondary-hover);
+		transition-duration: 0s;
 	}
 
-	.menu {
-		position: absolute;
-		top: 30px;
-		right: 0;
-		z-index: 5;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		padding: 3.5px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		max-height: 300px;
-		overflow-y: auto;
-		scrollbar-width: thin;
-		background: var(--m-popover);
-		color: var(--m-popover-foreground);
-		animation: rise 250ms cubic-bezier(0.16, 1, 0.3, 1);
-	}
-
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: scale(0.99);
-			filter: blur(1.5px);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.menu {
-			animation: none;
-		}
-	}
-
-	.menu.start {
-		right: auto;
-		left: 0;
-	}
-
-	.item {
-		display: flex;
-		width: 100%;
-		min-width: 0;
-		align-items: center;
-		justify-content: space-between;
-		gap: 7px;
-		padding: 3.5px 10.5px;
-		border: 0;
-		border-radius: 5.5px;
-		background: none;
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.item:hover {
-		background: var(--m-secondary-hover);
-	}
-
-	.item.chosen {
+	.picker.open {
 		background: var(--m-secondary-active);
 	}
 
-	.text {
+	.picker:disabled {
+		color: color-mix(in srgb, var(--m-muted-foreground) 55%, transparent);
+		cursor: default;
+	}
+
+	.picker.wide {
+		width: 100%;
+	}
+
+	.label {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
-	.tick {
-		flex: none;
+	.wide .label {
+		flex: 1;
+		text-align: left;
 	}
 </style>

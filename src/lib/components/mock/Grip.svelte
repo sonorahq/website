@@ -73,7 +73,7 @@
 	.grip {
 		position: absolute;
 		top: 0;
-		bottom: 0;
+		bottom: var(--m-bottom, 0px);
 		z-index: 4;
 		cursor: col-resize;
 		touch-action: none;

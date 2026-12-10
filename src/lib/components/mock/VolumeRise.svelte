@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { player } from '$lib/mock/player.svelte';
+	import { rise } from '$lib/mock/motion';
 	import Control from './Control.svelte';
 
 	let { frosted = false }: { frosted?: boolean } = $props();
@@ -17,7 +18,9 @@
 
 	const open = $derived(over || held);
 	const level = $derived(player.volume);
-	const icon = $derived(level <= 0.001 ? 'volume-x' : level < 0.5 ? 'volume-1' : 'volume-2');
+	const icon = $derived(
+		level <= 0.0001 ? 'volume-x' : level < 0.25 ? 'volume' : level < 0.5 ? 'volume-1' : 'volume-2'
+	);
 
 	function enter() {
 		clearTimeout(leave);
@@ -56,7 +59,7 @@
 	onwheel={wheel}
 >
 	{#if open}
-		<div class="panel" class:frosted aria-label="Volume">
+		<div class="panel" class:frosted aria-label="Volume" in:rise>
 			<div
 				class="track"
 				bind:this={track}
@@ -86,6 +89,7 @@
 		{icon}
 		title={level <= 0.001 ? 'Unmute' : 'Mute'}
 		small
+		swap="snap"
 		tint={open ? '' : 'muted'}
 		onclick={() => {
 			if (level <= 0.001) player.setVolume(restore);
@@ -116,20 +120,11 @@
 		border-radius: var(--m-radius);
 		background: var(--m-popover);
 		transform: translateX(-50%);
-		animation: rise 250ms cubic-bezier(0.16, 1, 0.3, 1);
 	}
 
 	.panel.frosted {
-		background: color-mix(in srgb, var(--m-popover) 55%, transparent);
-		backdrop-filter: blur(24px);
-	}
-
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: translateX(-50%) translateY(4px) scale(0.98);
-			filter: blur(1.5px);
-		}
+		background: color-mix(in srgb, var(--m-popover) 20%, transparent);
+		backdrop-filter: blur(8px);
 	}
 
 	.track {
@@ -173,20 +168,15 @@
 		position: absolute;
 		top: 50%;
 		left: calc(100% + 18px);
-		padding: 1px 6px;
-		border-radius: 4px;
+		padding: 0 5.25px;
+		border-radius: 5.25px;
 		background: var(--m-popover);
 		border: 1px solid var(--m-border);
-		font-size: 11px;
+		font-size: 10.78px;
+		line-height: 1.618;
 		font-variant-numeric: tabular-nums;
 		color: var(--m-popover-foreground);
 		transform: translateY(-50%);
 		white-space: nowrap;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.panel {
-			animation: none;
-		}
 	}
 </style>

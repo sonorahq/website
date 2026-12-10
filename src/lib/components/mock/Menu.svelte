@@ -1,85 +1,100 @@
 <script lang="ts">
+	import type { Action } from 'svelte/action';
 	import { menu } from '$lib/mock/menu.svelte';
+	import { rise } from '$lib/mock/motion';
 	import MenuPanel from './MenuPanel.svelte';
 
 	let { width: room, height: tall }: { width: number; height: number } = $props();
 
 	const MARGIN = 8;
 	const GAP = 4;
+	/** The title bar's height. The shield starts under it, so its buttons still take a click. */
+	const CHROME = 36;
+
+	type Open = NonNullable<typeof menu.open>;
 
 	const open = $derived(menu.open);
-	const sheet = $derived(open?.build());
+	/** Each showing of a menu is a block of its own, so the one before it fades out where it stood. */
+	const shown = $derived(open ? [open] : []);
 
-	let panel = $state<HTMLElement | null>(null);
-	let size = $state({ width: 0, height: 0 });
-
-	$effect(() => {
-		void open;
-		size = { width: 0, height: 0 };
-	});
-
-	$effect(() => {
-		if (!panel) return;
-		const watch = new ResizeObserver(() => {
-			if (panel) size = { width: panel.offsetWidth, height: panel.offsetHeight };
-		});
-		watch.observe(panel);
-		return () => watch.disconnect();
-	});
-
-	const place = $derived.by(() => {
-		if (!open) return { left: 0, top: 0 };
-		const width = size.width || (sheet?.width ?? 196);
-		let left = open.align === 'end' ? open.x - width : open.x;
-		left = Math.min(Math.max(left, MARGIN), room - width - MARGIN);
-		const below = open.above ? open.y - GAP - size.height : open.y + GAP;
-		const flipped = open.above ? open.y + open.span + GAP : open.y - open.span - GAP - size.height;
-		let top = below;
-		if (!open.above && below + size.height > tall - MARGIN && open.span) top = flipped;
-		if (open.above && below < MARGIN && open.span) top = flipped;
-		top = Math.min(Math.max(top, MARGIN), tall - size.height - MARGIN);
-		return { left, top };
-	});
-
-	const flip = $derived(place.left + (size.width || 196) * 2 + 12 > room);
+	/**
+	 * Stands a menu where it opened, kept inside the window and flipped over its trigger when it
+	 * does not fit under it. It measures the panel itself and places it again when it changes size.
+	 */
+	const perch: Action<HTMLElement, Open> = (node, at) => {
+		const place = () => {
+			const width = node.offsetWidth;
+			const height = node.offsetHeight;
+			// a menu opened at a point stands a nudge right of it and below it, the desktop's `NUDGE`
+			let left = at.align === 'end' ? at.x - width : at.x + (at.span ? 0 : GAP);
+			left = Math.min(Math.max(left, MARGIN), room - width - MARGIN);
+			const below = at.above ? at.y - GAP - height : at.y + GAP;
+			const flipped = at.above ? at.y + at.span + GAP : at.y - at.span - GAP - height;
+			let top = below;
+			if (!at.above && below + height > tall - MARGIN && at.span) top = flipped;
+			if (at.above && below < MARGIN && at.span) top = flipped;
+			top = Math.min(Math.max(top, MARGIN), tall - height - MARGIN);
+			node.style.left = `${left}px`;
+			node.style.top = `${top}px`;
+			node.style.setProperty('--room', `${room - left - width}px`);
+			node.classList.toggle('flip', left + width * 2 + 12 > room);
+		};
+		place();
+		const watch = new ResizeObserver(place);
+		watch.observe(node);
+		return { destroy: () => watch.disconnect() };
+	};
 
 	function dismiss(event: Event) {
 		event.preventDefault();
 		menu.close();
 	}
+
+	/** A press anywhere outside the menu and its trigger closes it, the title bar's included. */
+	function outside(event: PointerEvent) {
+		const now = menu.open;
+		if (!now) return;
+		const target = event.target as Element | null;
+		if (target?.closest('.anchor')) return;
+		if (now.trigger && target && now.trigger.contains(target)) return;
+		menu.close();
+	}
 </script>
 
-<svelte:window onkeydown={(event) => event.key === 'Escape' && menu.close()} />
+<svelte:window
+	onkeydown={(event) => event.key === 'Escape' && menu.close()}
+	onpointerdowncapture={outside}
+/>
 
-{#if open && sheet}
+{#if open}
 	<div
 		class="shield"
 		role="presentation"
+		style:top="{CHROME}px"
 		onmousedown={dismiss}
 		oncontextmenu={dismiss}
 		onwheel={() => menu.close()}
 	></div>
-	<div
-		class="anchor"
-		bind:this={panel}
-		style:left="{place.left}px"
-		style:top="{place.top}px"
-		style:visibility={size.height ? 'visible' : 'hidden'}
-	>
+{/if}
+{#each shown as current (current)}
+	{@const sheet = current.build()}
+	<div class="anchor" use:perch={current} in:rise out:rise>
 		<MenuPanel
 			items={sheet.items}
 			tiles={sheet.tiles}
 			width={sheet.width}
+			least={sheet.least}
 			footer={sheet.footer}
-			{flip}
 		/>
 	</div>
-{/if}
+{/each}
 
 <style>
 	.shield {
 		position: absolute;
-		inset: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
 		z-index: 40;
 	}
 

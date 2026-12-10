@@ -1,5 +1,7 @@
 import type { Track } from './album';
+import { rank, type Spec } from '$lib/components/mock/Table.svelte';
 import { albums, catalogue, shelf, tracks, upcoming, similar } from './album';
+import { player } from './player.svelte';
 
 const one = (id: string) => catalogue.get(id);
 
@@ -186,31 +188,100 @@ export function popularOf(id: string) {
 	return [...catalogue.values()].filter((track) => owned.includes(track.album));
 }
 
-export const libraryColumns = [
-	{ key: 'index', label: '#', width: 44, align: 'center' },
-	{ key: 'cover', label: '', width: 50 },
-	{ key: 'title', label: 'Title', width: 309.567, sortable: true },
-	{ key: 'artist', label: 'Artist', width: 127.433, sortable: true },
-	{ key: 'added', label: 'Date added', width: 112, sortable: true },
-	{ key: 'length', label: 'Length', width: 84, align: 'right', sortable: true }
+/** The columns of the desktop's track tables, as `Table` lays them out. */
+const INDEX: Spec = {
+	key: 'index',
+	label: '#',
+	align: 'center',
+	fixed: 44,
+	anchored: true,
+	rank: rank.essential
+};
+const COVER: Spec = {
+	key: 'cover',
+	label: '',
+	thumb: true,
+	anchored: true,
+	sortable: false,
+	rank: rank.essential
+};
+const TITLE: Spec = { key: 'title', label: 'Title', fill: 0.515, rank: rank.essential };
+/** The artists, off until the listener turns them on, which draw under the title meanwhile. */
+const ARTISTS: Spec = {
+	key: 'artist',
+	label: 'Artist',
+	fill: 0.212,
+	rank: rank.handy,
+	folds: true,
+	optional: true
+};
+const ALBUM: Spec = { key: 'album', label: 'Album', fill: 0.273, rank: rank.spare };
+const ADDED_AT: Spec = {
+	key: 'added',
+	label: 'Date added',
+	fixed: 112,
+	rank: rank.nice,
+	first: 'descending'
+};
+const PLAYED_AT: Spec = { key: 'at', label: 'Played', fixed: 168, rank: rank.nice };
+const PLAYS: Spec = { key: 'plays', label: 'Plays', fixed: 112, rank: rank.nice };
+const DURATION: Spec = {
+	key: 'length',
+	label: 'Length',
+	icon: 'clock',
+	align: 'right',
+	fixed: 84,
+	rank: rank.useful,
+	rigid: true
+};
+
+export const libraryColumns: Spec[] = [INDEX, COVER, TITLE, ARTISTS, ALBUM, ADDED_AT, DURATION];
+
+export const artistColumns: Spec[] = [
+	INDEX,
+	COVER,
+	TITLE,
+	{ ...ARTISTS, rank: rank.spare },
+	{ ...ALBUM, rank: rank.handy },
+	PLAYS,
+	DURATION
 ];
 
-export const artistColumns = [
-	{ key: 'index', label: '#', width: 44, align: 'center' },
-	{ key: 'cover', label: '', width: 50 },
-	{ key: 'title', label: 'Title', width: 252.925, sortable: true },
-	{ key: 'album', label: 'Album', width: 134.075, sortable: true },
-	{ key: 'plays', label: 'Plays', width: 112, sortable: true },
-	{ key: 'length', label: 'Length', width: 84, align: 'right', sortable: true }
-];
+export const historyColumns: Spec[] = [INDEX, COVER, TITLE, ARTISTS, ALBUM, PLAYED_AT, DURATION];
 
-export const historyColumns = [
-	{ key: 'index', label: '#', width: 44, align: 'center' },
-	{ key: 'cover', label: '', width: 50 },
-	{ key: 'title', label: 'Title', width: 269.897, sortable: true },
-	{ key: 'artist', label: 'Artist', width: 111.103, sortable: true },
-	{ key: 'at', label: 'Played', width: 168, sortable: true },
-	{ key: 'length', label: 'Length', width: 84, align: 'right', sortable: true }
+/** An album's own columns: no cover, no artist and no album, and a wider title. */
+export const albumColumns: Spec[] = [
+	INDEX,
+	{ ...TITLE, fill: 0.665 },
+	{ ...PLAYS, fixed: 108 },
+	{ ...DURATION, fixed: 120 }
 ];
 
 export { shelf };
+
+/** A playlist folder of the listener's, the desktop's `Folder`, and the playlists it holds. */
+export const folders = [
+	{ id: 'study', name: 'Study', playlists: ['evening-studies', 'rainy-windows'] }
+];
+
+/** The playlists the library shows at its top level, those filed in a folder left out. */
+export const loose = playlists.filter(
+	(list) => !folders.some((folder) => folder.playlists.includes(list.id))
+);
+
+/** What sits in a folder, as its card and page caption it. */
+export const holding = (folder: (typeof folders)[number]) =>
+	`${folder.playlists.length} playlist${folder.playlists.length === 1 ? '' : 's'}`;
+
+/** A release an artist has announced, which their page counts down to until it is out. */
+export const announced: Record<string, { title: string; cover: string; at: number }> = {
+	chopin: {
+		title: 'Études, Op. 25',
+		cover: '/cover-nocturnes.webp',
+		at: Date.now() + (3 * 86400 + 4 * 3600 + 12 * 60 + 9) * 1000
+	}
+};
+
+/** Whether playback runs from the album or playlist `name`, the desktop's `engaged`. */
+export const engaged = (name: string, kind: string) =>
+	player.from.name === name && player.from.kind === kind;

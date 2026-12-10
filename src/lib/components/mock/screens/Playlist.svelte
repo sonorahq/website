@@ -9,6 +9,7 @@
 	import Control from '../Control.svelte';
 	import HeroDownload from '../HeroDownload.svelte';
 	import PageHero from '../PageHero.svelte';
+	import PageScroll from '../PageScroll.svelte';
 	import Table from '../Table.svelte';
 
 	let { id = 'quiet-hours' }: { id?: string } = $props();
@@ -28,79 +29,61 @@
 	const holding = $derived(mine && player.playing);
 </script>
 
-<div class="screen">
-	<div class="gutter">
-		<PageHero
-			title={list.name}
-			eyebrow="Playlist"
-			cover={list.cover}
-			fallback="list-music"
-			accent
-			meta={[list.owner, `${rows.length} songs`, clock(total)]}
-		>
-			{#snippet actions()}
-				<Control
-					variant="filled"
-					icon={holding ? 'pause' : 'play'}
-					label={holding ? 'Pause' : 'Play'}
-					wide
-					onclick={() => {
-						if (holding) player.pause();
-						else if (mine) player.resume();
-						else
-							player.play(
-								rows.map((track) => track.id),
-								list.name,
-								'Playlist'
-							);
-					}}
-				/>
-				<Control
-					variant="outline"
-					icon="shuffle"
-					title="Shuffle"
-					onclick={() => player.playShuffled()}
-				/>
-				<HeroDownload
-					job={{
-						key: `playlist-${list.id}`,
-						subject: 'Playlist',
-						name: list.name,
-						cover: list.cover
-					}}
-					ids={rows.map((track) => track.id)}
-				/>
-				<Control
-					icon="ellipsis"
-					title="More"
-					selected={menu.owner === `hero-${list.id}`}
-					onclick={(event: MouseEvent) =>
-						menu.from(event.currentTarget as Element, `hero-${list.id}`, () =>
-							playlistMenu(list.id)
-						)}
-				/>
-			{/snippet}
-		</PageHero>
-	</div>
-	<Table columns={libraryColumns} {rows} playlist={list.id} />
-</div>
-
-<style>
-	.screen {
-		display: flex;
-		flex: 1;
-		min-width: 0;
-		flex-direction: column;
-		padding: 24px 0;
-		background: var(--m-background);
-		overflow-x: hidden;
-		overflow-y: auto;
-		scrollbar-width: thin;
-		scrollbar-color: color-mix(in srgb, var(--m-muted-foreground) 45%, transparent) transparent;
-	}
-
-	.gutter {
-		padding: 0 24px;
-		flex: none;
-	}
-</style>
+<PageScroll side={0}>
+	<PageHero
+		title={list.name}
+		eyebrow="Playlist"
+		cover={list.cover}
+		fallback="list-music"
+		accent
+		band="cover"
+		meta={[list.owner, `${rows.length} songs`, clock(total)]}
+	>
+		{#snippet actions()}
+			<Control
+				variant="filled"
+				icon={holding ? 'pause-filled' : 'play-filled'}
+				label={holding ? 'Pause' : 'Play'}
+				wide
+				onclick={() => {
+					if (holding) player.pause();
+					else if (mine) player.resume();
+					else
+						player.play(
+							rows.map((track) => track.id),
+							list.name,
+							'Playlist'
+						);
+				}}
+			/>
+			<Control
+				variant="outline"
+				icon="shuffle"
+				title="Shuffle"
+				onclick={() => player.playShuffled()}
+			/>
+			<HeroDownload
+				job={{
+					key: `playlist-${list.id}`,
+					subject: 'Playlist',
+					name: list.name,
+					cover: list.cover
+				}}
+				ids={rows.map((track) => track.id)}
+			/>
+			<Control
+				icon="ellipsis"
+				title="More"
+				selected={menu.owner === `hero-${list.id}`}
+				onclick={(event: MouseEvent) =>
+					menu.from(event.currentTarget as Element, `hero-${list.id}`, () => playlistMenu(list.id))}
+			/>
+		{/snippet}
+	</PageHero>
+	<Table
+		columns={libraryColumns}
+		{rows}
+		playlist={list.id}
+		origin={{ name: list.name, kind: 'Playlist' }}
+	/>
+</PageScroll>

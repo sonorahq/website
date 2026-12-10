@@ -294,7 +294,7 @@
 
 	{#if !asked}
 		<div class="browse">
-			<span class="gutter eyebrow">Browse all</span>
+			<span class="gutter eyebrow">Browse</span>
 			<div class="scroll">
 				<div class="lanes">
 					{#each { length: LANES } as _, lane (lane)}
@@ -390,8 +390,8 @@
 		flex: none;
 		align-items: center;
 		gap: 6px;
-		height: 40px;
-		padding: 0 14px;
+		height: 36px;
+		padding: 0 12px;
 		border: 0;
 		border-radius: var(--m-radius);
 		background: var(--m-primary);
@@ -404,8 +404,10 @@
 		background: var(--m-primary-hover);
 	}
 
+	/* a disabled primary button goes muted rather than faded, as the desktop draws it */
 	.submit:disabled {
-		opacity: 0.5;
+		background: var(--m-muted);
+		color: var(--m-muted-foreground);
 		cursor: default;
 	}
 
@@ -521,12 +523,22 @@
 		display: flex;
 		align-items: center;
 		gap: 7px;
-		height: 40px;
+		height: 36px;
+		box-sizing: border-box;
 		padding: 0 10.5px;
 		border: 1px solid var(--m-border);
 		border-radius: var(--m-radius);
-		background: var(--m-secondary);
+		background: color-mix(in srgb, var(--m-foreground) 4.5%, transparent);
 		color: var(--m-muted-foreground);
+		transition:
+			border-color var(--m-quick) var(--m-ease-out-quint),
+			box-shadow var(--m-quick) var(--m-ease-out-quint);
+	}
+
+	/* the focused field edges toward the accent and wears a soft ring outside it */
+	.field:focus-within {
+		border-color: color-mix(in srgb, var(--m-primary) 60%, var(--m-border));
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-primary) 25%, transparent);
 	}
 
 	.field input {

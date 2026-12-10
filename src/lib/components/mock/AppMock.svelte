@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import type { TransitionConfig } from 'svelte/transition';
 	import { site } from '$lib/tint.svelte';
 	import { player } from '$lib/mock/player.svelte';
 	import { reach } from '$lib/mock/packs.svelte';
@@ -12,6 +13,17 @@
 	import { accounts } from '$lib/mock/accounts.svelte';
 	import { menu } from '$lib/mock/menu.svelte';
 	import { together } from '$lib/mock/together.svelte';
+	import {
+		curve,
+		entranceSpan,
+		expoOut,
+		motionVars,
+		rise,
+		sampler,
+		springs,
+		still as stilled
+	} from '$lib/mock/motion';
+	import { SHELL_ZOOM, SLIDE, shell, slideTiming } from '$lib/mock/chrome-motion';
 	import Aside from './Aside.svelte';
 	import Members from './Members.svelte';
 	import Menu from './Menu.svelte';
@@ -69,6 +81,11 @@
 	let tab = $state('lyrics');
 	let full = $state(false);
 	let stage = $state<string | null>('lyrics');
+	/** How tall the player bar draws, which a see-through bar lets the page run under. */
+	let barHeight = $state(76);
+	/** Whether each sidebar is sliding out or back after its toggle, and so drawn while it goes. */
+	let slidingLeft = $state(false);
+	let slidingRight = $state(false);
 
 	const at = $derived(route.now);
 
@@ -100,27 +117,79 @@
 			.join(';')
 	);
 
-	const still = $derived(settings.motion === 'Never');
+	const still = $derived((void settings.motion, stilled()));
+	const motion = $derived((void settings.pace, motionVars()));
+	/** The desktop's `player_bar_translucent`: a see-through bar wants the blur as well. */
+	const underlap = $derived(settings.playerBarTransparent && settings.blur);
 	// the desktop's `adapt`: with too little room beside both sidebars the left one steps
 	// aside, and its toggle then lays it over the page instead of beside it
 	const cramped = $derived(WIDTH - leftWidth - (right ? rightWidth : 0) < SNUG);
 	const shown = $derived(forced ?? (left && !cramped));
 	const overlays = $derived(cramped && shown);
 	const docked = $derived(shown && !overlays);
-	const content = $derived(WIDTH - (docked ? leftWidth + 1 : 0) - (right ? rightWidth + 1 : 0));
+	/** How wide the page stands once the sidebars have landed, its sheet's edges drawn over it. */
+	const content = $derived(WIDTH - (docked ? leftWidth : 0) - (right ? rightWidth : 0));
 	const leftMax = $derived(
 		Math.max(LEFT_MIN, Math.min(LEFT_MAX, WIDTH - (right ? rightWidth : 0) - SNUG))
 	);
 	const rightMax = $derived(Math.max(RIGHT_MIN, Math.min(RIGHT_MAX, WIDTH - MIN_CONTENT)));
+	/** Whether a side of the sheet meets a sidebar, which rounds its corners and draws its edge there. */
+	const besideLeft = $derived(docked || slidingLeft);
+	const besideRight = $derived(right || slidingRight);
+	const leftTiming = $derived(slidingLeft ? slideTiming('width') : undefined);
+	const rightTiming = $derived(slidingRight ? slideTiming('width') : undefined);
+	const sheetTiming = $derived(
+		slidingLeft || slidingRight ? slideTiming('border-radius') : undefined
+	);
 
 	$effect(() => {
 		void cramped;
 		forced = null;
 	});
 
+	let slideTimers = { left: 0, right: 0 };
+
+	/**
+	 * Lets a sidebar slide out or back on the desktop's `SLIDE` spring. Only the listener's own
+	 * toggle slides one, so an edge drag or a cramped window moves it at once.
+	 */
+	function slide(side: 'left' | 'right') {
+		if (still) return;
+		const span = Math.round(curve(SLIDE).duration) + 40;
+		clearTimeout(slideTimers[side]);
+		if (side === 'left') slidingLeft = true;
+		else slidingRight = true;
+		slideTimers[side] = window.setTimeout(() => {
+			if (side === 'left') slidingLeft = false;
+			else slidingRight = false;
+		}, span);
+	}
+
 	function toggleLeft() {
 		if (cramped) forced = !shown;
-		else left = !left;
+		else {
+			slide('left');
+			left = !left;
+		}
+	}
+
+	function setRight(open: boolean) {
+		if (open === right) return;
+		slide('right');
+		right = open;
+	}
+
+	/**
+	 * The desktop's `show`: a player bar button opens the right sidebar on its tab, or closes it
+	 * when that tab already shows, unless `keep` asks it to stay, as the desktop's `reveal`.
+	 */
+	function showSide(next: string, keep = false) {
+		if (right && tab === next) {
+			if (!keep) setRight(false);
+			return;
+		}
+		tab = next;
+		setRight(true);
 	}
 
 	let fading = $state(false);
@@ -199,7 +268,7 @@
 	});
 
 	$effect(() => {
-		if (tab === 'members') right = true;
+		if (tab === 'members') untrack(() => setRight(true));
 	});
 
 	// leaving Spotify ends what Spotify Connect was doing, and signing out of every service
@@ -224,11 +293,57 @@
 	});
 
 	onDestroy(() => {
+		clearTimeout(slideTimers.left);
+		clearTimeout(slideTimers.right);
 		player.release();
 		together.release();
 		downloads.release();
 		menu.close();
 	});
+
+	/**
+	 * The fullscreen player opening: it fades in while it zooms up from a little smaller, on the
+	 * desktop's shell spring, over the workspace it leaves.
+	 */
+	function zoomIn(_node: Element): TransitionConfig {
+		if (stilled()) return { duration: 0 };
+		const made = sampler(shell());
+		return {
+			duration: made.duration,
+			easing: made.at,
+			css: (t, u) => `opacity: ${t}; scale: ${1 - SHELL_ZOOM * u}`
+		};
+	}
+
+	/** The fullscreen player fading out over the workspace at the pace its cover flies back. */
+	function fadeAway(_node: Element): TransitionConfig {
+		if (stilled()) return { duration: 0 };
+		const made = sampler(springs.artworkFlight);
+		return { duration: made.duration, easing: made.at, css: (t) => `opacity: ${t * t}` };
+	}
+
+	/** Keeps the workspace whole under the fullscreen player while that zooms in over it. */
+	function stay(_node: Element): TransitionConfig {
+		if (stilled()) return { duration: 0 };
+		return { duration: sampler(shell()).duration };
+	}
+
+	let scrim = $state<HTMLElement | null>(null);
+
+	/**
+	 * The workspace coming back from fullscreen enters the way a page does, under a scrim of the
+	 * page colour that fades off it and stops at the player bar, the desktop's `reveal_shell`.
+	 */
+	function reveal(_node: Element): TransitionConfig {
+		if (stilled()) return { duration: 0 };
+		return {
+			duration: entranceSpan(),
+			easing: expoOut,
+			tick: (t) => {
+				if (scrim) scrim.style.opacity = `${1 - t}`;
+			}
+		};
+	}
 </script>
 
 <div class="stage" bind:clientWidth={room} style:height="{HEIGHT * scale}px">
@@ -238,85 +353,127 @@
 			bind:this={app}
 			class:fading={fading && !still}
 			class:still
-			{style}
+			style="{style};{motion}"
 			style:color-scheme={scheme}
 			style:--m-radius="{radius()}px"
 			style:--m-left="{leftWidth}px"
 			style:--m-right="{rightWidth}px"
+			style:--m-bottom="{underlap ? barHeight : 0}px"
 			style:transform="scale({scale})"
 		>
 			{#if full}
-				<Fullscreen bind:panel={stage} onleave={() => (full = false)} />
+				<div class="shell full" in:zoomIn out:fadeAway>
+					<Fullscreen bind:panel={stage} onleave={() => (full = false)} />
+				</div>
 			{:else}
-				<TitleBar left={shown} ontoggle={toggleLeft} bind:right />
-				<div class="body">
-					{#if docked}
-						<Sidebar />
-					{/if}
-					<div
-						class="sheet"
-						class:left={docked}
-						class:right
-						class:footed={!settings.playerBarTransparent}
-					>
-						{#if at.screen === 'home'}
-							<Home />
-						{:else if at.screen === 'search'}
-							<Search room={content} />
-						{:else if at.screen === 'library'}
-							<Library tab={at.tab ?? 'Songs'} />
-						{:else if at.screen === 'history'}
-							<History />
-						{:else if at.screen === 'settings'}
-							<Settings
-								tab={at.tab ?? 'General'}
-								room={content}
-								onequalizer={() => route.go({ screen: 'equalizer' })}
+				<div class="shell" in:reveal out:stay>
+					<TitleBar left={shown} ontoggle={toggleLeft} bind:right={() => right, setRight} />
+					<div class="body">
+						<div
+							class="side left"
+							style:width="{docked ? leftWidth : 0}px"
+							style:transition={leftTiming}
+						>
+							{#if docked || slidingLeft}
+								<Sidebar />
+							{/if}
+						</div>
+						<div
+							class="sheet"
+							class:left={besideLeft}
+							class:right={besideRight}
+							class:footed={!underlap}
+							style:--tl={docked ? 'var(--corner)' : '0px'}
+							style:--tr={right ? 'var(--corner)' : '0px'}
+							style:transition={sheetTiming}
+						>
+							<!-- the settings header stays put across its tabs and the equalizer, whose pages rise under it on their own -->
+							{#key at.screen === 'settings' || at.screen === 'equalizer' ? 'settings' : at}
+								<div class="page" in:rise>
+									{#if at.screen === 'home'}
+										<Home />
+									{:else if at.screen === 'search'}
+										<Search room={content} />
+									{:else if at.screen === 'library'}
+										<Library tab={at.tab ?? 'Songs'} folder={at.id} />
+									{:else if at.screen === 'history'}
+										<History />
+									{:else if at.screen === 'settings'}
+										<Settings
+											tab={at.tab ?? 'General'}
+											drill={at.id}
+											room={content}
+											onequalizer={() => route.go({ screen: 'equalizer' })}
+										/>
+									{:else if at.screen === 'equalizer'}
+										<Equalizer room={content} />
+									{:else if at.screen === 'artist'}
+										<Artist id={at.id ?? 'chopin'} />
+									{:else if at.screen === 'playlist'}
+										<Playlist id={at.id ?? 'quiet-hours'} />
+									{:else}
+										<Detail id={at.id ?? 'airs'} />
+									{/if}
+								</div>
+							{/key}
+							<span class="edge" aria-hidden="true"></span>
+						</div>
+						<div
+							class="side right"
+							style:width="{right ? rightWidth : 0}px"
+							style:transition={rightTiming}
+							style:--m-right="{rightWidth - 1}px"
+						>
+							{#if right || slidingRight}
+								{#key tab}
+									<div class="tab" in:rise>
+										{#if tab === 'members'}
+											<Members />
+										{:else}
+											<Aside {tab} />
+										{/if}
+									</div>
+								{/key}
+							{/if}
+						</div>
+						{#if overlays}
+							<button
+								type="button"
+								class="dismiss"
+								aria-label="Close the sidebar"
+								onclick={() => (forced = false)}
+							></button>
+							<div class="overlay"><Sidebar overlaid /></div>
+						{/if}
+						{#if docked && !slidingLeft}
+							<Grip
+								side="left"
+								bind:width={leftWidth}
+								min={LEFT_MIN}
+								max={leftMax}
+								label="Resize the sidebar"
 							/>
-						{:else if at.screen === 'equalizer'}
-							<Equalizer />
-						{:else if at.screen === 'artist'}
-							<Artist id={at.id ?? 'chopin'} />
-						{:else if at.screen === 'playlist'}
-							<Playlist id={at.id ?? 'quiet-hours'} />
-						{:else}
-							<Detail id={at.id ?? 'airs'} />
+						{/if}
+						{#if right && !slidingRight}
+							<Grip
+								side="right"
+								bind:width={rightWidth}
+								min={RIGHT_MIN}
+								max={rightMax}
+								label="Resize the side panel"
+							/>
 						{/if}
 					</div>
-					{#if right && tab === 'members'}
-						<Members />
-					{:else if right}
-						<Aside {tab} />
-					{/if}
-					{#if overlays}
-						<button
-							type="button"
-							class="dismiss"
-							aria-label="Close the sidebar"
-							onclick={() => (forced = false)}
-						></button>
-						<div class="overlay"><Sidebar /></div>
-					{/if}
-					{#if docked}
-						<Grip
-							side="left"
-							bind:width={leftWidth}
-							min={LEFT_MIN}
-							max={leftMax}
-							label="Resize the sidebar"
-						/>
-					{/if}
-					{#if right}
-						<Grip
-							side="right"
-							bind:width={rightWidth}
-							min={RIGHT_MIN}
-							max={rightMax}
-							label="Resize the side panel"
-						/>
-					{/if}
+					<div class="foot" class:floating={underlap} bind:clientHeight={barHeight}>
+						<PlayerBar {tab} open={right} onshow={showSide} onfullscreen={() => (full = true)} />
+					</div>
+					<div
+						class="scrim"
+						bind:this={scrim}
+						style:bottom="{barHeight}px"
+						aria-hidden="true"
+					></div>
 				</div>
-				<PlayerBar bind:tab onfullscreen={() => (full = true)} />
 			{/if}
 			<SessionDialogs />
 			<ThemeDialogs />
@@ -354,6 +511,21 @@
 		user-select: none;
 	}
 
+	/* a shell fills the window, and the fullscreen player stands over the workspace while the two
+	   swap. Each shell stacks on its own, so nothing raised inside the workspace, such as its
+	   floating player bar, can rise above the player fading in over it */
+	.shell {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.shell.full {
+		z-index: 1;
+	}
+
 	.body {
 		position: relative;
 		display: flex;
@@ -362,7 +534,34 @@
 		background: var(--m-sidebar);
 	}
 
-	/* the page lies on the chrome as a sheet, edged and rounded wherever a sidebar or an opaque player bar meets it, square against the window */
+	/* a sidebar beside the page shows as much of itself as has slid out, cut along the side facing the page */
+	.side {
+		position: relative;
+		isolation: isolate;
+		display: flex;
+		flex: none;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	.side.left {
+		justify-content: flex-end;
+	}
+
+	/* the right sidebar's edge is the sheet's, so its own border is an unseen pixel inside it */
+	.side.right {
+		justify-content: flex-start;
+	}
+
+	.tab {
+		display: flex;
+		flex: none;
+		min-height: 0;
+		padding-left: 1px;
+		background: var(--m-sidebar);
+	}
+
+	/* the page lies on the chrome as a sheet, rounded wherever a sidebar or an opaque player bar meets it and square against the window, with its edge drawn over the page */
 	.sheet {
 		--corner: calc(min(var(--m-radius), 10px) * 1.5);
 		position: relative;
@@ -371,41 +570,82 @@
 		min-width: 0;
 		min-height: 0;
 		overflow: hidden;
+		isolation: isolate;
 		background: var(--m-background);
-		border-top: 1px solid var(--m-sidebar-border);
+		border-radius: var(--tl, 0px) var(--tr, 0px) var(--br, 0px) var(--bl, 0px);
 	}
 
-	.sheet.left {
-		border-left: 1px solid var(--m-sidebar-border);
-		border-top-left-radius: var(--corner);
+	.edge {
+		position: absolute;
+		inset: 0;
+		z-index: 100;
+		border: 0 solid var(--m-sidebar-border);
+		border-top-width: 1px;
+		border-radius: inherit;
+		pointer-events: none;
+		transition: inherit;
 	}
 
-	.sheet.right {
-		border-right: 1px solid var(--m-sidebar-border);
-		border-top-right-radius: var(--corner);
+	.sheet.left .edge {
+		border-left-width: 1px;
+	}
+
+	.sheet.right .edge {
+		border-right-width: 1px;
 	}
 
 	.sheet.footed {
-		border-bottom: 1px solid var(--m-sidebar-border);
+		--bl: var(--tl);
+		--br: var(--tr);
 	}
 
-	.sheet.footed.left {
-		border-bottom-left-radius: var(--corner);
+	.sheet.footed .edge {
+		border-bottom-width: 1px;
 	}
 
-	.sheet.footed.right {
-		border-bottom-right-radius: var(--corner);
+	.page {
+		display: flex;
+		flex: 1;
+		min-width: 0;
+		min-height: 0;
+		padding: 0;
+		transform-origin: center;
 	}
 
+	/* a see-through player bar floats over the foot of the page, which runs on under it */
+	.foot {
+		position: relative;
+		flex: none;
+	}
+
+	.foot.floating {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 7;
+	}
+
+	.scrim {
+		position: absolute;
+		top: 0;
+		right: 0;
+		left: 0;
+		z-index: 8;
+		background: var(--m-background);
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	/* the shield an overlaid sidebar lays over the page, unseen, so a click beside it closes it */
 	.dismiss {
 		position: absolute;
 		inset: 0;
 		z-index: 5;
 		padding: 0;
 		border: 0;
-		background: color-mix(in srgb, var(--m-background) 35%, transparent);
+		background: none;
 		cursor: default;
-		animation: fade 200ms ease;
 	}
 
 	.overlay {
@@ -414,22 +654,8 @@
 		bottom: 0;
 		left: 0;
 		z-index: 6;
+		isolation: isolate;
 		display: flex;
-		box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
-		animation: slide 250ms cubic-bezier(0.16, 1, 0.3, 1);
-	}
-
-	@keyframes fade {
-		from {
-			opacity: 0;
-		}
-	}
-
-	@keyframes slide {
-		from {
-			transform: translateX(-12px);
-			opacity: 0;
-		}
 	}
 
 	.fading,

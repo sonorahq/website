@@ -4,6 +4,7 @@
 	import { menu, type Item } from '$lib/mock/menu.svelte';
 	import Icon from './Icon.svelte';
 	import Ring from './Ring.svelte';
+	import { press } from '$lib/mock/motion';
 
 	const remaining = $derived(downloads.remaining);
 
@@ -45,6 +46,7 @@
 		<button
 			type="button"
 			class="face"
+			use:press
 			class:open={menu.owner === 'downloads'}
 			aria-label="Downloading"
 			onclick={(event) => menu.from(event.currentTarget, 'downloads', sheet, { align: 'end' })}
@@ -55,6 +57,7 @@
 		<button
 			type="button"
 			class="cancel"
+			use:press
 			title="Cancel all downloads"
 			aria-label="Cancel all downloads"
 			onclick={() => {
@@ -70,14 +73,6 @@
 		display: flex;
 		flex: none;
 		align-items: center;
-		animation: arrive 250ms cubic-bezier(0.16, 1, 0.3, 1);
-	}
-
-	@keyframes arrive {
-		from {
-			opacity: 0;
-			transform: translateY(-2px);
-		}
 	}
 
 	.face,
@@ -95,6 +90,7 @@
 		font-size: 13px;
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
+		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
 
 	.cancel {
@@ -108,5 +104,6 @@
 	.cancel:hover,
 	.face.open {
 		background: var(--m-secondary-hover);
+		transition-duration: 0s;
 	}
 </style>

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { menu, type Item, type Tile } from '$lib/mock/menu.svelte';
+	import { press, rise } from '$lib/mock/motion';
+	import { settings } from '$lib/mock/settings.svelte';
 	import Face from './Face.svelte';
 	import Icon from './Icon.svelte';
 	import MenuPanel from './MenuPanel.svelte';
@@ -9,15 +11,19 @@
 		items,
 		tiles = [],
 		width = 196,
-		flip = false,
+		least = 0,
 		footer = []
 	}: {
 		items: Item[];
 		tiles?: Tile[];
+		/** How wide the menu draws, unless `least` lets its rows widen it from there. */
 		width?: number;
-		flip?: boolean;
+		least?: number;
 		footer?: string[];
 	} = $props();
+
+	/** How long a submenu stays open once the pointer leaves its row, the desktop's `SUBMENU_CLOSE_DELAY`. */
+	const SUBMENU_CLOSE = 160;
 
 	let hovered = $state('');
 	let query = $state('');
@@ -42,7 +48,7 @@
 
 	function exit() {
 		clearTimeout(leave);
-		leave = setTimeout(() => (hovered = ''), 160);
+		leave = setTimeout(() => (hovered = ''), SUBMENU_CLOSE);
 	}
 
 	function pick(item: Item) {
@@ -52,7 +58,13 @@
 	}
 </script>
 
-<div class="panel" role="menu" style:width="{width}px">
+<div
+	class="panel"
+	class:glass={settings.blur}
+	role="menu"
+	style:width={least ? undefined : `${width}px`}
+	style:min-width={least ? `${least}px` : undefined}
+>
 	{#if tiles.length}
 		<div class="tiles">
 			{#each tiles as tile (tile.id)}
@@ -64,6 +76,7 @@
 					aria-label={tile.title}
 					aria-pressed={tile.active}
 					disabled={!tile.onclick}
+					use:press
 					onclick={() => tile.onclick?.()}
 				>
 					{#if tile.ring !== undefined}
@@ -76,74 +89,81 @@
 		</div>
 	{/if}
 
-	{#each shown as item (item.id)}
-		{#if item.search}
-			<input
-				class="search"
-				placeholder={item.label}
-				aria-label={item.label}
-				bind:value={query}
-				onclick={(event) => event.stopPropagation()}
-			/>
-			{#if unmatched}<div class="row disabled">No matches</div>{/if}
-		{:else if item.separator}
-			<span class="separator"></span>
-		{:else}
-			<div
-				class="row"
-				class:selected={item.selected || hovered === item.id}
-				class:disabled={item.disabled}
-				class:heading={item.heading}
-				role="menuitem"
-				tabindex="-1"
-				aria-disabled={item.disabled}
-				aria-haspopup={item.submenu ? 'menu' : undefined}
-				aria-expanded={item.submenu ? hovered === item.id : undefined}
-				onmouseenter={() => enter(item)}
-				onmouseleave={exit}
-				onclick={() => pick(item)}
-				onkeydown={(event) => event.key === 'Enter' && pick(item)}
-			>
-				<span class="main">
-					{#if item.cover}
-						<img class="cover" class:round={item.round} src={item.cover} alt="" />
-					{:else if item.icon}
-						<Icon name={item.icon} size={14} />
-					{/if}
-					<span class="text">
-						<span class="label">{item.label}</span>
-						{#if item.detail}<span class="detail">{item.detail}</span>{/if}
+	<div class="rows">
+		{#each shown as item (item.id)}
+			{#if item.search}
+				<input
+					class="search"
+					placeholder={item.label}
+					aria-label={item.label}
+					bind:value={query}
+					onclick={(event) => event.stopPropagation()}
+				/>
+				{#if unmatched}<div class="row disabled">No matches</div>{/if}
+			{:else if item.separator}
+				<span class="separator"></span>
+			{:else}
+				<div
+					class="row"
+					class:marked={item.selected}
+					class:open={!!item.submenu && hovered === item.id}
+					class:detailed={!!item.detail}
+					class:disabled={item.disabled}
+					class:heading={item.heading}
+					role="menuitem"
+					tabindex="-1"
+					aria-disabled={item.disabled}
+					aria-haspopup={item.submenu ? 'menu' : undefined}
+					aria-expanded={item.submenu ? hovered === item.id : undefined}
+					onmouseenter={() => enter(item)}
+					onmouseleave={exit}
+					onclick={() => pick(item)}
+					onkeydown={(event) => event.key === 'Enter' && pick(item)}
+					use:press={{ depth: item.disabled || item.submenu || item.heading ? 1 : undefined }}
+				>
+					<span class="press">
+						<span class="main">
+							{#if item.cover}
+								<img class="cover" class:round={item.round} src={item.cover} alt="" />
+							{:else if item.icon}
+								<Icon name={item.icon} size={14} />
+							{/if}
+							<span class="text">
+								<span class="label">{item.label}</span>
+								{#if item.detail}<span class="detail">{item.detail}</span>{/if}
+							</span>
+						</span>
+						{#if item.faces?.length}
+							<span class="faces">
+								{#each item.faces as person (person.id)}<Face {person} size={18} ring />{/each}
+							</span>
+						{/if}
+						{#if item.action}
+							{@const action = item.action}
+							<button
+								type="button"
+								class="action"
+								title={action.title}
+								aria-label={action.title}
+								onclick={(event) => {
+									event.stopPropagation();
+									action.onclick();
+								}}><Icon name={action.icon} size={14} /></button
+							>
+						{/if}
+						{#if item.selected || item.checked}<span class="mark">✓</span>{/if}
+						{#if item.submenu}<span class="mark">›</span>{/if}
 					</span>
-				</span>
-				{#if item.faces?.length}
-					<span class="faces">
-						{#each item.faces as person (person.id)}<Face {person} size={18} ring />{/each}
-					</span>
-				{/if}
-				{#if item.action}
-					{@const action = item.action}
-					<button
-						type="button"
-						class="action"
-						title={action.title}
-						aria-label={action.title}
-						onclick={(event) => {
-							event.stopPropagation();
-							action.onclick();
-						}}><Icon name={action.icon} size={14} /></button
-					>
-				{/if}
-				{#if item.selected || item.checked}<span class="mark">✓</span>{/if}
-				{#if item.submenu}<span class="mark">›</span>{/if}
 
-				{#if item.submenu && hovered === item.id}
-					<div class="nested" class:flip>
-						<MenuPanel items={item.submenu} width={item.width ?? 200} {flip} />
-					</div>
-				{/if}
-			</div>
-		{/if}
-	{/each}
+					{#if item.submenu && hovered === item.id}
+						<div class="nested" in:rise out:rise>
+							<MenuPanel items={item.submenu} width={item.width ?? 236} />
+						</div>
+					{/if}
+				</div>
+			{/if}
+		{/each}
+	</div>
 
 	{#if footer.length}
 		<div class="footer">
@@ -153,11 +173,13 @@
 </div>
 
 <style>
+	/* the menu sets its own type size and leading, as the desktop's does wherever it opens from */
 	.panel {
+		--tucked: max(calc(var(--m-radius) - 4.5px), 0px);
 		display: flex;
 		flex-direction: column;
-		gap: 3.5px;
-		padding: 3.5px;
+		gap: 3px;
+		padding: 3px;
 		border: 1px solid var(--m-border);
 		border-radius: var(--m-radius);
 		background: var(--m-popover);
@@ -166,23 +188,22 @@
 			0 4px 6px -1px rgb(0 0 0 / 0.1),
 			0 2px 4px -2px rgb(0 0 0 / 0.1);
 		font-size: 14px;
-		line-height: 1.25;
-		animation: rise 250ms cubic-bezier(0.16, 1, 0.3, 1);
+		line-height: 1.618;
+		white-space: nowrap;
 	}
 
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: scale(0.99);
-			filter: blur(1.5px);
-		}
+	/* with the blur on, the panel is a little see-through over a frost of what it covers */
+	.panel.glass {
+		background: color-mix(in srgb, var(--m-popover) 82%, transparent);
+		backdrop-filter: blur(8px);
 	}
 
 	.tiles {
 		display: flex;
-		gap: 3.5px;
+		gap: 3px;
 	}
 
+	/* a ghost button sharing the row evenly, filled only while it is on */
 	.tile {
 		display: flex;
 		flex: 1;
@@ -191,14 +212,11 @@
 		justify-content: center;
 		height: 32px;
 		border: 0;
-		border-radius: max(calc(var(--m-radius) - 3.5px), 0px);
+		border-radius: var(--tucked);
 		background: none;
 		color: var(--m-popover-foreground);
 		cursor: pointer;
-	}
-
-	.tile:hover:not(:disabled) {
-		background: var(--m-secondary-hover);
+		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
 
 	.tile.active {
@@ -206,9 +224,24 @@
 		color: var(--m-primary);
 	}
 
+	.tile:hover:not(:disabled) {
+		background: var(--m-secondary-hover);
+		transition-duration: 0s;
+	}
+
+	.tile:active:not(:disabled):not(.active) {
+		background: var(--m-secondary-active);
+	}
+
 	.tile:disabled {
-		color: var(--m-muted-foreground);
+		color: color-mix(in srgb, var(--m-muted-foreground) 55%, transparent);
 		cursor: default;
+	}
+
+	.rows {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
 	}
 
 	.search {
@@ -216,7 +249,7 @@
 		margin-bottom: 2px;
 		padding: 0 9px;
 		border: 1px solid var(--m-border);
-		border-radius: max(calc(var(--m-radius) - 3.5px), 0px);
+		border-radius: var(--tucked);
 		background: var(--m-secondary);
 		color: var(--m-foreground);
 		font: inherit;
@@ -225,31 +258,49 @@
 	}
 
 	.separator {
+		flex: none;
 		height: 1px;
-		margin: 3.5px 7px;
+		margin: 3px 7px;
 		background: var(--m-border);
 	}
 
+	/* the fill comes on at once under the pointer and fades out after it leaves */
 	.row {
 		position: relative;
+		border-radius: var(--tucked);
+		cursor: pointer;
+		transition: background-color var(--m-dim) var(--m-ease-out-quad);
+	}
+
+	.row.marked {
+		background: var(--m-secondary-active);
+	}
+
+	.row:hover:not(.disabled),
+	.row.open {
+		background: var(--m-secondary-hover);
+		transition-duration: 0s;
+	}
+
+	.row.disabled {
+		color: var(--m-muted-foreground);
+		cursor: default;
+	}
+
+	/* a row that can be picked shrinks under the pointer the way a button does */
+	.press {
 		display: flex;
 		min-width: 0;
 		align-items: center;
 		justify-content: space-between;
 		gap: 10.5px;
 		padding: 3.5px 10.5px;
-		border-radius: max(calc(var(--m-radius) - 3.5px), 0px);
-		cursor: pointer;
-		white-space: nowrap;
+		line-height: 22px;
 	}
 
-	.row.selected:not(.disabled) {
-		background: var(--m-secondary-hover);
-	}
-
-	.row.disabled {
-		color: var(--m-muted-foreground);
-		cursor: default;
+	.row.detailed .press {
+		padding-top: 7px;
+		padding-bottom: 7px;
 	}
 
 	.main {
@@ -276,6 +327,7 @@
 
 	.detail {
 		font-size: 12px;
+		line-height: 1.25;
 		white-space: normal;
 		color: var(--m-muted-foreground);
 	}
@@ -320,7 +372,7 @@
 		height: 22px;
 		margin-right: -6px;
 		border: 0;
-		border-radius: max(calc(var(--m-radius) - 3.5px), 0px);
+		border-radius: var(--tucked);
 		background: none;
 		color: var(--m-muted-foreground);
 		cursor: pointer;
@@ -342,25 +394,20 @@
 		color: var(--m-muted-foreground);
 	}
 
+	/* a submenu opens beside its row, its first row level with it, on the left when the right has no room */
 	.nested {
 		position: absolute;
-		top: -4.5px;
+		top: -3.5px;
 		left: 100%;
 		z-index: 1;
-		padding-left: 6px;
+		padding-left: 3.5px;
 		cursor: default;
 	}
 
-	.nested.flip {
+	:global(.flip) .nested {
 		right: 100%;
 		left: auto;
-		padding-right: 6px;
+		padding-right: 3.5px;
 		padding-left: 0;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.panel {
-			animation: none;
-		}
 	}
 </style>
