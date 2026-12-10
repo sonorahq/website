@@ -1,0 +1,651 @@
+{
+  "themes": [
+    {
+      "id": "adwaita",
+      "variants": [
+        {
+          "title": "Adwaita Dark",
+          "dir": "adwaita/dark",
+          "shots": {
+            "album": "adwaita/dark/album.png",
+            "menu": "adwaita/dark/menu.png",
+            "home": "adwaita/dark/home.png",
+            "queue": "adwaita/dark/queue.png",
+            "settings": "adwaita/dark/settings.png"
+          },
+          "zooms": {
+            "table": "adwaita/dark/zoom-table.png",
+            "hero": "adwaita/dark/zoom-hero.png",
+            "player": "adwaita/dark/zoom-player.png",
+            "lyrics": "adwaita/dark/zoom-lyrics.png",
+            "menu": "adwaita/dark/zoom-menu.png",
+            "sidebar": "adwaita/dark/zoom-sidebar.png",
+            "queue": "adwaita/dark/zoom-queue.png",
+            "settings": "adwaita/dark/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 5,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 2.74,
+              "fg": "#727272",
+              "bg": "#303030",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "adwaita/dark/zoom-worst-1.png"
+            },
+            {
+              "text": "Promenade",
+              "ratio": 3.5,
+              "fg": "#3584e4",
+              "bg": "#303030",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Search",
+              "ratio": 3.58,
+              "fg": "#9e9e9e",
+              "bg": "#454545",
+              "box": {
+                "x": 102.25,
+                "y": 169.671875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "adwaita/dark/zoom-worst-3.png"
+            },
+            {
+              "text": "Play",
+              "ratio": 3.77,
+              "fg": "#ffffff",
+              "bg": "#3584e4",
+              "box": {
+                "x": 477.5,
+                "y": 257.25,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "adwaita/dark/zoom-worst-2.png"
+            },
+            {
+              "text": "Ctrl",
+              "ratio": 4.25,
+              "fg": "#9e9e9e",
+              "bg": "#3a3a3a",
+              "box": {
+                "x": 872,
+                "y": 151.09375,
+                "width": 19,
+                "height": 14
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "F",
+              "ratio": 4.25,
+              "fg": "#9e9e9e",
+              "bg": "#3a3a3a",
+              "box": {
+                "x": 906,
+                "y": 151.09375,
+                "width": 7,
+                "height": 14
+              },
+              "scene": "settings"
+            }
+          ]
+        },
+        {
+          "title": "Adwaita Light",
+          "dir": "adwaita/light",
+          "shots": {
+            "album": "adwaita/light/album.png",
+            "menu": "adwaita/light/menu.png",
+            "home": "adwaita/light/home.png",
+            "queue": "adwaita/light/queue.png",
+            "settings": "adwaita/light/settings.png"
+          },
+          "zooms": {
+            "table": "adwaita/light/zoom-table.png",
+            "hero": "adwaita/light/zoom-hero.png",
+            "player": "adwaita/light/zoom-player.png",
+            "lyrics": "adwaita/light/zoom-lyrics.png",
+            "menu": "adwaita/light/zoom-menu.png",
+            "sidebar": "adwaita/light/zoom-sidebar.png",
+            "queue": "adwaita/light/zoom-queue.png",
+            "settings": "adwaita/light/zoom-settings.png"
+          },
+          "unreadable": 1,
+          "low": 38,
+          "spots": [
+            {
+              "text": "By yon bonnie banks and by yon bonnie br",
+              "ratio": 2.16,
+              "fg": "#a1a1a2",
+              "bg": "#ebebed",
+              "box": {
+                "x": 980.8333129882812,
+                "y": 332.04998779296875,
+                "width": 190.90484619140625,
+                "height": 70.11907958984375
+              },
+              "scene": "album",
+              "zoom": "adwaita/light/zoom-worst-1.png"
+            },
+            {
+              "text": "Promenade",
+              "ratio": 3.17,
+              "fg": "#3584e4",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1032.5,
+                "y": 413.75,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Search",
+              "ratio": 3.35,
+              "fg": "#707070",
+              "bg": "#d4d4d6",
+              "box": {
+                "x": 102.25,
+                "y": 169.671875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home"
+            },
+            {
+              "text": "Play",
+              "ratio": 3.77,
+              "fg": "#ffffff",
+              "bg": "#3584e4",
+              "box": {
+                "x": 477.5,
+                "y": 257.25,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "adwaita/light/zoom-worst-2.png"
+            },
+            {
+              "text": "Ctrl",
+              "ratio": 3.97,
+              "fg": "#707070",
+              "bg": "#e6e6e6",
+              "box": {
+                "x": 872,
+                "y": 151.09375,
+                "width": 19,
+                "height": 14
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "F",
+              "ratio": 3.97,
+              "fg": "#707070",
+              "bg": "#e6e6e6",
+              "box": {
+                "x": 906,
+                "y": 151.09375,
+                "width": 7,
+                "height": 14
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "Home",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 102.25,
+                "y": 134.171875,
+                "width": 38,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "adwaita/light/zoom-worst-3.png"
+            },
+            {
+              "text": "Search",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 102.25,
+                "y": 169.671875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Recents",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 102.25,
+                "y": 205.171875,
+                "width": 53,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Library",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 77.5,
+                "y": 247.296875,
+                "width": 41,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Songs",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 102.25,
+                "y": 278.171875,
+                "width": 41,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Albums",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 102.25,
+                "y": 313.671875,
+                "width": 49,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Artists",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 102.25,
+                "y": 349.171875,
+                "width": 42,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Playlists",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 102.25,
+                "y": 384.671875,
+                "width": 53,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Pinned",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 88,
+                "y": 434.796875,
+                "width": 39,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Quiet Hours",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 120,
+                "y": 469.75,
+                "width": 77,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Playlist",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 120,
+                "y": 489.25,
+                "width": 41,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Suite bergamasque",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 120,
+                "y": 525.25,
+                "width": 128,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Album",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 120,
+                "y": 544.75,
+                "width": 36,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Frédéric Chopin",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 120,
+                "y": 580.75,
+                "width": 104,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Artist",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 120,
+                "y": 600.25,
+                "width": 30,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "The Four Seasons",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 120,
+                "y": 636.25,
+                "width": 116,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Lyrics",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 978,
+                "y": 125.296875,
+                "width": 35,
+                "height": 15
+              },
+              "scene": "album"
+            },
+            {
+              "text": "Queue",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 978,
+                "y": 125.296875,
+                "width": 37,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Clear",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1177,
+                "y": 124.484375,
+                "width": 33,
+                "height": 16
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "History",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 985,
+                "y": 228.09375,
+                "width": 42,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Morning Mood",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1032.5,
+                "y": 257.75,
+                "width": 96,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Edvard Grieg",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1032.5,
+                "y": 277.25,
+                "width": 74,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Spring, I. Allegro",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1032.5,
+                "y": 309.75,
+                "width": 109,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Antonio Vivaldi",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1032.5,
+                "y": 329.25,
+                "width": 84,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Now playing",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 985,
+                "y": 384.09375,
+                "width": 71,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "·",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1059.5,
+                "y": 384.09375,
+                "width": 4,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "From",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1067,
+                "y": 384.09375,
+                "width": 30,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Modest Mussorgsky",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1032.5,
+                "y": 433.25,
+                "width": 114,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Up next",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 985,
+                "y": 488.09375,
+                "width": 44,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Claude Debussy",
+              "ratio": 4.16,
+              "fg": "#707070",
+              "bg": "#ebebed",
+              "box": {
+                "x": 1032.5,
+                "y": 537.25,
+                "width": 92,
+                "height": 15
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "Traditional",
+              "ratio": 4.42,
+              "fg": "#707070",
+              "bg": "#f2f2f2",
+              "box": {
+                "x": 602.90625,
+                "y": 472.171875,
+                "width": 68,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "46,330,915",
+              "ratio": 4.42,
+              "fg": "#707070",
+              "bg": "#f2f2f2",
+              "box": {
+                "x": 754,
+                "y": 472.171875,
+                "width": 76,
+                "height": 17
+              },
+              "scene": "album"
+            },
+            {
+              "text": "4:27",
+              "ratio": 4.42,
+              "fg": "#707070",
+              "bg": "#f2f2f2",
+              "box": {
+                "x": 931,
+                "y": 472.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
