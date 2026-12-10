@@ -17,6 +17,7 @@ export const flags = new Map([
 	['pt-BR', 'br'],
 	['pt-PT', 'pt'],
 	['zh-CN', 'cn'],
+	['zh-TW', 'tw'],
 	['tr', 'tr'],
 	['sq', 'al'],
 	['ko', 'kr'],
