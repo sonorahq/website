@@ -1,0 +1,58 @@
+{
+  "themes": [
+    {
+      "id": "kanagawa-dragon-dark",
+      "variants": [
+        {
+          "title": "Kanagawa Dragon Dark (Blue)",
+          "dir": "kanagawa-dragon-dark/dark-blue",
+          "shots": {
+            "album": "kanagawa-dragon-dark/dark-blue/album.png",
+            "menu": "kanagawa-dragon-dark/dark-blue/menu.png",
+            "home": "kanagawa-dragon-dark/dark-blue/home.png",
+            "queue": "kanagawa-dragon-dark/dark-blue/queue.png",
+            "settings": "kanagawa-dragon-dark/dark-blue/settings.png"
+          },
+          "zooms": {
+            "table": "kanagawa-dragon-dark/dark-blue/zoom-table.png",
+            "hero": "kanagawa-dragon-dark/dark-blue/zoom-hero.png",
+            "player": "kanagawa-dragon-dark/dark-blue/zoom-player.png",
+            "lyrics": "kanagawa-dragon-dark/dark-blue/zoom-lyrics.png",
+            "menu": "kanagawa-dragon-dark/dark-blue/zoom-menu.png",
+            "sidebar": "kanagawa-dragon-dark/dark-blue/zoom-sidebar.png",
+            "queue": "kanagawa-dragon-dark/dark-blue/zoom-queue.png",
+            "settings": "kanagawa-dragon-dark/dark-blue/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Kanagawa Dragon Dark (Orange)",
+          "dir": "kanagawa-dragon-dark/dark-orange",
+          "shots": {
+            "album": "kanagawa-dragon-dark/dark-orange/album.png",
+            "menu": "kanagawa-dragon-dark/dark-orange/menu.png",
+            "home": "kanagawa-dragon-dark/dark-orange/home.png",
+            "queue": "kanagawa-dragon-dark/dark-orange/queue.png",
+            "settings": "kanagawa-dragon-dark/dark-orange/settings.png"
+          },
+          "zooms": {
+            "table": "kanagawa-dragon-dark/dark-orange/zoom-table.png",
+            "hero": "kanagawa-dragon-dark/dark-orange/zoom-hero.png",
+            "player": "kanagawa-dragon-dark/dark-orange/zoom-player.png",
+            "lyrics": "kanagawa-dragon-dark/dark-orange/zoom-lyrics.png",
+            "menu": "kanagawa-dragon-dark/dark-orange/zoom-menu.png",
+            "sidebar": "kanagawa-dragon-dark/dark-orange/zoom-sidebar.png",
+            "queue": "kanagawa-dragon-dark/dark-orange/zoom-queue.png",
+            "settings": "kanagawa-dragon-dark/dark-orange/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
