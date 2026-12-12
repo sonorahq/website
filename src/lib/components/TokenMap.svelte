@@ -48,6 +48,8 @@
 	const ROW = 22;
 	/** How long the DOM must sit still before the screen is scanned again. */
 	const SETTLE = 450;
+	/** How long a scroll outside the mock must rest before the labels pick their spots again. */
+	const REST = 150;
 	/** The most uses per token that compete for its label's spot. */
 	const CANDIDATES = 48;
 	/** Where along an edge its spots lie. */
@@ -91,6 +93,7 @@
 	let scanning = 0;
 	let settle = 0;
 	let queued = 0;
+	let resting = 0;
 
 	const margin = $derived(labels ? MARGIN : 0);
 
@@ -103,23 +106,38 @@
 		watch.observe(root.querySelector('.below')!, watching);
 		const resized = new ResizeObserver(() => place());
 		resized.observe(root);
-		const scrolled = () => place();
-		document.addEventListener('scroll', scrolled, true);
+		// the labels ride along when the page around the mock scrolls, so only a scroll inside it moves them off their spots
+		const scrolled = (event: Event) => {
+			clearTimeout(resting);
+			if (root.contains(event.target as Node)) place();
+			else resting = window.setTimeout(place, REST);
+		};
+		document.addEventListener('scroll', scrolled, { capture: true, passive: true });
 		requestAnimationFrame(scan);
 		return () => {
 			watch.disconnect();
 			resized.disconnect();
 			document.removeEventListener('scroll', scrolled, true);
 			clearTimeout(settle);
+			clearTimeout(resting);
 			cancelAnimationFrame(queued);
 			scanning++;
 		};
 	});
 
 	$effect(() => {
-		void focus;
 		void labels;
 		place();
+	});
+
+	/** A new focus moves only the outlines, so it skips the hit testing that places the labels. */
+	$effect(() => {
+		void focus;
+		const next = requestAnimationFrame(() => {
+			const view = measure();
+			if (view) outline(view);
+		});
+		return () => cancelAnimationFrame(next);
 	});
 
 	/** New colours can land in the middle of a scan and spoil its reads, so every change scans again. */
@@ -256,24 +274,54 @@
 		queued = requestAnimationFrame(layout);
 	}
 
-	function layout() {
-		const root = frame;
+	type View = {
+		origin: DOMRect;
+		rects: DOMRect[];
+		clip: (element: Element) => Box | null;
+	};
+
+	/** Where the map and its regions sit on screen now, with a way to find how much of an element shows. */
+	function measure(): View | null {
 		const roots = regions();
-		if (!root || !roots.length) return;
-		const origin = root.getBoundingClientRect();
+		if (!frame || !roots.length) return null;
+		const origin = frame.getBoundingClientRect();
 		const rects = roots.map((region) => region.getBoundingClientRect());
+		const clips = new Map<Element, DOMRect | null>();
+		const clip = (element: Element): Box | null => {
+			const at = roots.findIndex((region) => region === element || region.contains(element));
+			return at < 0 ? null : visible(element, roots[at], rects[at], clips);
+		};
+		return { origin, rects, clip };
+	}
+
+	/** Outlines every use of the focused token that shows. */
+	function outline({ origin, clip }: View) {
+		const list = focus ? (uses.get(focus) ?? []) : [];
+		const boxes: Box[] = [];
+		for (const use of list) {
+			if (boxes.length >= OUTLINES) break;
+			const box = clip(use.element);
+			if (!box) continue;
+			boxes.push({
+				x: box.x - origin.left,
+				y: box.y - origin.top,
+				width: box.width,
+				height: box.height
+			});
+		}
+		outlines = boxes;
+	}
+
+	function layout() {
+		const view = measure();
+		if (!view) return;
+		const { origin, rects, clip } = view;
 		const bounds = new DOMRect(
 			Math.min(...rects.map((rect) => rect.left)),
 			Math.min(...rects.map((rect) => rect.top)),
 			Math.max(...rects.map((rect) => rect.right)) - Math.min(...rects.map((rect) => rect.left)),
 			Math.max(...rects.map((rect) => rect.bottom)) - Math.min(...rects.map((rect) => rect.top))
 		);
-		const clips = new Map<Element, DOMRect | null>();
-		const clip = (element: Element): Box | null => {
-			const at = roots.findIndex((region) => region === element || region.contains(element));
-			return at < 0 ? null : visible(element, roots[at], rects[at], clips);
-		};
-
 		const spots = new Map<string, Spot[]>();
 		for (const [token, list] of uses) {
 			const found: Spot[] = [];
@@ -328,20 +376,7 @@
 		anchors = kept;
 		placed = labels ? stack(chosen, bounds.top - origin.top, bounds.bottom - origin.top) : [];
 
-		const list = focus ? (uses.get(focus) ?? []) : [];
-		const boxes: Box[] = [];
-		for (const use of list) {
-			if (boxes.length >= OUTLINES) break;
-			const box = clip(use.element);
-			if (!box) continue;
-			boxes.push({
-				x: box.x - origin.left,
-				y: box.y - origin.top,
-				width: box.width,
-				height: box.height
-			});
-		}
-		outlines = boxes;
+		outline(view);
 		if (scanned) loaded = true;
 	}
 
