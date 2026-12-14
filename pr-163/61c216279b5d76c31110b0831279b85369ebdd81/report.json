@@ -1,0 +1,34 @@
+{
+  "themes": [
+    {
+      "id": "voodoo-grape",
+      "variants": [
+        {
+          "title": "Voodoo Grape",
+          "dir": "voodoo-grape/voodoo-grape",
+          "shots": {
+            "album": "voodoo-grape/voodoo-grape/album.png",
+            "menu": "voodoo-grape/voodoo-grape/menu.png",
+            "home": "voodoo-grape/voodoo-grape/home.png",
+            "queue": "voodoo-grape/voodoo-grape/queue.png",
+            "settings": "voodoo-grape/voodoo-grape/settings.png"
+          },
+          "zooms": {
+            "table": "voodoo-grape/voodoo-grape/zoom-table.png",
+            "hero": "voodoo-grape/voodoo-grape/zoom-hero.png",
+            "player": "voodoo-grape/voodoo-grape/zoom-player.png",
+            "lyrics": "voodoo-grape/voodoo-grape/zoom-lyrics.png",
+            "menu": "voodoo-grape/voodoo-grape/zoom-menu.png",
+            "sidebar": "voodoo-grape/voodoo-grape/zoom-sidebar.png",
+            "queue": "voodoo-grape/voodoo-grape/zoom-queue.png",
+            "settings": "voodoo-grape/voodoo-grape/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
