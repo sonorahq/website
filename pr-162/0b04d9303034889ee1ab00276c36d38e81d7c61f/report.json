@@ -1,0 +1,58 @@
+{
+  "themes": [
+    {
+      "id": "karawang",
+      "variants": [
+        {
+          "title": "Karawang Pakisjaya",
+          "dir": "karawang/pakisjaya",
+          "shots": {
+            "album": "karawang/pakisjaya/album.png",
+            "menu": "karawang/pakisjaya/menu.png",
+            "home": "karawang/pakisjaya/home.png",
+            "queue": "karawang/pakisjaya/queue.png",
+            "settings": "karawang/pakisjaya/settings.png"
+          },
+          "zooms": {
+            "table": "karawang/pakisjaya/zoom-table.png",
+            "hero": "karawang/pakisjaya/zoom-hero.png",
+            "player": "karawang/pakisjaya/zoom-player.png",
+            "lyrics": "karawang/pakisjaya/zoom-lyrics.png",
+            "menu": "karawang/pakisjaya/zoom-menu.png",
+            "sidebar": "karawang/pakisjaya/zoom-sidebar.png",
+            "queue": "karawang/pakisjaya/zoom-queue.png",
+            "settings": "karawang/pakisjaya/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Karawang Sanggabuana",
+          "dir": "karawang/sanggabuana",
+          "shots": {
+            "album": "karawang/sanggabuana/album.png",
+            "menu": "karawang/sanggabuana/menu.png",
+            "home": "karawang/sanggabuana/home.png",
+            "queue": "karawang/sanggabuana/queue.png",
+            "settings": "karawang/sanggabuana/settings.png"
+          },
+          "zooms": {
+            "table": "karawang/sanggabuana/zoom-table.png",
+            "hero": "karawang/sanggabuana/zoom-hero.png",
+            "player": "karawang/sanggabuana/zoom-player.png",
+            "lyrics": "karawang/sanggabuana/zoom-lyrics.png",
+            "menu": "karawang/sanggabuana/zoom-menu.png",
+            "sidebar": "karawang/sanggabuana/zoom-sidebar.png",
+            "queue": "karawang/sanggabuana/zoom-queue.png",
+            "settings": "karawang/sanggabuana/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
