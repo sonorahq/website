@@ -1,0 +1,103 @@
+{
+  "themes": [
+    {
+      "id": "xmas",
+      "variants": [
+        {
+          "title": "xmas",
+          "dir": "xmas/xmas",
+          "shots": {
+            "album": "xmas/xmas/album.png",
+            "menu": "xmas/xmas/menu.png",
+            "home": "xmas/xmas/home.png",
+            "queue": "xmas/xmas/queue.png",
+            "settings": "xmas/xmas/settings.png"
+          },
+          "zooms": {
+            "table": "xmas/xmas/zoom-table.png",
+            "hero": "xmas/xmas/zoom-hero.png",
+            "player": "xmas/xmas/zoom-player.png",
+            "lyrics": "xmas/xmas/zoom-lyrics.png",
+            "menu": "xmas/xmas/zoom-menu.png",
+            "sidebar": "xmas/xmas/zoom-sidebar.png",
+            "queue": "xmas/xmas/zoom-queue.png",
+            "settings": "xmas/xmas/zoom-settings.png"
+          },
+          "unreadable": 3,
+          "low": 2,
+          "spots": [
+            {
+              "text": "#",
+              "ratio": 2.96,
+              "fg": "#5e5e5e",
+              "bg": "#270202",
+              "box": {
+                "x": 267.5,
+                "y": 392.171875,
+                "width": 9,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "xmas/xmas/zoom-worst-1.png"
+            },
+            {
+              "text": "Title",
+              "ratio": 2.96,
+              "fg": "#5e5e5e",
+              "bg": "#270202",
+              "box": {
+                "x": 302,
+                "y": 392.171875,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "xmas/xmas/zoom-worst-2.png"
+            },
+            {
+              "text": "Plays",
+              "ratio": 2.96,
+              "fg": "#5e5e5e",
+              "bg": "#270202",
+              "box": {
+                "x": 749,
+                "y": 392.171875,
+                "width": 35,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "xmas/xmas/zoom-worst-3.png"
+            },
+            {
+              "text": "Promenade",
+              "ratio": 3.12,
+              "fg": "#057d2f",
+              "bg": "#450505",
+              "box": {
+                "x": 1033.5,
+                "y": 269.078125,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue"
+            },
+            {
+              "text": "/",
+              "ratio": 3.98,
+              "fg": "#e1c7cc",
+              "bg": "#9c4255",
+              "box": {
+                "x": 908,
+                "y": 150.109375,
+                "width": 4,
+                "height": 14
+              },
+              "scene": "settings"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
