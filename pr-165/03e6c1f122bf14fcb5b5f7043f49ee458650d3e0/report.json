@@ -1,0 +1,34 @@
+{
+  "themes": [
+    {
+      "id": "xeynon-theme",
+      "variants": [
+        {
+          "title": "My theme",
+          "dir": "xeynon-theme/xeynon-theme",
+          "shots": {
+            "album": "xeynon-theme/xeynon-theme/album.png",
+            "menu": "xeynon-theme/xeynon-theme/menu.png",
+            "home": "xeynon-theme/xeynon-theme/home.png",
+            "queue": "xeynon-theme/xeynon-theme/queue.png",
+            "settings": "xeynon-theme/xeynon-theme/settings.png"
+          },
+          "zooms": {
+            "table": "xeynon-theme/xeynon-theme/zoom-table.png",
+            "hero": "xeynon-theme/xeynon-theme/zoom-hero.png",
+            "player": "xeynon-theme/xeynon-theme/zoom-player.png",
+            "lyrics": "xeynon-theme/xeynon-theme/zoom-lyrics.png",
+            "menu": "xeynon-theme/xeynon-theme/zoom-menu.png",
+            "sidebar": "xeynon-theme/xeynon-theme/zoom-sidebar.png",
+            "queue": "xeynon-theme/xeynon-theme/zoom-queue.png",
+            "settings": "xeynon-theme/xeynon-theme/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
