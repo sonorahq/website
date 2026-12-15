@@ -1,0 +1,90 @@
+{
+  "themes": [
+    {
+      "id": "ourokronii",
+      "variants": [
+        {
+          "title": "kronii",
+          "dir": "ourokronii/ourokronii",
+          "shots": {
+            "album": "ourokronii/ourokronii/album.png",
+            "menu": "ourokronii/ourokronii/menu.png",
+            "home": "ourokronii/ourokronii/home.png",
+            "queue": "ourokronii/ourokronii/queue.png",
+            "settings": "ourokronii/ourokronii/settings.png"
+          },
+          "zooms": {
+            "table": "ourokronii/ourokronii/zoom-table.png",
+            "hero": "ourokronii/ourokronii/zoom-hero.png",
+            "player": "ourokronii/ourokronii/zoom-player.png",
+            "lyrics": "ourokronii/ourokronii/zoom-lyrics.png",
+            "menu": "ourokronii/ourokronii/zoom-menu.png",
+            "sidebar": "ourokronii/ourokronii/zoom-sidebar.png",
+            "queue": "ourokronii/ourokronii/zoom-queue.png",
+            "settings": "ourokronii/ourokronii/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 4,
+          "spots": [
+            {
+              "text": "#",
+              "ratio": 3.18,
+              "fg": "#636363",
+              "bg": "#000a36",
+              "box": {
+                "x": 267.5,
+                "y": 392.171875,
+                "width": 9,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "ourokronii/ourokronii/zoom-worst-1.png"
+            },
+            {
+              "text": "Title",
+              "ratio": 3.18,
+              "fg": "#636363",
+              "bg": "#000a36",
+              "box": {
+                "x": 302,
+                "y": 392.171875,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "ourokronii/ourokronii/zoom-worst-2.png"
+            },
+            {
+              "text": "Plays",
+              "ratio": 3.18,
+              "fg": "#636363",
+              "bg": "#000a36",
+              "box": {
+                "x": 749,
+                "y": 392.171875,
+                "width": 35,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "ourokronii/ourokronii/zoom-worst-3.png"
+            },
+            {
+              "text": "/",
+              "ratio": 4.27,
+              "fg": "#c0c2ba",
+              "bg": "#515541",
+              "box": {
+                "x": 908,
+                "y": 150.109375,
+                "width": 4,
+                "height": 14
+              },
+              "scene": "settings"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
