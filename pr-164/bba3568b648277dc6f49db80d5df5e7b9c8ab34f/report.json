@@ -1,0 +1,34 @@
+{
+  "themes": [
+    {
+      "id": "autumn-sunset",
+      "variants": [
+        {
+          "title": "Autumn Sunset",
+          "dir": "autumn-sunset/autumn-sunset",
+          "shots": {
+            "album": "autumn-sunset/autumn-sunset/album.png",
+            "menu": "autumn-sunset/autumn-sunset/menu.png",
+            "home": "autumn-sunset/autumn-sunset/home.png",
+            "queue": "autumn-sunset/autumn-sunset/queue.png",
+            "settings": "autumn-sunset/autumn-sunset/settings.png"
+          },
+          "zooms": {
+            "table": "autumn-sunset/autumn-sunset/zoom-table.png",
+            "hero": "autumn-sunset/autumn-sunset/zoom-hero.png",
+            "player": "autumn-sunset/autumn-sunset/zoom-player.png",
+            "lyrics": "autumn-sunset/autumn-sunset/zoom-lyrics.png",
+            "menu": "autumn-sunset/autumn-sunset/zoom-menu.png",
+            "sidebar": "autumn-sunset/autumn-sunset/zoom-sidebar.png",
+            "queue": "autumn-sunset/autumn-sunset/zoom-queue.png",
+            "settings": "autumn-sunset/autumn-sunset/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
