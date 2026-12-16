@@ -1,0 +1,97 @@
+{
+  "themes": [
+    {
+      "id": "soundcloud",
+      "variants": [
+        {
+          "title": "SoundCloud Dark",
+          "dir": "soundcloud/dark",
+          "shots": {
+            "album": "soundcloud/dark/album.png",
+            "menu": "soundcloud/dark/menu.png",
+            "home": "soundcloud/dark/home.png",
+            "queue": "soundcloud/dark/queue.png",
+            "settings": "soundcloud/dark/settings.png"
+          },
+          "zooms": {
+            "table": "soundcloud/dark/zoom-table.png",
+            "hero": "soundcloud/dark/zoom-hero.png",
+            "player": "soundcloud/dark/zoom-player.png",
+            "lyrics": "soundcloud/dark/zoom-lyrics.png",
+            "menu": "soundcloud/dark/zoom-menu.png",
+            "sidebar": "soundcloud/dark/zoom-sidebar.png",
+            "queue": "soundcloud/dark/zoom-queue.png",
+            "settings": "soundcloud/dark/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "SoundCloud Light",
+          "dir": "soundcloud/light",
+          "shots": {
+            "album": "soundcloud/light/album.png",
+            "menu": "soundcloud/light/menu.png",
+            "home": "soundcloud/light/home.png",
+            "queue": "soundcloud/light/queue.png",
+            "settings": "soundcloud/light/settings.png"
+          },
+          "zooms": {
+            "table": "soundcloud/light/zoom-table.png",
+            "hero": "soundcloud/light/zoom-hero.png",
+            "player": "soundcloud/light/zoom-player.png",
+            "lyrics": "soundcloud/light/zoom-lyrics.png",
+            "menu": "soundcloud/light/zoom-menu.png",
+            "sidebar": "soundcloud/light/zoom-sidebar.png",
+            "queue": "soundcloud/light/zoom-queue.png",
+            "settings": "soundcloud/light/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Promenade",
+              "ratio": 3.02,
+              "fg": "#ff5500",
+              "bg": "#f8f8f8",
+              "box": {
+                "x": 1033.5,
+                "y": 269.078125,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue",
+              "zoom": "soundcloud/light/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "SoundCloud OLED",
+          "dir": "soundcloud/oled",
+          "shots": {
+            "album": "soundcloud/oled/album.png",
+            "menu": "soundcloud/oled/menu.png",
+            "home": "soundcloud/oled/home.png",
+            "queue": "soundcloud/oled/queue.png",
+            "settings": "soundcloud/oled/settings.png"
+          },
+          "zooms": {
+            "table": "soundcloud/oled/zoom-table.png",
+            "hero": "soundcloud/oled/zoom-hero.png",
+            "player": "soundcloud/oled/zoom-player.png",
+            "lyrics": "soundcloud/oled/zoom-lyrics.png",
+            "menu": "soundcloud/oled/zoom-menu.png",
+            "sidebar": "soundcloud/oled/zoom-sidebar.png",
+            "queue": "soundcloud/oled/zoom-queue.png",
+            "settings": "soundcloud/oled/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
