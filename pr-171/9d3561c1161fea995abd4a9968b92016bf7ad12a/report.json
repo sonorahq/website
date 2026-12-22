@@ -1,0 +1,87 @@
+{
+  "themes": [
+    {
+      "id": "synthwave-electric",
+      "variants": [
+        {
+          "title": "Synthwave Electric Dark",
+          "dir": "synthwave-electric/dark",
+          "shots": {
+            "album": "synthwave-electric/dark/album.png",
+            "menu": "synthwave-electric/dark/menu.png",
+            "home": "synthwave-electric/dark/home.png",
+            "queue": "synthwave-electric/dark/queue.png",
+            "settings": "synthwave-electric/dark/settings.png"
+          },
+          "zooms": {
+            "table": "synthwave-electric/dark/zoom-table.png",
+            "hero": "synthwave-electric/dark/zoom-hero.png",
+            "player": "synthwave-electric/dark/zoom-player.png",
+            "lyrics": "synthwave-electric/dark/zoom-lyrics.png",
+            "menu": "synthwave-electric/dark/zoom-menu.png",
+            "sidebar": "synthwave-electric/dark/zoom-sidebar.png",
+            "queue": "synthwave-electric/dark/zoom-queue.png",
+            "settings": "synthwave-electric/dark/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Synthwave Electric Light",
+          "dir": "synthwave-electric/light",
+          "shots": {
+            "album": "synthwave-electric/light/album.png",
+            "menu": "synthwave-electric/light/menu.png",
+            "home": "synthwave-electric/light/home.png",
+            "queue": "synthwave-electric/light/queue.png",
+            "settings": "synthwave-electric/light/settings.png"
+          },
+          "zooms": {
+            "table": "synthwave-electric/light/zoom-table.png",
+            "hero": "synthwave-electric/light/zoom-hero.png",
+            "player": "synthwave-electric/light/zoom-player.png",
+            "lyrics": "synthwave-electric/light/zoom-lyrics.png",
+            "menu": "synthwave-electric/light/zoom-menu.png",
+            "sidebar": "synthwave-electric/light/zoom-sidebar.png",
+            "queue": "synthwave-electric/light/zoom-queue.png",
+            "settings": "synthwave-electric/light/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 2,
+          "spots": [
+            {
+              "text": "Promenade",
+              "ratio": 4.18,
+              "fg": "#cc5200",
+              "bg": "#fff8f0",
+              "box": {
+                "x": 1033.5,
+                "y": 269.078125,
+                "width": 75,
+                "height": 17
+              },
+              "scene": "queue",
+              "zoom": "synthwave-electric/light/zoom-worst-2.png"
+            },
+            {
+              "text": "Play",
+              "ratio": 4.4,
+              "fg": "#ffffff",
+              "bg": "#cc5200",
+              "box": {
+                "x": 476.5,
+                "y": 340.25,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "synthwave-electric/light/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
