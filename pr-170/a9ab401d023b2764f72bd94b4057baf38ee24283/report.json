@@ -1,0 +1,202 @@
+{
+  "themes": [
+    {
+      "id": "echora",
+      "variants": [
+        {
+          "title": "Echora Bloom",
+          "dir": "echora/bloom",
+          "shots": {
+            "album": "echora/bloom/album.png",
+            "menu": "echora/bloom/menu.png",
+            "home": "echora/bloom/home.png",
+            "queue": "echora/bloom/queue.png",
+            "settings": "echora/bloom/settings.png"
+          },
+          "zooms": {
+            "table": "echora/bloom/zoom-table.png",
+            "hero": "echora/bloom/zoom-hero.png",
+            "player": "echora/bloom/zoom-player.png",
+            "lyrics": "echora/bloom/zoom-lyrics.png",
+            "menu": "echora/bloom/zoom-menu.png",
+            "sidebar": "echora/bloom/zoom-sidebar.png",
+            "queue": "echora/bloom/zoom-queue.png",
+            "settings": "echora/bloom/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Echora Cherry",
+          "dir": "echora/cherry",
+          "shots": {
+            "album": "echora/cherry/album.png",
+            "menu": "echora/cherry/menu.png",
+            "home": "echora/cherry/home.png",
+            "queue": "echora/cherry/queue.png",
+            "settings": "echora/cherry/settings.png"
+          },
+          "zooms": {
+            "table": "echora/cherry/zoom-table.png",
+            "hero": "echora/cherry/zoom-hero.png",
+            "player": "echora/cherry/zoom-player.png",
+            "lyrics": "echora/cherry/zoom-lyrics.png",
+            "menu": "echora/cherry/zoom-menu.png",
+            "sidebar": "echora/cherry/zoom-sidebar.png",
+            "queue": "echora/cherry/zoom-queue.png",
+            "settings": "echora/cherry/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Echora Cloud",
+          "dir": "echora/cloud",
+          "shots": {
+            "album": "echora/cloud/album.png",
+            "menu": "echora/cloud/menu.png",
+            "home": "echora/cloud/home.png",
+            "queue": "echora/cloud/queue.png",
+            "settings": "echora/cloud/settings.png"
+          },
+          "zooms": {
+            "table": "echora/cloud/zoom-table.png",
+            "hero": "echora/cloud/zoom-hero.png",
+            "player": "echora/cloud/zoom-player.png",
+            "lyrics": "echora/cloud/zoom-lyrics.png",
+            "menu": "echora/cloud/zoom-menu.png",
+            "sidebar": "echora/cloud/zoom-sidebar.png",
+            "queue": "echora/cloud/zoom-queue.png",
+            "settings": "echora/cloud/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Echora Graphite",
+          "dir": "echora/graphite",
+          "shots": {
+            "album": "echora/graphite/album.png",
+            "menu": "echora/graphite/menu.png",
+            "home": "echora/graphite/home.png",
+            "queue": "echora/graphite/queue.png",
+            "settings": "echora/graphite/settings.png"
+          },
+          "zooms": {
+            "table": "echora/graphite/zoom-table.png",
+            "hero": "echora/graphite/zoom-hero.png",
+            "player": "echora/graphite/zoom-player.png",
+            "lyrics": "echora/graphite/zoom-lyrics.png",
+            "menu": "echora/graphite/zoom-menu.png",
+            "sidebar": "echora/graphite/zoom-sidebar.png",
+            "queue": "echora/graphite/zoom-queue.png",
+            "settings": "echora/graphite/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Echora Matcha",
+          "dir": "echora/matcha",
+          "shots": {
+            "album": "echora/matcha/album.png",
+            "menu": "echora/matcha/menu.png",
+            "home": "echora/matcha/home.png",
+            "queue": "echora/matcha/queue.png",
+            "settings": "echora/matcha/settings.png"
+          },
+          "zooms": {
+            "table": "echora/matcha/zoom-table.png",
+            "hero": "echora/matcha/zoom-hero.png",
+            "player": "echora/matcha/zoom-player.png",
+            "lyrics": "echora/matcha/zoom-lyrics.png",
+            "menu": "echora/matcha/zoom-menu.png",
+            "sidebar": "echora/matcha/zoom-sidebar.png",
+            "queue": "echora/matcha/zoom-queue.png",
+            "settings": "echora/matcha/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Echora Midnight",
+          "dir": "echora/midnight",
+          "shots": {
+            "album": "echora/midnight/album.png",
+            "menu": "echora/midnight/menu.png",
+            "home": "echora/midnight/home.png",
+            "queue": "echora/midnight/queue.png",
+            "settings": "echora/midnight/settings.png"
+          },
+          "zooms": {
+            "table": "echora/midnight/zoom-table.png",
+            "hero": "echora/midnight/zoom-hero.png",
+            "player": "echora/midnight/zoom-player.png",
+            "lyrics": "echora/midnight/zoom-lyrics.png",
+            "menu": "echora/midnight/zoom-menu.png",
+            "sidebar": "echora/midnight/zoom-sidebar.png",
+            "queue": "echora/midnight/zoom-queue.png",
+            "settings": "echora/midnight/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Echora Ocean",
+          "dir": "echora/ocean",
+          "shots": {
+            "album": "echora/ocean/album.png",
+            "menu": "echora/ocean/menu.png",
+            "home": "echora/ocean/home.png",
+            "queue": "echora/ocean/queue.png",
+            "settings": "echora/ocean/settings.png"
+          },
+          "zooms": {
+            "table": "echora/ocean/zoom-table.png",
+            "hero": "echora/ocean/zoom-hero.png",
+            "player": "echora/ocean/zoom-player.png",
+            "lyrics": "echora/ocean/zoom-lyrics.png",
+            "menu": "echora/ocean/zoom-menu.png",
+            "sidebar": "echora/ocean/zoom-sidebar.png",
+            "queue": "echora/ocean/zoom-queue.png",
+            "settings": "echora/ocean/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Echora Pearl",
+          "dir": "echora/pearl",
+          "shots": {
+            "album": "echora/pearl/album.png",
+            "menu": "echora/pearl/menu.png",
+            "home": "echora/pearl/home.png",
+            "queue": "echora/pearl/queue.png",
+            "settings": "echora/pearl/settings.png"
+          },
+          "zooms": {
+            "table": "echora/pearl/zoom-table.png",
+            "hero": "echora/pearl/zoom-hero.png",
+            "player": "echora/pearl/zoom-player.png",
+            "lyrics": "echora/pearl/zoom-lyrics.png",
+            "menu": "echora/pearl/zoom-menu.png",
+            "sidebar": "echora/pearl/zoom-sidebar.png",
+            "queue": "echora/pearl/zoom-queue.png",
+            "settings": "echora/pearl/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
