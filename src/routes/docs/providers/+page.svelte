@@ -1,5 +1,6 @@
 <script lang="ts">
 	import MenuPath from '$lib/components/docs/MenuPath.svelte';
+	import Code from '$lib/components/docs/Code.svelte';
 
 	/** The levels each service offers under Streaming quality, best first, as the app labels them. */
 	const qualities = [
@@ -28,6 +29,18 @@
 				'Hi-res: FLAC up to 24-bit 192 kHz. Lossless: FLAC 16-bit 44.1 kHz. High: AAC 320 kbps. Low: AAC 96 kbps.'
 		}
 	];
+
+const exampleMusicFolder = `Artist name
+├── Album name
+│   ├── 01 - Song Title.*
+│   ├── 01 - Song Title.(lrc|ttml)
+│   ├── 02 - Song Title.*
+│   ├── 02 - Song Title.(lrc|ttml)
+│   ├── 03 - Song Title.*
+│   ├── 03 - Song Title.(lrc|ttml)
+│   ├── ...
+│   └── cover.(jpg|jpeg|png)
+└── artist.(jpg|jpeg|png)`;
 </script>
 
 <svelte:head>
@@ -169,6 +182,14 @@
 		on the queue to add its songs.
 	</li>
 </ul>
+<Code label="Example music folder" text={exampleMusicFolder} />
+<p class="note">
+	This file architecture is used to override the tags in the files.
+	<br />
+	Namely, the file names and folder names are used as the song title, track number, album name and artist name.
+	<br />
+	You do not need to follow this if your files already possess the correct tags.
+</p>
 
 <h2 id="radio">Internet radio</h2>
 <p>
