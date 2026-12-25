@@ -1,0 +1,34 @@
+{
+  "themes": [
+    {
+      "id": "crimson-smth",
+      "variants": [
+        {
+          "title": "Crimson smth",
+          "dir": "crimson-smth/crimson-smth",
+          "shots": {
+            "album": "crimson-smth/crimson-smth/album.png",
+            "menu": "crimson-smth/crimson-smth/menu.png",
+            "home": "crimson-smth/crimson-smth/home.png",
+            "queue": "crimson-smth/crimson-smth/queue.png",
+            "settings": "crimson-smth/crimson-smth/settings.png"
+          },
+          "zooms": {
+            "table": "crimson-smth/crimson-smth/zoom-table.png",
+            "hero": "crimson-smth/crimson-smth/zoom-hero.png",
+            "player": "crimson-smth/crimson-smth/zoom-player.png",
+            "lyrics": "crimson-smth/crimson-smth/zoom-lyrics.png",
+            "menu": "crimson-smth/crimson-smth/zoom-menu.png",
+            "sidebar": "crimson-smth/crimson-smth/zoom-sidebar.png",
+            "queue": "crimson-smth/crimson-smth/zoom-queue.png",
+            "settings": "crimson-smth/crimson-smth/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
