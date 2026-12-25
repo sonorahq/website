@@ -1,0 +1,138 @@
+{
+  "themes": [
+    {
+      "id": "tokyonight",
+      "variants": [
+        {
+          "title": "tokyonight moon",
+          "dir": "tokyonight/moon",
+          "shots": {
+            "album": "tokyonight/moon/album.png",
+            "menu": "tokyonight/moon/menu.png",
+            "home": "tokyonight/moon/home.png",
+            "queue": "tokyonight/moon/queue.png",
+            "settings": "tokyonight/moon/settings.png"
+          },
+          "zooms": {
+            "table": "tokyonight/moon/zoom-table.png",
+            "hero": "tokyonight/moon/zoom-hero.png",
+            "player": "tokyonight/moon/zoom-player.png",
+            "lyrics": "tokyonight/moon/zoom-lyrics.png",
+            "menu": "tokyonight/moon/zoom-menu.png",
+            "sidebar": "tokyonight/moon/zoom-sidebar.png",
+            "queue": "tokyonight/moon/zoom-queue.png",
+            "settings": "tokyonight/moon/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 4,
+          "spots": [
+            {
+              "text": "/",
+              "ratio": 3.36,
+              "fg": "#848dba",
+              "bg": "#363b5b",
+              "box": {
+                "x": 908,
+                "y": 150.109375,
+                "width": 4,
+                "height": 14
+              },
+              "scene": "settings"
+            },
+            {
+              "text": "46,330,915",
+              "ratio": 4.09,
+              "fg": "#848dba",
+              "bg": "#2b2f46",
+              "box": {
+                "x": 749,
+                "y": 590.171875,
+                "width": 76,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "tokyonight/moon/zoom-worst-1.png"
+            },
+            {
+              "text": "4:27",
+              "ratio": 4.09,
+              "fg": "#848dba",
+              "bg": "#2b2f46",
+              "box": {
+                "x": 926,
+                "y": 590.171875,
+                "width": 31,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "tokyonight/moon/zoom-worst-2.png"
+            },
+            {
+              "text": "Search",
+              "ratio": 4.16,
+              "fg": "#848dba",
+              "bg": "#2a2d44",
+              "box": {
+                "x": 101.75,
+                "y": 166.671875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "tokyonight/moon/zoom-worst-3.png"
+            }
+          ]
+        },
+        {
+          "title": "tokyonight night",
+          "dir": "tokyonight/night",
+          "shots": {
+            "album": "tokyonight/night/album.png",
+            "menu": "tokyonight/night/menu.png",
+            "home": "tokyonight/night/home.png",
+            "queue": "tokyonight/night/queue.png",
+            "settings": "tokyonight/night/settings.png"
+          },
+          "zooms": {
+            "table": "tokyonight/night/zoom-table.png",
+            "hero": "tokyonight/night/zoom-hero.png",
+            "player": "tokyonight/night/zoom-player.png",
+            "lyrics": "tokyonight/night/zoom-lyrics.png",
+            "menu": "tokyonight/night/zoom-menu.png",
+            "sidebar": "tokyonight/night/zoom-sidebar.png",
+            "queue": "tokyonight/night/zoom-queue.png",
+            "settings": "tokyonight/night/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "tokyonight storm",
+          "dir": "tokyonight/storm",
+          "shots": {
+            "album": "tokyonight/storm/album.png",
+            "menu": "tokyonight/storm/menu.png",
+            "home": "tokyonight/storm/home.png",
+            "queue": "tokyonight/storm/queue.png",
+            "settings": "tokyonight/storm/settings.png"
+          },
+          "zooms": {
+            "table": "tokyonight/storm/zoom-table.png",
+            "hero": "tokyonight/storm/zoom-hero.png",
+            "player": "tokyonight/storm/zoom-player.png",
+            "lyrics": "tokyonight/storm/zoom-lyrics.png",
+            "menu": "tokyonight/storm/zoom-menu.png",
+            "sidebar": "tokyonight/storm/zoom-sidebar.png",
+            "queue": "tokyonight/storm/zoom-queue.png",
+            "settings": "tokyonight/storm/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
