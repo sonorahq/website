@@ -1,0 +1,34 @@
+{
+  "themes": [
+    {
+      "id": "sky-glass",
+      "variants": [
+        {
+          "title": "Sky Glass",
+          "dir": "sky-glass/sky-glass",
+          "shots": {
+            "album": "sky-glass/sky-glass/album.png",
+            "menu": "sky-glass/sky-glass/menu.png",
+            "home": "sky-glass/sky-glass/home.png",
+            "queue": "sky-glass/sky-glass/queue.png",
+            "settings": "sky-glass/sky-glass/settings.png"
+          },
+          "zooms": {
+            "table": "sky-glass/sky-glass/zoom-table.png",
+            "hero": "sky-glass/sky-glass/zoom-hero.png",
+            "player": "sky-glass/sky-glass/zoom-player.png",
+            "lyrics": "sky-glass/sky-glass/zoom-lyrics.png",
+            "menu": "sky-glass/sky-glass/zoom-menu.png",
+            "sidebar": "sky-glass/sky-glass/zoom-sidebar.png",
+            "queue": "sky-glass/sky-glass/zoom-queue.png",
+            "settings": "sky-glass/sky-glass/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
