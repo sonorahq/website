@@ -1,0 +1,82 @@
+{
+  "themes": [
+    {
+      "id": "sakurajima-mai",
+      "variants": [
+        {
+          "title": "Sakurajima Mai Enoshima Twilight",
+          "dir": "sakurajima-mai/enoshima-twilight",
+          "shots": {
+            "album": "sakurajima-mai/enoshima-twilight/album.png",
+            "menu": "sakurajima-mai/enoshima-twilight/menu.png",
+            "home": "sakurajima-mai/enoshima-twilight/home.png",
+            "queue": "sakurajima-mai/enoshima-twilight/queue.png",
+            "settings": "sakurajima-mai/enoshima-twilight/settings.png"
+          },
+          "zooms": {
+            "table": "sakurajima-mai/enoshima-twilight/zoom-table.png",
+            "hero": "sakurajima-mai/enoshima-twilight/zoom-hero.png",
+            "player": "sakurajima-mai/enoshima-twilight/zoom-player.png",
+            "lyrics": "sakurajima-mai/enoshima-twilight/zoom-lyrics.png",
+            "menu": "sakurajima-mai/enoshima-twilight/zoom-menu.png",
+            "sidebar": "sakurajima-mai/enoshima-twilight/zoom-sidebar.png",
+            "queue": "sakurajima-mai/enoshima-twilight/zoom-queue.png",
+            "settings": "sakurajima-mai/enoshima-twilight/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Sakurajima Mai Fujisawa Night",
+          "dir": "sakurajima-mai/fujisawa-night",
+          "shots": {
+            "album": "sakurajima-mai/fujisawa-night/album.png",
+            "menu": "sakurajima-mai/fujisawa-night/menu.png",
+            "home": "sakurajima-mai/fujisawa-night/home.png",
+            "queue": "sakurajima-mai/fujisawa-night/queue.png",
+            "settings": "sakurajima-mai/fujisawa-night/settings.png"
+          },
+          "zooms": {
+            "table": "sakurajima-mai/fujisawa-night/zoom-table.png",
+            "hero": "sakurajima-mai/fujisawa-night/zoom-hero.png",
+            "player": "sakurajima-mai/fujisawa-night/zoom-player.png",
+            "lyrics": "sakurajima-mai/fujisawa-night/zoom-lyrics.png",
+            "menu": "sakurajima-mai/fujisawa-night/zoom-menu.png",
+            "sidebar": "sakurajima-mai/fujisawa-night/zoom-sidebar.png",
+            "queue": "sakurajima-mai/fujisawa-night/zoom-queue.png",
+            "settings": "sakurajima-mai/fujisawa-night/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Sakurajima Mai Minegahara Morning",
+          "dir": "sakurajima-mai/minegahara-morning",
+          "shots": {
+            "album": "sakurajima-mai/minegahara-morning/album.png",
+            "menu": "sakurajima-mai/minegahara-morning/menu.png",
+            "home": "sakurajima-mai/minegahara-morning/home.png",
+            "queue": "sakurajima-mai/minegahara-morning/queue.png",
+            "settings": "sakurajima-mai/minegahara-morning/settings.png"
+          },
+          "zooms": {
+            "table": "sakurajima-mai/minegahara-morning/zoom-table.png",
+            "hero": "sakurajima-mai/minegahara-morning/zoom-hero.png",
+            "player": "sakurajima-mai/minegahara-morning/zoom-player.png",
+            "lyrics": "sakurajima-mai/minegahara-morning/zoom-lyrics.png",
+            "menu": "sakurajima-mai/minegahara-morning/zoom-menu.png",
+            "sidebar": "sakurajima-mai/minegahara-morning/zoom-sidebar.png",
+            "queue": "sakurajima-mai/minegahara-morning/zoom-queue.png",
+            "settings": "sakurajima-mai/minegahara-morning/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
