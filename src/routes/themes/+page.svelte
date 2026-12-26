@@ -219,7 +219,7 @@
 
 <style>
 	.gallery {
-		padding-top: 56px;
+		padding-top: 48px;
 		padding-bottom: 96px;
 	}
 

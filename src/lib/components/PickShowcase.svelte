@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { pickShot } from '$lib/data/pick-shots';
-	import type { CommunityTheme } from '$lib/data/themes';
+	import type { CommunityTheme, ThemeVariant } from '$lib/data/themes';
 	import { githubProfile } from '$lib/theme-submitter';
 	import type { Snippet } from 'svelte';
 	import Glyph from './Glyph.svelte';
@@ -8,7 +8,7 @@
 
 	/**
 	 * The editors' picks as a list beside one large screenshot of the chosen theme. `meta` and
-	 * `actions` get the chosen theme. Clicking the screenshot hands the variant it shows to
+	 * `actions` get the theme they describe. Clicking the screenshot hands the variant it shows to
 	 * `onpreview`.
 	 */
 	let {
@@ -30,11 +30,10 @@
 	let wanted: Record<number, true> = $state({ 0: true });
 
 	const theme = $derived(picks[at]);
-	const profile = $derived(githubProfile(theme.github));
-	const credit = $derived(theme.authors.join(', '));
-	const shown = $derived(
-		theme.variants.find((variant) => variant.id === chosen[theme.id]) ?? theme.variants[0]
-	);
+
+	function shown(pick: CommunityTheme): ThemeVariant {
+		return pick.variants.find((variant) => variant.id === chosen[pick.id]) ?? pick.variants[0];
+	}
 
 	function choose(index: number) {
 		wanted[index] = true;
@@ -42,28 +41,30 @@
 	}
 </script>
 
-{#snippet detail()}
+{#snippet detail(pick: CommunityTheme)}
+	{@const profile = githubProfile(pick.github)}
+	{@const credit = pick.authors.join(', ')}
 	<div class="byline">
 		<span class="author"
 			>by {#if profile}<a href={profile}>{credit}</a>{:else}{credit}{/if}</span
 		>
-		{@render meta(theme)}
+		{@render meta(pick)}
 	</div>
 	<div class="actions">
-		{@render actions(theme)}
+		{@render actions(pick)}
 	</div>
 {/snippet}
 
-{#snippet dots()}
-	{#if theme.variants.length > 1}
+{#snippet dots(pick: CommunityTheme)}
+	{#if pick.variants.length > 1}
 		<div class="dots" role="group" aria-label="Variants">
-			{#each theme.variants as variant (variant.id)}
+			{#each pick.variants as variant (variant.id)}
 				<button
 					type="button"
 					aria-label={variant.name}
 					title={variant.name}
-					aria-pressed={variant === shown}
-					onclick={() => (chosen[theme.id] = variant.id)}
+					aria-pressed={variant === shown(pick)}
+					onclick={() => (chosen[pick.id] = variant.id)}
 				>
 					<span
 						class="swatch"
@@ -79,7 +80,7 @@
 <section class="showcase" aria-labelledby="picks">
 	<div class="side">
 		<h2 id="picks"><Glyph name="star" size={13} /> Editors' picks</h2>
-		<ul>
+		<ul style:--at={at} style:--count={picks.length}>
 			{#each picks as pick, index (pick.id)}
 				<li class:open={index === at}>
 					<div class="row">
@@ -97,11 +98,11 @@
 							></span>
 							<span class="text">{pick.name}</span>
 						</button>
-						{#if index === at}{@render dots()}{/if}
+						<div class="choice" inert={index !== at}>{@render dots(pick)}</div>
 					</div>
-					{#if index === at}
-						<div class="detail">{@render detail()}</div>
-					{/if}
+					<div class="detail" inert={index !== at}>
+						<div class="inner">{@render detail(pick)}</div>
+					</div>
 				</li>
 			{/each}
 		</ul>
@@ -111,13 +112,13 @@
 		type="button"
 		class="shot"
 		aria-label="Preview {theme.name} in Sonora"
-		onclick={() => onpreview(theme, shown.id)}
+		onclick={() => onpreview(theme, shown(theme).id)}
 	>
 		{#each picks as pick, index (pick.id)}
 			{#if wanted[index]}
 				{#each pick.variants as variant (variant.id)}
 					{@const src = pickShot(pick, variant)}
-					<span class="layer" class:on={index === at && variant === shown}>
+					<span class="layer" class:on={index === at && variant === shown(pick)}>
 						{#if src}
 							<img {src} alt="" width="1754" height="1094" />
 						{:else}
@@ -130,64 +131,107 @@
 	</button>
 
 	<div class="below">
-		{@render dots()}
-		{@render detail()}
+		{@render dots(theme)}
+		{@render detail(theme)}
 	</div>
 </section>
 
 <style>
+	/* the panel stretches to the screenshot's height and its rows share what is left */
 	.showcase {
+		--morph: 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
 		display: grid;
-		grid-template-columns: 290px minmax(0, 1fr);
-		align-items: start;
-		gap: 28px;
+		grid-template-columns: 280px minmax(0, 1fr);
+		gap: 20px;
 	}
 
 	.side {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+		padding: 8px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
 	}
 
 	h2 {
 		display: flex;
 		align-items: center;
 		gap: 7px;
-		margin-bottom: 10px;
+		padding: 6px 12px 10px;
 		font-size: 13px;
 		letter-spacing: -0.01em;
 	}
 
+	/* The open row is taller than the others by its details and by the pad above and below it. */
 	ul {
-		margin: 0 0 0 -10px;
+		--pad: 8px;
+		--detail: 82px;
+		--extra: calc(var(--detail) + 2 * var(--pad));
+		--row: calc((100% - var(--extra)) / var(--count));
+		position: relative;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
+	/*
+	 * The highlight behind the open row. Its place follows from the row's number, and it moves with
+	 * the same timing as the rows resize, so it stays on the row that is opening.
+	 */
+	ul::before {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		top: calc(var(--row) * var(--at) + var(--pad) / 2);
+		height: calc(var(--row) + var(--extra) - var(--pad));
+		border-radius: 8px;
+		background: var(--secondary);
+		transition: top var(--morph);
+	}
+
 	li {
-		border-radius: var(--radius);
+		position: relative;
+		flex: 1 0 auto;
+		display: flex;
+		flex-direction: column;
+		padding: 0 12px;
+		transition: padding var(--morph);
 	}
 
 	li.open {
-		background: var(--secondary);
+		padding-block: var(--pad);
 	}
 
 	.row {
+		position: relative;
+		flex: 1 0 29px;
 		display: flex;
 		align-items: center;
-		padding-right: 10px;
+		gap: 10px;
 	}
 
 	.name {
 		flex: 1;
 		min-width: 0;
-		height: 32px;
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		padding: 0 10px;
+		padding: 0;
 		font-weight: 500;
 		text-align: left;
 		color: var(--muted-fg);
 		transition: color 0.18s ease;
+	}
+
+	/* the whole row answers to a click, the padding beside the name included */
+	.name::after {
+		content: '';
+		position: absolute;
+		inset: 0 -12px;
 	}
 
 	.name:hover,
@@ -213,11 +257,30 @@
 		box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.3);
 	}
 
+	.choice {
+		position: relative;
+		flex: none;
+		opacity: 0;
+		translate: 8px 0;
+		pointer-events: none;
+		transition:
+			opacity 0.15s ease,
+			translate var(--morph);
+	}
+
+	.open .choice {
+		opacity: 1;
+		translate: 0 0;
+		pointer-events: auto;
+		transition:
+			opacity 0.25s ease 0.07s,
+			translate var(--morph);
+	}
+
 	/* the padding keeps the targets larger than the dots */
 	.dots {
 		display: flex;
-		flex: none;
-		margin-right: -4px;
+		margin: -5px -4px;
 	}
 
 	.dots button {
@@ -225,16 +288,43 @@
 		padding: 5px 4px;
 	}
 
+	.dots .swatch {
+		outline: 1.5px solid transparent;
+		outline-offset: 0;
+		transition:
+			outline-color 0.18s ease,
+			outline-offset 0.18s ease;
+	}
+
 	.dots [aria-pressed='true'] .swatch {
-		outline: 1.5px solid var(--fg);
+		outline-color: var(--fg);
 		outline-offset: 1.5px;
 	}
 
 	.detail {
-		padding: 0 10px 10px;
+		flex: none;
+		height: 0;
+		overflow: hidden;
+		opacity: 0;
+		transition:
+			height var(--morph),
+			opacity 0.15s ease;
+	}
+
+	.open .detail {
+		height: var(--detail);
+		opacity: 1;
+		transition:
+			height var(--morph),
+			opacity 0.25s ease 0.07s;
+	}
+
+	.inner {
+		padding-top: 4px;
 	}
 
 	.byline {
+		height: 20px;
 		display: flex;
 		align-items: center;
 		gap: 12px;
@@ -255,18 +345,19 @@
 	.actions {
 		display: flex;
 		gap: 8px;
-		margin-top: 10px;
+		margin-top: 12px;
 	}
 
 	.actions :global(.btn) {
 		flex: 1;
-		height: 32px;
-		padding: 0 14px;
+		height: 34px;
+		padding: 0 10px;
 		font-size: 13px;
 	}
 
 	.shot {
 		position: relative;
+		align-self: start;
 		display: block;
 		width: 100%;
 		aspect-ratio: 1754 / 1094;
@@ -277,16 +368,18 @@
 		cursor: default;
 	}
 
+	/* the new screenshot fades in over the old one, which stays until it is covered */
 	.layer {
 		position: absolute;
 		inset: 0;
 		opacity: 0;
-		transition: opacity 0.2s ease;
+		transition: opacity 0s 0.3s;
 	}
 
 	.layer.on {
 		z-index: 1;
 		opacity: 1;
+		transition: opacity 0.3s ease;
 	}
 
 	img {
@@ -308,36 +401,50 @@
 	}
 
 	/* the names become one scrolling row and the details move under the screenshot */
-	@media (max-width: 900px) {
+	@media (max-width: 1180px) {
 		.showcase {
 			grid-template-columns: minmax(0, 1fr);
-			gap: 14px;
+			gap: 16px;
+		}
+
+		.side {
+			padding: 0;
+			border: 0;
+		}
+
+		h2 {
+			padding: 0 0 12px;
 		}
 
 		ul {
-			display: flex;
+			flex-direction: row;
 			gap: 4px;
 			margin: 0 calc(var(--gutter) * -1);
-			padding: 0 calc(var(--gutter) - 10px);
+			padding: 0 var(--gutter);
 			overflow-x: auto;
 			scrollbar-width: none;
 		}
 
-		li {
-			flex: none;
-		}
-
-		.row {
-			padding: 0;
-		}
-
-		.row .dots,
+		ul::before,
+		.choice,
 		.detail {
 			display: none;
 		}
 
-		.name {
-			height: 38px;
+		li,
+		li.open {
+			flex: none;
+			padding: 0 12px;
+			border-radius: 8px;
+			transition: background-color 0.25s ease;
+		}
+
+		li.open {
+			background: var(--secondary);
+		}
+
+		.row {
+			flex-basis: 36px;
 		}
 
 		.below {
@@ -350,6 +457,38 @@
 
 		.below .actions :global(.btn) {
 			height: 38px;
+		}
+	}
+
+	/* there is room for the details in one line */
+	@media (min-width: 640px) and (max-width: 1180px) {
+		.below {
+			display: flex;
+			align-items: center;
+			gap: 20px;
+		}
+
+		.below .dots {
+			order: 1;
+			margin: 0;
+		}
+
+		.below .byline {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.below .author {
+			flex: 0 1 auto;
+		}
+
+		.below .actions {
+			order: 2;
+			margin: 0;
+		}
+
+		.below .actions :global(.btn) {
+			padding: 0 20px;
 		}
 	}
 </style>
