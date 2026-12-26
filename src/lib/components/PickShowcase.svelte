@@ -137,28 +137,25 @@
 </section>
 
 <style>
-	/* the panel stretches to the screenshot's height and its rows share what is left */
+	/* the list stretches to the screenshot's height and its rows share what is left */
 	.showcase {
 		--morph: 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
 		display: grid;
-		grid-template-columns: 280px minmax(0, 1fr);
-		gap: 20px;
+		grid-template-columns: 268px minmax(0, 1fr);
+		gap: 24px;
 	}
 
 	.side {
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		padding: 8px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-lg);
 	}
 
 	h2 {
 		display: flex;
 		align-items: center;
 		gap: 7px;
-		padding: 6px 12px 10px;
+		padding: 2px 0 12px;
 		font-size: 13px;
 		letter-spacing: -0.01em;
 	}
@@ -188,7 +185,7 @@
 		inset-inline: 0;
 		top: calc(var(--row) * var(--at) + var(--pad) / 2);
 		height: calc(var(--row) + var(--extra) - var(--pad));
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--secondary);
 		transition: top var(--morph);
 	}
@@ -405,15 +402,6 @@
 		.showcase {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 16px;
-		}
-
-		.side {
-			padding: 0;
-			border: 0;
-		}
-
-		h2 {
-			padding: 0 0 12px;
 		}
 
 		ul {
