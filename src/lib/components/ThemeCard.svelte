@@ -2,17 +2,20 @@
 	import type { ThemeVariant } from '$lib/data/themes';
 	import { githubProfile } from '$lib/theme-submitter';
 	import type { Snippet } from 'svelte';
+	import Glyph from './Glyph.svelte';
 	import ThemeMiniature from './ThemeMiniature.svelte';
 
 	/**
 	 * A community theme's card as the gallery shows it: the miniature, the name with a dot per
-	 * variant that previews it on hover, and the authors. `meta` sits at the end of the byline and
-	 * `actions` along the bottom. With `onpreview` the miniature opens the variant it shows.
+	 * variant that previews it on hover, and the authors. `picked` adds the editors' pick star.
+	 * `meta` sits at the end of the byline and `actions` along the bottom. With `onpreview` the
+	 * miniature opens the variant it shows.
 	 */
 	let {
 		name,
 		authors,
 		github,
+		picked = false,
 		variants,
 		tag = 'div',
 		meta,
@@ -22,6 +25,7 @@
 		name: string;
 		authors: string[];
 		github?: string;
+		picked?: boolean;
 		variants: ThemeVariant[];
 		tag?: string;
 		meta?: Snippet;
@@ -60,6 +64,11 @@
 		<div class="names">
 			<div class="title">
 				<h2>{name}</h2>
+				{#if picked}
+					<span class="pick" role="img" aria-label="Editors' pick" title="Editors' pick">
+						<Glyph name="star" size={14} />
+					</span>
+				{/if}
 				{#if variants.length > 1}
 					<ul class="variants" aria-label="Variants" onpointerleave={() => (previewed = null)}>
 						{#each variants as variant (variant.id)}
@@ -156,12 +165,17 @@
 	}
 
 	h2 {
-		flex: 1;
 		min-width: 0;
 		font-size: 15px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.pick {
+		display: flex;
+		flex: none;
+		margin-left: -6px;
 	}
 
 	.byline {
@@ -191,7 +205,7 @@
 	.variants {
 		display: flex;
 		flex: none;
-		margin: 0 -2px;
+		margin: 0 -2px 0 auto;
 		padding: 0;
 		list-style: none;
 	}

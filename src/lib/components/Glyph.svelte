@@ -47,6 +47,10 @@
 		],
 		['arrow-right', '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'],
 		['arrow-down', '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>'],
+		[
+			'star',
+			'<path d="m12 2.5 2.94 5.95 6.56.96-4.75 4.63 1.12 6.54L12 17.49l-5.87 3.09 1.12-6.54L2.5 9.41l6.56-.96Z"/>'
+		],
 		['terminal', '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>'],
 		['circle-plus', '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>'],
 		['circle-minus', '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>'],
@@ -80,7 +84,8 @@
 		'deezer',
 		'tidal',
 		'jellyfin',
-		'plex'
+		'plex',
+		'star'
 	]);
 	const markup = $derived(extra.get(name) ?? icons.get(name) ?? '');
 </script>

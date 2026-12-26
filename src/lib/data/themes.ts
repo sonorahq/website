@@ -1,3 +1,4 @@
+import picks from '$lib/data/editors-picks.json';
 import { website } from '$lib/data/links';
 import { darkColors, FIELDS } from '$lib/mock/theme';
 import { base64, bytes, check, family, link, type Canonical } from '$lib/theme-file';
@@ -27,7 +28,12 @@ export type CommunityTheme = {
 	authors: string[];
 	/** The submitter's GitHub username, shared by all variants. */
 	github?: string;
-	/** Sorted by file name, the order Sonora lists them in once installed. */
+	/** Whether `editors-picks.json` lists it, which puts it in the showcase above the gallery. */
+	picked: boolean;
+	/**
+	 * Sorted by file name, the order Sonora lists them in once installed. The variant an editors'
+	 * pick names comes before the others.
+	 */
 	variants: ThemeVariant[];
 	/** The `sonora://theme/` link that carries every file. */
 	link: string;
@@ -67,12 +73,27 @@ const STARTER = `{
 export const submit = `${website}/new/main/src/lib/themes?filename=my-theme.json&value=${encodeURIComponent(STARTER)}`;
 
 /**
+ * The editors' picks by theme id. An entry such as `tokyo-night/night` also names the variant to
+ * show first.
+ */
+const picked = new Map(picks.map((pick) => pick.split('/') as [string, string | undefined]));
+
+/**
  * Every theme in `src/lib/themes`, sorted by name. A file or folder Sonora would refuse fails
- * the build.
+ * the build, and so does an editors' pick that no longer exists.
  */
 export const themes: CommunityTheme[] = collect()
 	.map(([id, entries]) => build(id, entries))
 	.sort((a, b) => a.name.localeCompare(b.name));
+
+for (const [id, lead] of picked) {
+	const theme = themes.find((theme) => theme.id === id);
+	if (!theme || (lead && theme.variants[0].id !== lead)) {
+		throw new Error(
+			`src/lib/data/editors-picks.json: there is no "${lead ? `${id}/${lead}` : id}"`
+		);
+	}
+}
 
 /**
  * Groups the files by theme id, each with its file name inside the folder and its text. A loose
@@ -110,6 +131,7 @@ function build(id: string, entries: [string | null, string][]): CommunityTheme {
 			name: file.name,
 			authors: [file.author],
 			github,
+			picked: picked.has(id),
 			variants: [variant(id, file)],
 			link: link(id, checked, fail),
 			download: { name: `${id}.json`, href: `data:application/json;base64,${base64(bytes(text))}` }
@@ -119,6 +141,8 @@ function build(id: string, entries: [string | null, string][]): CommunityTheme {
 	const sorted = checked as [string, Canonical][];
 	const variants = sorted.map(([stem, file]) => variant(stem, file));
 	const name = names(id, variants);
+	const lead = picked.get(id);
+	if (lead) variants.sort((a, b) => Number(b.id === lead) - Number(a.id === lead));
 	const archive = zip(
 		sorted.map(([stem, file]) => [`${id}/${stem}.json`, JSON.stringify(file, null, 2) + '\n'])
 	);
@@ -127,6 +151,7 @@ function build(id: string, entries: [string | null, string][]): CommunityTheme {
 		name,
 		authors: [...new Set(variants.map((variant) => variant.author))],
 		github,
+		picked: picked.has(id),
 		variants,
 		link: link(id, checked, fail),
 		download: { name: `${id}.zip`, href: `data:application/zip;base64,${base64(archive)}` }
