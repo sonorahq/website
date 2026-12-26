@@ -1,0 +1,154 @@
+{
+  "themes": [
+    {
+      "id": "sakurajima-mai-v2",
+      "variants": [
+        {
+          "title": "Sakurajima Mai V2 Enoshima Twilight",
+          "dir": "sakurajima-mai-v2/enoshima-twilight",
+          "shots": {
+            "album": "sakurajima-mai-v2/enoshima-twilight/album.png",
+            "menu": "sakurajima-mai-v2/enoshima-twilight/menu.png",
+            "home": "sakurajima-mai-v2/enoshima-twilight/home.png",
+            "queue": "sakurajima-mai-v2/enoshima-twilight/queue.png",
+            "settings": "sakurajima-mai-v2/enoshima-twilight/settings.png"
+          },
+          "zooms": {
+            "table": "sakurajima-mai-v2/enoshima-twilight/zoom-table.png",
+            "hero": "sakurajima-mai-v2/enoshima-twilight/zoom-hero.png",
+            "player": "sakurajima-mai-v2/enoshima-twilight/zoom-player.png",
+            "lyrics": "sakurajima-mai-v2/enoshima-twilight/zoom-lyrics.png",
+            "menu": "sakurajima-mai-v2/enoshima-twilight/zoom-menu.png",
+            "sidebar": "sakurajima-mai-v2/enoshima-twilight/zoom-sidebar.png",
+            "queue": "sakurajima-mai-v2/enoshima-twilight/zoom-queue.png",
+            "settings": "sakurajima-mai-v2/enoshima-twilight/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Sakurajima Mai V2 Fujisawa Night",
+          "dir": "sakurajima-mai-v2/fujisawa-night",
+          "shots": {
+            "album": "sakurajima-mai-v2/fujisawa-night/album.png",
+            "menu": "sakurajima-mai-v2/fujisawa-night/menu.png",
+            "home": "sakurajima-mai-v2/fujisawa-night/home.png",
+            "queue": "sakurajima-mai-v2/fujisawa-night/queue.png",
+            "settings": "sakurajima-mai-v2/fujisawa-night/settings.png"
+          },
+          "zooms": {
+            "table": "sakurajima-mai-v2/fujisawa-night/zoom-table.png",
+            "hero": "sakurajima-mai-v2/fujisawa-night/zoom-hero.png",
+            "player": "sakurajima-mai-v2/fujisawa-night/zoom-player.png",
+            "lyrics": "sakurajima-mai-v2/fujisawa-night/zoom-lyrics.png",
+            "menu": "sakurajima-mai-v2/fujisawa-night/zoom-menu.png",
+            "sidebar": "sakurajima-mai-v2/fujisawa-night/zoom-sidebar.png",
+            "queue": "sakurajima-mai-v2/fujisawa-night/zoom-queue.png",
+            "settings": "sakurajima-mai-v2/fujisawa-night/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Sakurajima Mai V2 Kaede's Room",
+          "dir": "sakurajima-mai-v2/kaede-s-room",
+          "shots": {
+            "album": "sakurajima-mai-v2/kaede-s-room/album.png",
+            "menu": "sakurajima-mai-v2/kaede-s-room/menu.png",
+            "home": "sakurajima-mai-v2/kaede-s-room/home.png",
+            "queue": "sakurajima-mai-v2/kaede-s-room/queue.png",
+            "settings": "sakurajima-mai-v2/kaede-s-room/settings.png"
+          },
+          "zooms": {
+            "table": "sakurajima-mai-v2/kaede-s-room/zoom-table.png",
+            "hero": "sakurajima-mai-v2/kaede-s-room/zoom-hero.png",
+            "player": "sakurajima-mai-v2/kaede-s-room/zoom-player.png",
+            "lyrics": "sakurajima-mai-v2/kaede-s-room/zoom-lyrics.png",
+            "menu": "sakurajima-mai-v2/kaede-s-room/zoom-menu.png",
+            "sidebar": "sakurajima-mai-v2/kaede-s-room/zoom-sidebar.png",
+            "queue": "sakurajima-mai-v2/kaede-s-room/zoom-queue.png",
+            "settings": "sakurajima-mai-v2/kaede-s-room/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Sakurajima Mai V2 Minegahara Morning",
+          "dir": "sakurajima-mai-v2/minegahara-morning",
+          "shots": {
+            "album": "sakurajima-mai-v2/minegahara-morning/album.png",
+            "menu": "sakurajima-mai-v2/minegahara-morning/menu.png",
+            "home": "sakurajima-mai-v2/minegahara-morning/home.png",
+            "queue": "sakurajima-mai-v2/minegahara-morning/queue.png",
+            "settings": "sakurajima-mai-v2/minegahara-morning/settings.png"
+          },
+          "zooms": {
+            "table": "sakurajima-mai-v2/minegahara-morning/zoom-table.png",
+            "hero": "sakurajima-mai-v2/minegahara-morning/zoom-hero.png",
+            "player": "sakurajima-mai-v2/minegahara-morning/zoom-player.png",
+            "lyrics": "sakurajima-mai-v2/minegahara-morning/zoom-lyrics.png",
+            "menu": "sakurajima-mai-v2/minegahara-morning/zoom-menu.png",
+            "sidebar": "sakurajima-mai-v2/minegahara-morning/zoom-sidebar.png",
+            "queue": "sakurajima-mai-v2/minegahara-morning/zoom-queue.png",
+            "settings": "sakurajima-mai-v2/minegahara-morning/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Sakurajima Mai V2 Rio's Lab",
+          "dir": "sakurajima-mai-v2/rio-s-lab",
+          "shots": {
+            "album": "sakurajima-mai-v2/rio-s-lab/album.png",
+            "menu": "sakurajima-mai-v2/rio-s-lab/menu.png",
+            "home": "sakurajima-mai-v2/rio-s-lab/home.png",
+            "queue": "sakurajima-mai-v2/rio-s-lab/queue.png",
+            "settings": "sakurajima-mai-v2/rio-s-lab/settings.png"
+          },
+          "zooms": {
+            "table": "sakurajima-mai-v2/rio-s-lab/zoom-table.png",
+            "hero": "sakurajima-mai-v2/rio-s-lab/zoom-hero.png",
+            "player": "sakurajima-mai-v2/rio-s-lab/zoom-player.png",
+            "lyrics": "sakurajima-mai-v2/rio-s-lab/zoom-lyrics.png",
+            "menu": "sakurajima-mai-v2/rio-s-lab/zoom-menu.png",
+            "sidebar": "sakurajima-mai-v2/rio-s-lab/zoom-sidebar.png",
+            "queue": "sakurajima-mai-v2/rio-s-lab/zoom-queue.png",
+            "settings": "sakurajima-mai-v2/rio-s-lab/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        },
+        {
+          "title": "Sakurajima Mai V2 Shichirigahama Shore",
+          "dir": "sakurajima-mai-v2/shichirigahama-shore",
+          "shots": {
+            "album": "sakurajima-mai-v2/shichirigahama-shore/album.png",
+            "menu": "sakurajima-mai-v2/shichirigahama-shore/menu.png",
+            "home": "sakurajima-mai-v2/shichirigahama-shore/home.png",
+            "queue": "sakurajima-mai-v2/shichirigahama-shore/queue.png",
+            "settings": "sakurajima-mai-v2/shichirigahama-shore/settings.png"
+          },
+          "zooms": {
+            "table": "sakurajima-mai-v2/shichirigahama-shore/zoom-table.png",
+            "hero": "sakurajima-mai-v2/shichirigahama-shore/zoom-hero.png",
+            "player": "sakurajima-mai-v2/shichirigahama-shore/zoom-player.png",
+            "lyrics": "sakurajima-mai-v2/shichirigahama-shore/zoom-lyrics.png",
+            "menu": "sakurajima-mai-v2/shichirigahama-shore/zoom-menu.png",
+            "sidebar": "sakurajima-mai-v2/shichirigahama-shore/zoom-sidebar.png",
+            "queue": "sakurajima-mai-v2/shichirigahama-shore/zoom-queue.png",
+            "settings": "sakurajima-mai-v2/shichirigahama-shore/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
