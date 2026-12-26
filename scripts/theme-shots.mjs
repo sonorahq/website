@@ -3,15 +3,18 @@
  * Screenshots community themes in the app mock and measures how readable their text is.
  *
  *   node scripts/theme-shots.mjs shoot --url http://localhost:4173 --out shots src/lib/themes/rose.json
+ *   node scripts/theme-shots.mjs picks --url http://localhost:4173
  *   node scripts/theme-shots.mjs markdown --report shots/report.json --base https://example.com/shots
  *
  * `shoot` takes theme files or theme folders, named the way `src/lib/themes` names them, and
  * renders every variant on the `/themes/shot` page of a running copy of the site. It writes the
  * screenshots, zoomed crops and a `report.json` that lists every piece of text below 4.5:1.
+ * `picks` takes the screenshots the editors' picks showcase shows and replaces the ones in
+ * `src/lib/pick-shots`. Run it after changing `src/lib/data/editors-picks.json` or a picked theme.
  * `markdown` turns that report into the pull request comment, with images under `--base`.
  * Set `CHROMIUM` to use a browser binary other than the one Playwright installed.
  */
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -95,6 +98,76 @@ async function shoot(args) {
 		await browser.close();
 	}
 	await writeFile(join(values.out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+}
+
+/** Shoots the album page in every variant of every editors' pick, as WebP. */
+async function picks(args) {
+	const { values } = parseArgs({ args, options: { url: { type: 'string' } } });
+	if (!values.url) throw new Error('picks needs --url');
+	const root = new URL('../src/lib/', import.meta.url).pathname;
+	const out = join(root, 'pick-shots');
+	const ids = JSON.parse(await readFile(join(root, 'data/editors-picks.json'), 'utf8')).map(
+		(pick) => pick.split('/')[0]
+	);
+	const { chromium } = await import('playwright');
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+	const shots = [];
+	try {
+		const page = await browser.newPage({
+			viewport: { width: 1280, height: 820 },
+			deviceScaleFactor: 1.5,
+			reducedMotion: 'reduce'
+		});
+		page.setDefaultTimeout(90_000);
+		const album = SCENES.find((scene) => scene.name === 'album');
+		for (const id of ids) {
+			const folder = join(root, 'themes', id);
+			const single = !(await stat(folder).catch(() => null));
+			const [, entries] = await entriesOf(single ? `${folder}.json` : folder);
+			await open(page, values.url);
+			const variants = await page.evaluate(
+				([id, entries]) => window.sonoraShot.load(id, entries),
+				[id, entries]
+			);
+			for (const [stem, title] of variants) {
+				await open(page, values.url);
+				await page.evaluate(
+					([id, entries, title, stop]) => {
+						window.sonoraShot.load(id, entries);
+						window.sonoraShot.use(title);
+						window.sonoraShot.go(stop);
+					},
+					[id, entries, title, album.stop]
+				);
+				await page.waitForLoadState('networkidle');
+				await page.waitForTimeout(400);
+				const png = await page.locator('.app').screenshot();
+				shots.push([id, stem, await webp(page, png)]);
+			}
+		}
+	} finally {
+		await browser.close();
+	}
+	await rm(out, { recursive: true, force: true });
+	for (const [id, stem, data] of shots) {
+		await mkdir(join(out, id), { recursive: true });
+		await writeFile(join(out, id, `${stem}.webp`), data);
+	}
+}
+
+/** Turns a PNG into WebP in the browser, without the last pixel row and column the scale cuts. */
+async function webp(page, png) {
+	const url = await page.evaluate(async (data) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${data}`;
+		await image.decode();
+		const canvas = document.createElement('canvas');
+		canvas.width = image.width - 1;
+		canvas.height = image.height - 1;
+		canvas.getContext('2d').drawImage(image, 0, 0);
+		return canvas.toDataURL('image/webp', 0.8);
+	}, png.toString('base64'));
+	return Buffer.from(url.split(',')[1], 'base64');
 }
 
 async function open(page, url) {
@@ -410,8 +483,9 @@ function escape(text) {
 
 const [command, ...rest] = process.argv.slice(2);
 if (command === 'shoot') await shoot(rest);
+else if (command === 'picks') await picks(rest);
 else if (command === 'markdown') await markdown(rest);
 else {
-	console.error('usage: theme-shots.mjs shoot|markdown [options]');
+	console.error('usage: theme-shots.mjs shoot|picks|markdown [options]');
 	process.exit(2);
 }

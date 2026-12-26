@@ -1,6 +1,7 @@
 <script lang="ts">
 	import EditLink from '$lib/components/EditLink.svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
+	import PickShowcase from '$lib/components/PickShowcase.svelte';
 	import ThemeCard from '$lib/components/ThemeCard.svelte';
 	import ThemePreview from '$lib/components/ThemePreview.svelte';
 	import { themes, type CommunityTheme } from '$lib/data/themes';
@@ -12,12 +13,14 @@
 	/** The counts each card shows, which go up as soon as someone here takes a theme. */
 	let downloads = $state(untrack(() => data.downloads));
 	/**
-	 * The gallery in order of the counts the build saw. Live counts never reorder it, so the cards
+	 * Every theme in order of the counts the build saw. Live counts never reorder it, so the cards
 	 * stay where the prerendered page put them.
 	 */
 	const sorted = themes.toSorted(
 		(a, b) => (data.downloads?.[b.id] ?? 0) - (data.downloads?.[a.id] ?? 0)
 	);
+	const picks = sorted.filter((theme) => theme.picked);
+	const rest = sorted.filter((theme) => !theme.picked);
 	const compact = new Intl.NumberFormat('en', { notation: 'compact' });
 
 	/** How many cards a page of the gallery holds, three full rows at the widest layout. */
@@ -28,10 +31,13 @@
 	let current = $state(0);
 	let top: HTMLElement | undefined = $state();
 
-	/** The themes whose name, variant names or authors contain every word of the query. */
+	/**
+	 * The themes whose name, variant names or authors contain every word of the query, picks
+	 * included. Without a query, the themes that are not picks.
+	 */
 	const found = $derived.by(() => {
 		const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-		if (!words.length) return sorted;
+		if (!words.length) return rest;
 		return sorted.filter((theme) => {
 			const text = [theme.name, ...theme.authors, ...theme.variants.map((v) => v.name)]
 				.join(' ')
@@ -84,6 +90,32 @@
 	/>
 </svelte:head>
 
+{#snippet count(theme: CommunityTheme)}
+	{#if downloads}
+		{@const total = downloads[theme.id] ?? 0}
+		<span class="downloads" title="{total} {total === 1 ? 'download' : 'downloads'}">
+			<Glyph name="arrow-down" size={12} />
+			{compact.format(total)}
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet links(theme: CommunityTheme)}
+	<a class="btn btn-primary" href={theme.link} onclick={() => record(theme.id)}>
+		Install
+		<Glyph name="arrow-right" />
+	</a>
+	<a
+		class="btn btn-secondary"
+		href={theme.download.href}
+		download={theme.download.name}
+		onclick={() => record(theme.id)}
+	>
+		Download
+		<Glyph name="arrow-down" />
+	</a>
+{/snippet}
+
 <section class="section">
 	<div class="page gallery">
 		<header>
@@ -99,6 +131,13 @@
 				<a class="btn btn-secondary" href="/themes/submit">Submit</a>
 			</div>
 		</header>
+
+		{#if picks.length}
+			<div class="picks">
+				<PickShowcase {picks} meta={count} actions={links} onpreview={preview} />
+			</div>
+			<h2>More themes</h2>
+		{/if}
 
 		<label class="search" bind:this={top}>
 			<Glyph name="search" size={14} />
@@ -125,33 +164,12 @@
 					name={theme.name}
 					authors={theme.authors}
 					github={theme.github}
+					picked={theme.picked}
 					variants={theme.variants}
 					onpreview={(variant) => preview(theme, variant)}
 				>
-					{#snippet meta()}
-						{#if downloads}
-							{@const count = downloads[theme.id] ?? 0}
-							<span class="downloads" title="{count} {count === 1 ? 'download' : 'downloads'}">
-								<Glyph name="arrow-down" size={12} />
-								{compact.format(count)}
-							</span>
-						{/if}
-					{/snippet}
-					{#snippet actions()}
-						<a class="btn btn-primary" href={theme.link} onclick={() => record(theme.id)}>
-							Install
-							<Glyph name="arrow-right" />
-						</a>
-						<a
-							class="btn btn-secondary"
-							href={theme.download.href}
-							download={theme.download.name}
-							onclick={() => record(theme.id)}
-						>
-							Download
-							<Glyph name="arrow-down" />
-						</a>
-					{/snippet}
+					{#snippet meta()}{@render count(theme)}{/snippet}
+					{#snippet actions()}{@render links(theme)}{/snippet}
 				</ThemeCard>
 			{/each}
 		</ul>
@@ -201,7 +219,7 @@
 
 <style>
 	.gallery {
-		padding-top: 72px;
+		padding-top: 48px;
 		padding-bottom: 96px;
 	}
 
@@ -211,7 +229,15 @@
 		align-items: flex-end;
 		justify-content: space-between;
 		gap: 20px 32px;
-		margin-bottom: 40px;
+		margin-bottom: 32px;
+	}
+
+	.picks {
+		margin-bottom: 64px;
+	}
+
+	h2 {
+		margin-bottom: 20px;
 	}
 
 	.titles {
