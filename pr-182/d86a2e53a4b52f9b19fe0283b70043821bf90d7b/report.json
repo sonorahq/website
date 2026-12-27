@@ -1,0 +1,34 @@
+{
+  "themes": [
+    {
+      "id": "base-dark",
+      "variants": [
+        {
+          "title": "base dark",
+          "dir": "base-dark/base-dark",
+          "shots": {
+            "album": "base-dark/base-dark/album.png",
+            "menu": "base-dark/base-dark/menu.png",
+            "home": "base-dark/base-dark/home.png",
+            "queue": "base-dark/base-dark/queue.png",
+            "settings": "base-dark/base-dark/settings.png"
+          },
+          "zooms": {
+            "table": "base-dark/base-dark/zoom-table.png",
+            "hero": "base-dark/base-dark/zoom-hero.png",
+            "player": "base-dark/base-dark/zoom-player.png",
+            "lyrics": "base-dark/base-dark/zoom-lyrics.png",
+            "menu": "base-dark/base-dark/zoom-menu.png",
+            "sidebar": "base-dark/base-dark/zoom-sidebar.png",
+            "queue": "base-dark/base-dark/zoom-queue.png",
+            "settings": "base-dark/base-dark/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 0,
+          "spots": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}
