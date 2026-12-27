@@ -29,7 +29,7 @@
 
 	function exit() {
 		clearTimeout(leave);
-		leave = setTimeout(() => (over = false), LEAVE);
+		leave = window.setTimeout(() => (over = false), LEAVE);
 	}
 
 	function slide(event: PointerEvent) {
