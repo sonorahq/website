@@ -35,6 +35,8 @@ const LABELS = {
 	queue: 'Queue',
 	settings: 'Settings'
 };
+/** The longest text from a theme the comment shows, in characters. */
+const SHOWN = 160;
 /** Room left around a zoomed spot, in CSS pixels. */
 const PAD = 28;
 
@@ -88,7 +90,10 @@ async function shoot(args) {
 					);
 				}
 			} catch (error) {
-				theme.error = String(error.message ?? error).replace(/^Error: /, '');
+				// the lines after the first are the stack of the page
+				theme.error = String(error.message ?? error)
+					.split('\n')[0]
+					.replace(/^(?:page\.evaluate: )?(?:Error: )?/, '');
 				console.error(`${id}: ${theme.error}`);
 			} finally {
 				await page.close();
@@ -407,8 +412,7 @@ async function markdown(args) {
 	});
 	const report = JSON.parse(await readFile(values.report, 'utf8'));
 	const url = (path) => `${values.base.replace(/\/+$/, '')}/${path}`;
-	const image = (path, alt, width) =>
-		`<img src="${url(path)}" alt="${alt}"${width ? ` width="${width}"` : ''}>`;
+	const image = (path, alt) => `<img src="${url(path)}" alt="${literal(alt)}">`;
 	const lines = [values.marker, '## Theme preview', ''];
 	lines.push(
 		`Screenshots of the theme in the website's replica of Sonora${values.head ? ` at ${values.head}` : ''}. Zooms are at 2×. The replica is close to the app but not identical, so install the theme to be sure.`,
@@ -416,7 +420,12 @@ async function markdown(args) {
 	);
 	for (const theme of report.themes) {
 		if (theme.error) {
-			lines.push(`### \`${theme.id}\``, '', `The theme could not be loaded: ${theme.error}`, '');
+			lines.push(
+				`### \`${theme.id}\``,
+				'',
+				`The theme could not be loaded: ${code(theme.error)}`,
+				''
+			);
 			continue;
 		}
 		for (const variant of theme.variants) {
@@ -426,7 +435,7 @@ async function markdown(args) {
 					? `🟡 ${variant.low} low-contrast ${variant.low === 1 ? 'spot' : 'spots'} under ${LOW}:1`
 					: `🟢 all text measured at ${LOW}:1 or better`;
 			lines.push(
-				`### ${variant.title}`,
+				`### ${code(variant.title)}`,
 				'',
 				verdict,
 				'',
@@ -434,17 +443,18 @@ async function markdown(args) {
 				''
 			);
 			const zooms = [
-				...Object.entries(variant.zooms).map(([name, path]) => [LABELS[name] ?? name, path]),
+				...Object.entries(variant.zooms).map(([name, path]) => {
+					const label = LABELS[name] ?? name;
+					return [label, label, path];
+				}),
 				...variant.spots
 					.filter((spot) => spot.zoom)
-					.map((spot) => [`"${spot.text}" ${spot.ratio}:1`, spot.zoom])
+					.map((spot) => [`${code(spot.text)} ${spot.ratio}:1`, spot.text, spot.zoom])
 			];
 			lines.push('<table><tr>');
-			zooms.forEach(([name, path], at) => {
+			zooms.forEach(([label, alt, path], at) => {
 				if (at && at % 2 === 0) lines.push('</tr><tr>');
-				lines.push(
-					`<td valign="top"><sub>${escape(name)}</sub><br>${image(path, escape(name))}</td>`
-				);
+				lines.push(`<td valign="top"><sub>${label}</sub><br>${image(path, alt)}</td>`);
 			});
 			lines.push('</tr></table>', '');
 			if (variant.spots.length) {
@@ -456,7 +466,7 @@ async function markdown(args) {
 				);
 				for (const spot of variant.spots.slice(0, 25)) {
 					lines.push(
-						`| ${escape(spot.text)} | ${spot.scene} | ${spot.ratio}:1 | \`${spot.fg}\` | \`${spot.bg}\` |`
+						`| ${code(spot.text)} | ${spot.scene} | ${spot.ratio}:1 | \`${spot.fg}\` | \`${spot.bg}\` |`
 					);
 				}
 				if (variant.spots.length > 25)
@@ -474,11 +484,23 @@ async function markdown(args) {
 	process.stdout.write(lines.join('\n'));
 }
 
-function escape(text) {
-	return String(text).replace(
-		/[|<>&"]/g,
-		(char) => ({ '|': '\\|', '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[char]
-	);
+/**
+ * Text from a theme as inline code. A contributor wrote it, so nothing in it may read as Markdown
+ * or HTML, whether it ends up in a heading, a table or a tag.
+ */
+function code(text) {
+	return `<code>${literal(text)}</code>`;
+}
+
+/** `text` on one line of at most `SHOWN` characters, with everything but letters and digits as entities. */
+function literal(text) {
+	const line = [
+		...String(text)
+			.replace(/[\s\p{Cc}]+/gu, ' ')
+			.trim()
+	];
+	const shown = line.length > SHOWN ? [...line.slice(0, SHOWN), '…'] : line;
+	return shown.join('').replace(/[^\p{L}\p{N} ]/gu, (char) => `&#${char.codePointAt(0)};`);
 }
 
 const [command, ...rest] = process.argv.slice(2);
