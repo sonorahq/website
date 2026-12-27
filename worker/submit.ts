@@ -10,6 +10,7 @@ import {
 	slugged,
 	type Canonical
 } from '../src/lib/theme-file';
+import { visitor } from './visitor';
 
 /** What the submission route reads from the worker's environment. */
 export type SubmitEnv = {
@@ -68,7 +69,7 @@ export async function submit(request: Request, env: SubmitEnv): Promise<Response
 		await verify(env.TURNSTILE_SECRET, submission.token, address);
 		const day = new Date().toISOString().slice(0, 10);
 		const allowed = await env.SUBMISSIONS.getByName('themes').take(
-			await digest(`${day}:${address}`),
+			await visitor(request, day),
 			day,
 			DAILY_LIMIT
 		);
@@ -86,8 +87,8 @@ export async function submit(request: Request, env: SubmitEnv): Promise<Response
 }
 
 /**
- * Keeps how many themes each visitor submitted today, known by a hash of the day and the
- * address, so no address is stored.
+ * Keeps how many themes each visitor submitted today, known by a hash of the day and their
+ * network, so no address is stored.
  */
 export class Submissions extends DurableObject {
 	sql: { exec(query: string, ...bindings: unknown[]): { toArray(): Record<string, unknown>[] } };
@@ -445,10 +446,4 @@ function json(body: unknown, status = 200): Response {
 		status,
 		headers: { 'content-type': 'application/json' }
 	});
-}
-
-/** The SHA-256 of `text` in hex. */
-async function digest(text: string): Promise<string> {
-	const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-	return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
