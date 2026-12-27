@@ -29,6 +29,11 @@ jobs:
             const CREDITS = 'src/lib/theme-submitters/';
             const pr = context.payload.pull_request;
             const { owner, repo } = context.repo;
+            /** Text of the pull request as inline code, on one line and cut to a readable length. */
+            const code = (text) => {
+              const line = [...text.replace(/[\s`]+/g, ' ').trim()];
+              return `\`${line.slice(0, 160).join('')}${line.length > 160 ? '…' : ''}\``;
+            };
             const body = (pr.body ?? '').replace(/\r\n/g, '\n');
 
             // Maintainers change themes alongside the site, so only outside contributions are held to the template.
@@ -53,21 +58,21 @@ jobs:
             const SHAPE = new RegExp(`^${NAME}(?:/${NAME})?\\.json$`);
             for (const file of themes) {
               if (!SHAPE.test(file.filename.slice(FOLDER.length))) {
-                problems.push(`\`${file.filename}\` must be a \`.json\` file named in lowercase with hyphens, directly in \`${FOLDER}\` or in one folder inside it.`);
+                problems.push(`${code(file.filename)} must be a \`.json\` file named in lowercase with hyphens, directly in \`${FOLDER}\` or in one folder inside it.`);
               }
             }
             const touched = [
               ...new Set(themes.map((file) => file.filename.slice(FOLDER.length).split('/')[0].replace(/\.json$/, '')))
             ];
             if (touched.length !== 1) {
-              problems.push(`A pull request adds or changes exactly one theme, a single file or one folder of variants. This one changes ${touched.length}${touched.length ? `: ${touched.map((name) => `\`${name}\``).join(', ')}` : ''}.`);
+              problems.push(`A pull request adds or changes exactly one theme, a single file or one folder of variants. This one changes ${touched.length}${touched.length ? `: ${touched.map(code).join(', ')}` : ''}.`);
             }
             const outside = files.filter((file) =>
               !file.filename.startsWith(FOLDER) &&
               !(touched.length === 1 && file.filename === `${CREDITS}${touched[0]}.json`)
             );
             if (outside.length) {
-              problems.push(`Only files in \`${FOLDER}\` and the theme's matching submitter credit in \`${CREDITS}\` may change. This pull request also changes ${outside.map((file) => `\`${file.filename}\``).join(', ')}.`);
+              problems.push(`Only files in \`${FOLDER}\` and the theme's matching submitter credit in \`${CREDITS}\` may change. This pull request also changes ${outside.map((file) => code(file.filename)).join(', ')}.`);
             }
 
             const section = (title) => {
@@ -90,7 +95,7 @@ jobs:
               const checklist = boxes(section('Checklist'));
               if (!checklist.length) problems.push('The **Checklist** section is missing.');
               for (const box of checklist.filter((box) => !box.checked)) {
-                problems.push(`Under **Checklist**, this is not checked: ${box.label}`);
+                problems.push(`Under **Checklist**, this is not checked: ${code(box.label)}`);
               }
             }
 

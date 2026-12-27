@@ -48,7 +48,7 @@
 
 	function exit() {
 		clearTimeout(leave);
-		leave = setTimeout(() => (hovered = ''), SUBMENU_CLOSE);
+		leave = window.setTimeout(() => (hovered = ''), SUBMENU_CLOSE);
 	}
 
 	function pick(item: Item) {

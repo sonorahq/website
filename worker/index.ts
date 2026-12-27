@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { submit, type SubmitEnv } from './submit';
+import { visitor } from './visitor';
 
 export { Submissions } from './submit';
 
@@ -13,11 +14,12 @@ type Sql = {
 	exec(query: string, ...bindings: unknown[]): { toArray(): Record<string, unknown>[] };
 };
 
-/** A theme id as the gallery builds it, the rule Sonora holds a theme folder to. */
-const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RECORD = /^\/api\/themes\/([^/]+)\/download$/;
-/** How many themes the counter keeps before it refuses new ids, so stray requests stay small. */
-const THEME_LIMIT = 256;
+/** Where the build lists its theme ids. */
+const IDS = '/themes/ids.json';
+
+/** The ids of this build's themes once they were read, which another build never shares. */
+let ids: Set<string> | undefined;
 
 /**
  * Counts the times each community theme was installed or downloaded, and files themes sent
@@ -39,19 +41,26 @@ export default {
 		const match = RECORD.exec(url.pathname);
 		if (match && request.method === 'POST') {
 			const id = match[1];
-			if (id.length > 40 || !ID.test(id)) return json({ error: 'unknown theme' }, {}, 404);
+			ids ??= await themes(url, env);
+			if (!ids.has(id)) return json({ error: 'unknown theme' }, {}, 404);
 			const day = new Date().toISOString().slice(0, 10);
-			const visitor = await digest(`${day}:${request.headers.get('cf-connecting-ip')}:${id}`);
-			return json({ count: await counter.count(id, visitor, day) });
+			return json({ count: await counter.count(id, await visitor(request, day, id), day) });
 		}
 
 		return json({ error: 'not found' }, {}, 404);
 	}
 };
 
+/** The ids of the themes this build shows, read from its static assets. */
+async function themes(url: URL, env: Env): Promise<Set<string>> {
+	const res = await env.ASSETS.fetch(new Request(new URL(IDS, url)));
+	if (!res.ok) throw new Error(`${IDS}: ${res.status}`);
+	return new Set((await res.json()) as string[]);
+}
+
 /**
  * Keeps the counts in its own SQLite database. Each visitor counts once per theme a day, known by
- * a hash of the day, the address and the theme, so no address is stored.
+ * a hash of the day, their network and the theme, so no address is stored.
  */
 export class Downloads extends DurableObject {
 	sql: Sql;
@@ -71,7 +80,10 @@ export class Downloads extends DurableObject {
 		return Object.fromEntries(rows.map((row) => [row.id as string, row.count as number]));
 	}
 
-	/** Counts a download unless `visitor` already took this theme on `day`, and returns the count. */
+	/**
+	 * Counts a download unless `visitor` already took this theme on `day`, and returns the count.
+	 * The caller makes sure that there is such a theme.
+	 */
 	count(id: string, visitor: string, day: string): number {
 		this.sql.exec('DELETE FROM seen WHERE day < ?', day);
 		const fresh = this.sql
@@ -81,11 +93,9 @@ export class Downloads extends DurableObject {
 				day
 			)
 			.toArray().length;
-		const known = this.sql.exec('SELECT count FROM downloads WHERE id = ?', id).toArray()[0];
-		if (!fresh) return (known?.count as number) ?? 0;
-		if (!known) {
-			const [{ total }] = this.sql.exec('SELECT COUNT(*) AS total FROM downloads').toArray();
-			if ((total as number) >= THEME_LIMIT) return 0;
+		if (!fresh) {
+			const known = this.sql.exec('SELECT count FROM downloads WHERE id = ?', id).toArray()[0];
+			return (known?.count as number) ?? 0;
 		}
 		const [row] = this.sql
 			.exec(
@@ -102,10 +112,4 @@ function json(body: unknown, headers: Record<string, string> = {}, status = 200)
 		status,
 		headers: { 'content-type': 'application/json', ...headers }
 	});
-}
-
-/** The SHA-256 of `text` in hex. */
-async function digest(text: string): Promise<string> {
-	const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-	return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }

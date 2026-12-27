@@ -210,7 +210,7 @@
 		void tint;
 		fading = true;
 		clearTimeout(settle);
-		settle = setTimeout(() => (fading = false), FADE + 20);
+		settle = window.setTimeout(() => (fading = false), FADE + 20);
 		return () => clearTimeout(settle);
 	});
 
