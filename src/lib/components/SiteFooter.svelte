@@ -54,7 +54,8 @@
 		<div class="legal">
 			<p>
 				Sonora is free software under the GNU General Public License, version 3 or later. It is an
-				unofficial client and is not affiliated with, endorsed by or sponsored by Spotify AB.
+				unofficial client and is not affiliated with, endorsed by or sponsored by any of the music
+				services it supports.
 			</p>
 			{#if !home}
 				<p>
