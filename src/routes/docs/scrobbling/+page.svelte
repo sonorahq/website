@@ -23,8 +23,8 @@ four_minutes = false`;
 		<tr>
 			<td>Last.fm</td>
 			<td>
-				An API key and secret from last.fm/api. Since December 1, 2026, Last.fm accepts keys only
-				from accounts with Last.fm Pro.
+				Nothing, just approve Sonora in the browser. To link with your own API key, press the key
+				button on the Last.fm card. Last.fm gives new keys only to Last.fm Pro accounts.
 			</td>
 		</tr>
 		<tr><td>Libre.fm</td><td>Nothing, just approve Sonora in the browser.</td></tr>

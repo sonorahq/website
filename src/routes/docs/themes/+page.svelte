@@ -53,6 +53,7 @@
 		<tr><td>Windows</td><td><code>%APPDATA%\sonora\themes\</code></td></tr>
 	</tbody>
 </table>
+<p>Symlinked themes load too, so Home Manager can manage them.</p>
 
 <h2 id="format">Writing a theme</h2>
 <p>

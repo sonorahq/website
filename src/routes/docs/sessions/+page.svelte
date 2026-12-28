@@ -23,8 +23,8 @@
 <h2 id="spotify-jams">Spotify Jams</h2>
 <p>
 	The <strong>Spotify Jams</strong> submenu starts or joins a Jam. Jams need
-	<MenuPath steps={['Settings', 'Playback', 'Show as a Spotify device']} /> on, so they don't work while
-	Soloist plays.
+	<MenuPath steps={['Settings', 'Playback', 'Show as a Spotify device']} /> on, unless
+	<a href="/docs/providers#soloist">Soloist</a> plays Spotify.
 </p>
 
 <h2 id="devices">Other devices</h2>
