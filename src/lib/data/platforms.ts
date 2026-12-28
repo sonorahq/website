@@ -1,4 +1,6 @@
-const releases = 'https://github.com/sonorahq/sonora/releases';
+import { repo, signingPolicy } from './links';
+
+const releases = `${repo}/releases`;
 
 /** Assets of the nightly prerelease, which keep their names from one night to the next. */
 const nightly = `${releases}/download/nightly-build`;
@@ -22,6 +24,8 @@ export type Platform = {
 	main: Download;
 	/** A smaller link under the main button, such as the build for another architecture. */
 	alternate?: Download;
+	/** Address of the code signing policy, linked in small text under the buttons. */
+	policy?: string;
 	options: Option[];
 };
 
@@ -47,6 +51,7 @@ export function platforms(version: string | null): Platform[] {
 				label: 'ARM installer',
 				href: `${releases}/latest/download/Sonora-Setup-arm64.exe`
 			},
+			policy: signingPolicy,
 			options: [
 				{ title: 'WinGet', command: 'winget install SonoraHQ.Sonora' },
 				{ title: 'Portable', href: `${releases}/latest` },

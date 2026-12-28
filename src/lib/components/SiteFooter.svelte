@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { discord, matrix, repo } from '$lib/data/links';
+	import { discord, matrix, repo, signingPolicy } from '$lib/data/links';
 	import Logo from './Logo.svelte';
 
 	/** Prefix for the home page anchors, so they still resolve from other routes. */
@@ -45,6 +45,7 @@
 					<h3>Legal</h3>
 					<a href="{repo}/blob/main/COPYING">License</a>
 					<a href="{repo}/blob/main/docs/PRIVACY.md">Privacy</a>
+					<a href={signingPolicy}>Code signing policy</a>
 					<a href="{repo}/blob/main/docs/THIRD-PARTY.md">Third-party notices</a>
 				</div>
 			</div>
