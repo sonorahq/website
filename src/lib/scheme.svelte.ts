@@ -108,7 +108,7 @@ function stored() {
 	}
 }
 
-/** The colour scheme the site wears, which the app mock wears too. Defaults to the adaptive one. */
+/** The colour scheme the site wears. Defaults to the adaptive one. The app mock keeps its own theme whatever this is. */
 export const scheme = {
 	get current() {
 		return current;
@@ -166,7 +166,7 @@ export const scheme = {
 				else localStorage.setItem(KEY, name);
 			} catch {}
 
-			// the app mock repaints in an effect, which has to land before the new frame is captured
+			// the backdrop repaints in an effect, which has to land before the new frame is captured
 			await tick();
 		};
 

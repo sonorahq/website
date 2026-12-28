@@ -1,9 +1,66 @@
+import { contrast, fromHsl, over, type Rgba } from '../color';
+import './window.css';
+
 const SURFACE_TINT = 0.5;
 const BORDER_TINT = 0.4;
 const TEXT_TINT = 0.12;
 const MAX_WASH_SATURATION = 0.7;
 const MIN_ACCENT_SATURATION = 0.6;
 const MAX_ACCENT_SATURATION = 0.85;
+/** The contrast secondary text keeps on every surface, and the least a label keeps on the accent. */
+const READABLE = 4.5;
+const LEGIBLE = 3;
+/** The lightness of a dark label on the accent, and the step secondary text moves by until it reads. */
+const DARK_LABEL = 8;
+const LIFT_STEP = 0.5;
+/** The surfaces secondary text sits on, and the fills that may lie between the two. */
+const GROUNDS = ['background', 'popover', 'sidebar'];
+const FILLS = [
+	'table_active',
+	'table_hover',
+	'secondary_active',
+	'secondary_hover',
+	'secondary',
+	'control_rest',
+	'muted',
+	'sidebar_accent'
+];
+/** How much of a surface stays on a window that is all but clear, by the kind of surface. */
+const SURFACE_FLOOR = 0.2;
+const EDGE_FLOOR = 0.2;
+/** How much of its fill a surface keeps on a see-through window, and how soon it gives up the rest. */
+const SURFACE_WEIGHT = 0.68;
+const CLEAR_RAMP = 0.1;
+/** The tokens a see-through window thins, with the floor of each and whether it gives up weight too. */
+const THINNED: [name: string, floor: number, weighs: boolean][] = [
+	['background', 0, false],
+	['sidebar', 0, false],
+	['sidebar-border', EDGE_FLOOR, false],
+	['title-bar-border', EDGE_FLOOR, false],
+	['sidebar-accent', SURFACE_FLOOR, true],
+	['secondary', SURFACE_FLOOR, true],
+	['secondary-hover', SURFACE_FLOOR, true],
+	['secondary-active', SURFACE_FLOOR, true],
+	['control-rest', SURFACE_FLOOR, true],
+	['control-hover', SURFACE_FLOOR, true],
+	['control-active', SURFACE_FLOOR, true],
+	['control-wide', SURFACE_FLOOR, true],
+	['muted', SURFACE_FLOOR, true],
+	['table-hover', SURFACE_FLOOR, true],
+	['table-active', SURFACE_FLOOR, true]
+];
+/**
+ * How solid the foreground stands as the fill of a control, by token. The Light theme has shares
+ * of its own, and every theme file takes the ones of Dark, as the desktop's do.
+ */
+const CONTROLS: Record<string, [dark: number, light: number]> = {
+	control_rest: [0x18 / 255, 0x14 / 255],
+	control_hover: [0x26 / 255, 0x21 / 255],
+	control_active: [0x36 / 255, 0x30 / 255],
+	control_wide: [0x0d / 255, 0x0c / 255]
+};
+/** How solid the foreground stands as the line just inside a cover's edge, by the page's shade. */
+const COVER_OUTLINE = { dark: 0.08, light: 0.1 };
 
 /** Every colour token a Sonora theme sets, in the order the palettes below list them. */
 export const FIELDS = [
@@ -199,12 +256,55 @@ const wash = (base: Shade, tint: Tint, strength: number): Shade => [
 	base[3]
 ];
 
-function shades(source: string, tint: Tint | undefined): Record<string, string> {
+const rgba = ([h, s, l, a]: Shade): Rgba => fromHsl({ h, s, l: l / 100, a });
+
+/** Puts the controls, the selection and the progress in the hue of `tint` at `saturation`, and moves the secondary text until it still reads. */
+function accented(out: Record<string, Shade>, tint: Tint, saturation: number, dark: boolean) {
+	const accent = (lightness: number, alpha = 1): Shade => [tint.hue, saturation, lightness, alpha];
+
+	out.primary = accent(dark ? 72 : 42);
+	out.primary_hover = accent(dark ? 82 : 34, 0.7);
+	out.primary_foreground = [tint.hue, Math.min(tint.saturation, 0.25), dark ? DARK_LABEL : 98, 1];
+	out.progress_bar = out.primary;
+	out.selection = accent(dark ? 44 : 50);
+	out.table_active = accent(dark ? 44 : 50, 0.22);
+	out.table_active_border = out.primary;
+
+	const under = GROUNDS.flatMap((name) => {
+		const ground = rgba(out[name]);
+		return [ground, ...FILLS.map((fill) => over(rgba(out[fill]), ground))];
+	});
+	const step = dark ? LIFT_STEP : -LIFT_STEP;
+	const [hue, own, , alpha] = out.muted_foreground;
+	let lightness = out.muted_foreground[2];
+	const reads = () => {
+		const text = rgba([hue, own, lightness, alpha]);
+		return under.every((ground) => contrast(text, ground) >= READABLE);
+	};
+	while (!reads() && lightness + step >= 0 && lightness + step <= 100) lightness += step;
+	out.muted_foreground = [hue, own, lightness, alpha];
+}
+
+function shades(
+	source: string,
+	tint: Tint | undefined,
+	light = false,
+	system?: Tint
+): Record<string, string> {
 	const raw = source.split(' ').map(shade);
 	const out: Record<string, Shade> = {};
 	FIELDS.forEach((name, at) => {
 		out[name] = raw[at];
 	});
+
+	const dark = raw[0][2] < 50;
+	const ink = out.foreground;
+	for (const [name, shares] of Object.entries(CONTROLS)) {
+		const share = shares[light ? 1 : 0];
+		out[name] = tint
+			? [tint.hue, Math.min(tint.saturation, MAX_WASH_SATURATION), dark ? 72 : 30, share]
+			: [ink[0], ink[1], ink[2], share];
+	}
 
 	if (tint) {
 		for (const name of FIELDS) {
@@ -218,48 +318,67 @@ function shades(source: string, tint: Tint | undefined): Record<string, string> 
 			if (strength) out[name] = wash(out[name], tint, strength);
 		}
 
-		const dark = raw[0][2] < 50;
 		const saturation = clamp(tint.saturation, MIN_ACCENT_SATURATION, MAX_ACCENT_SATURATION);
-		const accent = (lightness: number, alpha = 1): Shade => [
-			tint.hue,
-			saturation,
-			lightness,
-			alpha
-		];
-
-		out.primary = accent(dark ? 72 : 42);
-		out.primary_hover = accent(dark ? 82 : 34, 0.7);
-		out.primary_foreground = [tint.hue, Math.min(tint.saturation, 0.25), dark ? 8 : 98, 1];
-		out.progress_bar = out.primary;
-		out.selection = accent(dark ? 44 : 50);
-		out.table_active = accent(dark ? 44 : 50, 0.22);
-		out.table_active_border = out.primary;
+		accented(out, tint, saturation, dark);
+	} else if (system) {
+		accented(out, system, Math.min(system.saturation, MAX_ACCENT_SATURATION), dark);
+		// a yellow or a green is far brighter than its lightness says
+		if (contrast(rgba(out.primary_foreground), rgba(out.primary)) < LEGIBLE)
+			out.primary_foreground[2] = DARK_LABEL;
 	}
 
+	const [hue, saturation, lightness] = out.foreground;
+	out.cover_outline = [hue, saturation, lightness, COVER_OUTLINE[dark ? 'dark' : 'light']];
+
 	const tokens: Record<string, string> = {};
-	for (const name of FIELDS) {
+	for (const name of Object.keys(out)) {
 		tokens[`--m-${name.replaceAll('_', '-')}`] = css(out[name]);
 	}
 	return tokens;
 }
 
+/**
+ * A theme's tokens as the window's `--m-*` properties. Besides `FIELDS` it carries the fills of the
+ * controls, `--m-control-rest`, `-hover`, `-active` and `-wide`, and `--m-cover-outline`. `accent`
+ * is the system's own accent, which any theme wears unless the cover's `tint` washes it.
+ */
 export function palette(
 	tint: Tint | undefined,
 	adaptive = true,
-	theme = 'Dark'
+	theme = 'Dark',
+	accent?: Tint
 ): Record<string, string> {
 	const kind = kinds[theme] ?? 'dark';
 	const washing =
 		adaptive && (kind === 'dark' || kind === 'light' || kind === 'system') ? tint : undefined;
-	if (kind !== 'system') return shades(palettes[kind], washing);
+	if (kind !== 'system') return shades(palettes[kind], washing, kind === 'light', accent);
 
-	const light = shades(palettes.light, washing);
-	const dark = shades(palettes.dark, washing);
+	const light = shades(palettes.light, washing, true, accent);
+	const dark = shades(palettes.dark, washing, false, accent);
 	const tokens: Record<string, string> = {};
 	for (const name of Object.keys(dark)) {
 		tokens[name] = `light-dark(${light[name]}, ${dark[name]})`;
 	}
 	return tokens;
+}
+
+/**
+ * The `tokens` of a window `opacity` solid over what lies behind it, the desktop's `see_through`.
+ * Menus and dialogs stay whole, since they cover the page to be read.
+ */
+export function seeThrough(
+	tokens: Record<string, string>,
+	opacity: number
+): Record<string, string> {
+	const clearing = clamp((1 - opacity) / CLEAR_RAMP, 0, 1);
+	const weight = 1 - (1 - SURFACE_WEIGHT) * clearing;
+	const out = { ...tokens };
+	for (const [name, floor, weighs] of THINNED) {
+		const token = `--m-${name}`;
+		const share = (opacity + (1 - opacity) * floor) * (weighs ? weight : 1);
+		out[token] = `color-mix(in srgb, ${tokens[token]} ${round(share * 100)}%, transparent)`;
+	}
+	return out;
 }
 
 /** Whether a theme draws light text on a dark page, which the mock's colour scheme follows. */

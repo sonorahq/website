@@ -2,6 +2,7 @@
 	import { ABOUT_FALLBACK } from '$lib/mock/screens';
 	import Cover from './Cover.svelte';
 
+	/** The artist's portrait beside the start of their biography, which a press opens in full. */
 	let {
 		name = '',
 		cover = '',
@@ -11,9 +12,8 @@
 </script>
 
 <button type="button" class="about" onclick={onpress}>
-	<Cover src={cover} size={88} circle fallback="user-round" />
+	<Cover src={cover} size={112} circle fallback="user-round" />
 	<span class="text">
-		<span class="eyebrow">About the artist</span>
 		<span class="name">{name}</span>
 		<span class="blurb">{biography || ABOUT_FALLBACK}</span>
 	</span>
@@ -22,44 +22,31 @@
 <style>
 	.about {
 		display: flex;
-		width: 100%;
-		align-items: center;
+		min-width: 0;
+		align-items: flex-start;
 		gap: 17.5px;
-		padding: 17.5px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		padding: 0;
+		border: 0;
 		background: none;
 		color: var(--m-foreground);
 		font: inherit;
+		text-align: left;
 		cursor: pointer;
-	}
-
-	.about:hover {
-		background: var(--m-secondary);
 	}
 
 	.text {
 		display: flex;
-		flex: 1;
+		max-width: 560px;
 		min-width: 0;
 		flex-direction: column;
-		gap: 7px;
-		text-align: left;
-	}
-
-	.eyebrow {
-		flex: none;
-		font-size: 12px;
-		font-weight: 600;
-		color: var(--m-muted-foreground);
+		gap: 3.5px;
 	}
 
 	.name {
-		flex: none;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 24px;
+		font-size: 19px;
 		font-weight: 600;
 	}
 
@@ -67,9 +54,10 @@
 		display: -webkit-box;
 		min-width: 0;
 		overflow: hidden;
-		-webkit-line-clamp: 3;
-		line-clamp: 3;
+		-webkit-line-clamp: 5;
+		line-clamp: 5;
 		-webkit-box-orient: vertical;
+		line-height: 1.618;
 		color: var(--m-muted-foreground);
 	}
 </style>

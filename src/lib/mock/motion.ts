@@ -82,8 +82,65 @@ export const springs = {
 	/** An icon settling after it spun. */
 	settle: { duration: 0.6, bounce: 0.35 },
 	/** The fullscreen player zooming in. */
-	shell: { duration: 0.3, bounce: 0 }
+	shell: { duration: 0.3, bounce: 0 },
+	/** The Fluid seek bar swelling under the pointer. */
+	grip: { duration: 0.32, bounce: 0.12 },
+	/** The Fluid seek bar's fill gliding to the pointer that pressed it. */
+	scrubber: { duration: 0.15, bounce: 0 }
 } satisfies Record<string, Spring>;
+
+/** The longest step a spring takes at once, in seconds, so a stalled page does not fling it. */
+const STEP_STALL = 0.064;
+
+/**
+ * A spring stepped by hand from frame to frame, for a value that is sent somewhere new while it
+ * still moves. It keeps its velocity through a change of target.
+ */
+export class Sprung {
+	velocity = 0;
+	private beat = 0;
+
+	constructor(public position: number) {}
+
+	/** Whether the spring rests where it was last sent. */
+	get resting(): boolean {
+		return this.beat === 0;
+	}
+
+	/** Puts the spring at `position` at once and stops it there. */
+	jump(position: number) {
+		this.position = position;
+		this.velocity = 0;
+		this.beat = 0;
+	}
+
+	/**
+	 * Steps towards `target` for the frame at `now`, in milliseconds, at the listener's pace. It
+	 * lands within `epsilon` of the target, and at once under reduced motion.
+	 */
+	follow(target: number, spring: Spring, epsilon: number, now: number): number {
+		if (still() || this.settled(target, epsilon)) {
+			this.jump(target);
+			return target;
+		}
+		const elapsed = this.beat ? Math.min((now - this.beat) / 1000, STEP_STALL) : 0;
+		this.beat = now;
+		const omega = (2 * Math.PI) / (spring.duration * pace());
+		const damping = 2 * (1 - spring.bounce) * omega;
+		const steps = Math.max(1, Math.ceil(elapsed * 1000));
+		const step = elapsed / steps;
+		for (let i = 0; i < steps; i++) {
+			this.velocity -= (omega * omega * (this.position - target) + damping * this.velocity) * step;
+			this.position += this.velocity * step;
+		}
+		if (this.settled(target, epsilon)) this.jump(target);
+		return this.position;
+	}
+
+	private settled(target: number, epsilon: number): boolean {
+		return Math.abs(this.position - target) <= epsilon && Math.abs(this.velocity) <= epsilon * 10;
+	}
+}
 
 type Curve = { easing: string; duration: number; landed: number };
 const curves = new Map<string, Curve>();

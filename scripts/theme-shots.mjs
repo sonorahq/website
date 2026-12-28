@@ -190,7 +190,7 @@ const SCENES = [
 		zooms: {
 			table: (page) => span(page, '.app .table .head', '.app .table .row >> nth=4', 560),
 			hero: (page) => box(page, '.app .hero .text'),
-			player: (page) => box(page, '.app .bar', { width: 520 }),
+			player: (page) => box(page, '.app .foot .bar', { width: 520 }),
 			lyrics: (page) => box(page, '.app .aside', { height: 300 })
 		}
 	},
@@ -206,7 +206,7 @@ const SCENES = [
 	{
 		name: 'home',
 		stop: { screen: 'home' },
-		act: (page) => page.locator('.app .sidebar > .row').nth(1).hover(),
+		act: (page) => page.locator('.app .sidebar .row').nth(1).hover(),
 		zooms: { sidebar: (page) => box(page, '.app .sidebar', { height: 470 }) }
 	},
 	{

@@ -362,11 +362,11 @@ void main() {
 		};
 
 		const tick = (now: number) => {
-			frame = requestAnimationFrame(tick);
-			if (paused || document.hidden) {
-				stepped = now;
+			if (paused) {
+				frame = 0;
 				return;
 			}
+			frame = requestAnimationFrame(tick);
 			if (fps && now - drawn < 1000 / fps - 2) return;
 			drawn = now;
 			draw(now);
@@ -378,12 +378,23 @@ void main() {
 		});
 		watch.observe(host);
 		size();
-		frame = requestAnimationFrame(tick);
+		rouse = () => {
+			if (frame) return;
+			stepped = performance.now();
+			frame = requestAnimationFrame(tick);
+		};
+		rouse();
 
 		return () => {
 			cancelAnimationFrame(frame);
 			watch.disconnect();
 		};
+	});
+	/** Runs the frame loop again, which ends while `paused`. */
+	let rouse: (() => void) | undefined;
+
+	$effect(() => {
+		if (!paused) rouse?.();
 	});
 </script>
 

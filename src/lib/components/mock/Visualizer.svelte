@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { still as stilled, type Spring } from '$lib/mock/motion';
+	import { sight } from '$lib/mock/sight.svelte';
 
 	let {
 		color,
@@ -48,6 +49,8 @@
 	const DECAY = 0.12;
 	const SETTLE = 0.04;
 	const SOURCE = '/spectrum.bin';
+	/** How low a band draws the same as an empty one, which lets the frame loop rest. */
+	const SILENT = 1e-3;
 	/** The desktop preview's `Wander`: how often it picks new heights, how fast it eases to
 	 *  them, the lean from the lowest band to the highest, and how alike the channels move. */
 	const PICK = 0.14;
@@ -79,6 +82,13 @@
 	}
 
 	let canvas = $state<HTMLCanvasElement | null>(null);
+	/** Runs the frame loop again, which ends once the spectrum stands still or nobody sees it. */
+	let rouse: (() => void) | undefined;
+
+	$effect(() => {
+		void [color, style, playing, wander, shown, max];
+		if (sight.seen) rouse?.();
+	});
 
 	const bars = $derived(style === 'Bars' || style === 'Bars and wave');
 	const waves = $derived(style === 'Wave' || style === 'Bars and wave');
@@ -223,7 +233,10 @@
 		let beat = 0;
 		let picked = 0;
 		let frames: Uint8Array[] = [];
-		load().then((loaded) => (frames = loaded));
+		load().then((loaded) => {
+			frames = loaded;
+			rouse?.();
+		});
 
 		const tick = (now: number) => {
 			const step = last ? Math.min((now - last) / 1000, 0.25) : 0;
@@ -281,13 +294,24 @@
 			levels = levels.map((bands) => bands.map((level) => level * seen));
 			draw();
 			levels = full;
-			frame = requestAnimationFrame(tick);
+
+			const silent = !wander && !live && levels.flat().every((level) => level < SILENT);
+			const done = near === goal && (still || !shown || silent);
+			frame = sight.seen && !done ? requestAnimationFrame(tick) : 0;
 		};
 
-		const watch = new ResizeObserver(size);
+		rouse = () => {
+			if (frame) return;
+			last = 0;
+			frame = requestAnimationFrame(tick);
+		};
+		const watch = new ResizeObserver(() => {
+			size();
+			rouse?.();
+		});
 		watch.observe(host);
 		size();
-		frame = requestAnimationFrame(tick);
+		rouse();
 
 		return () => {
 			cancelAnimationFrame(frame);

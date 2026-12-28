@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { press } from '$lib/mock/motion';
+	import Control from './Control.svelte';
 	import Icon from './Icon.svelte';
+	import Runout from './Runout.svelte';
 
 	/**
 	 * One option of a visual choice, as the desktop's `OptionCard`: a thumbnail that shows the
@@ -64,17 +65,17 @@
 		{#if disabled}<div class="veil"></div>{/if}
 		{#if selected}<div class="ring"></div>{/if}
 		{#if ondelete}
-			<button
-				type="button"
-				class="delete"
-				title="Delete theme"
-				aria-label="Delete theme"
-				use:press
-				onclick={(event) => {
-					event.stopPropagation();
-					ondelete?.();
-				}}><Icon name="trash-2" size={16} /></button
-			>
+			<span class="delete">
+				<Control
+					icon="trash-2"
+					title="Delete theme"
+					small
+					onclick={(event: MouseEvent) => {
+						event.stopPropagation();
+						ondelete?.();
+					}}
+				/>
+			</span>
 		{/if}
 	</div>
 	{#if label || detail}
@@ -90,15 +91,15 @@
 							onvariants?.(event.currentTarget);
 						}}
 					>
-						<span>{label}</span><Icon name="chevron-down" size={12} />
+						<Runout text={label} /><Icon name="chevron-down" size={12} />
 					</button>
 				{:else}
 					<span class="name"
-						><span>{label}</span>{#if variants}<Icon name="chevron-down" size={12} />{/if}</span
+						><Runout text={label} />{#if variants}<Icon name="chevron-down" size={12} />{/if}</span
 					>
 				{/if}
 			{/if}
-			{#if detail}<span class="detail">{detail}</span>{/if}
+			{#if detail}<span class="detail"><Runout text={detail} /></span>{/if}
 		</div>
 	{/if}
 </div>
@@ -128,7 +129,8 @@
 		height: 100%;
 		overflow: hidden;
 		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		background: color-mix(in srgb, var(--m-secondary) 45%, transparent);
 		color: var(--m-foreground);
 		transition:
@@ -148,7 +150,8 @@
 	.veil {
 		position: absolute;
 		inset: 0;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		background: color-mix(in srgb, var(--m-background) 55%, transparent);
 	}
 
@@ -156,7 +159,9 @@
 		position: absolute;
 		inset: -4px;
 		border: 2px solid var(--m-foreground);
-		border-radius: calc(var(--m-radius) + 4px);
+		/* runs alongside the card, and stays square around a square one */
+		border-radius: calc((var(--m-radius) + min(var(--m-radius) * 999, 4px)) * var(--m-smooth, 1));
+		corner-shape: var(--m-corner);
 		pointer-events: none;
 	}
 
@@ -169,20 +174,6 @@
 		right: 4px;
 		bottom: 4px;
 		display: flex;
-		height: 26px;
-		align-items: center;
-		padding: 0 8px;
-		border: 0;
-		border-radius: var(--m-radius);
-		background: transparent;
-		color: var(--m-foreground);
-		cursor: pointer;
-		transition: background-color var(--m-dim) var(--m-ease-out-quad);
-	}
-
-	.delete:hover {
-		background: var(--m-secondary-hover);
-		transition-duration: 0s;
 	}
 
 	.words {
@@ -215,13 +206,6 @@
 		cursor: pointer;
 	}
 
-	.name span {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
 	.card.live:hover .name,
 	.selected .name {
 		color: var(--m-foreground);
@@ -233,10 +217,7 @@
 
 	.detail {
 		max-width: 100%;
-		overflow: hidden;
 		font-size: 12px;
 		color: var(--m-muted-foreground);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 </style>

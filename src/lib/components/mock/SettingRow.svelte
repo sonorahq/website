@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { tip } from '$lib/mock/tip';
 	import Icon from './Icon.svelte';
 
 	/**
@@ -32,7 +33,7 @@
 		<div class="label">
 			<span class="title">{title}</span>
 			{#if detail}
-				<span class="hint" title={detail} role="img" aria-label={detail}
+				<span class="hint" use:tip={{ text: detail, delay: 0 }} role="img" aria-label={detail}
 					><Icon name="info" size={13} /></span
 				>
 			{/if}
@@ -41,8 +42,11 @@
 	</div>
 	<div class="control" class:yielding>
 		{#if warning}
-			<span class="hint warning" title={warning} role="img" aria-label={warning}
-				><Icon name="triangle-alert" size={13} /></span
+			<span
+				class="hint warning"
+				use:tip={{ text: warning, delay: 0 }}
+				role="img"
+				aria-label={warning}><Icon name="triangle-alert" size={13} /></span
 			>
 		{/if}
 		{@render children?.()}

@@ -43,7 +43,7 @@
 		padding: 2px;
 		border: 1px solid var(--m-border);
 		border-radius: 11px;
-		background: var(--m-muted);
+		background: var(--m-control-wide);
 		cursor: pointer;
 		transition:
 			background-color var(--m-dim) var(--m-ease-out-quad),

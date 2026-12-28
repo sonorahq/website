@@ -3,9 +3,10 @@
 	import { menu } from '$lib/mock/menu.svelte';
 	import { press } from '$lib/mock/motion';
 	import Icon from './Icon.svelte';
+	import Runout from './Runout.svelte';
 
 	/**
-	 * The desktop's `Picker`: a small outlined button naming the current choice, with a chevron,
+	 * The desktop's `Picker`: a small filled button naming the current choice, with a chevron,
 	 * that opens the shared menu under its right edge (`start` lines it up on the left). A
 	 * `sticky` picker keeps its menu open so several of `chosen` can be flipped in a row, and
 	 * its button names the choice rather than a value.
@@ -78,7 +79,7 @@
 	}}
 >
 	{#if leading}{@render leading()}{/if}
-	<span class="label">{value}</span>
+	<span class="label"><Runout text={value} /></span>
 	<Icon name="chevron-down" size={16} />
 </button>
 
@@ -90,10 +91,11 @@
 		align-items: center;
 		gap: 4px;
 		height: 26px;
-		padding: 0 8px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: transparent;
+		padding: 0 9px;
+		border: 0;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-rest);
 		color: var(--m-foreground);
 		font: inherit;
 		font-size: 13px;
@@ -103,16 +105,17 @@
 	}
 
 	.picker:hover:not(:disabled) {
-		background: var(--m-secondary-hover);
+		background: var(--m-control-hover);
 		transition-duration: 0s;
 	}
 
 	.picker.open {
-		background: var(--m-secondary-active);
+		background: var(--m-control-active);
 	}
 
 	.picker:disabled {
-		color: color-mix(in srgb, var(--m-muted-foreground) 55%, transparent);
+		background: var(--m-control-wide);
+		color: color-mix(in srgb, var(--m-muted-foreground) 70%, transparent);
 		cursor: default;
 	}
 
@@ -121,13 +124,11 @@
 	}
 
 	.label {
+		display: flex;
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
 	}
 
 	.wide .label {
 		flex: 1;
-		text-align: left;
 	}
 </style>

@@ -1,12 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
+	import Runout from './Runout.svelte';
 
 	/**
 	 * A streaming or scrobbling service's card, as the desktop's `ProviderCard`: its mark, name
 	 * and status over a fill, edged in the accent while `active`. A card with no account is a
 	 * dashed outline whose mark and name stay faint until the pointer brightens them over 160 ms,
-	 * and `offer` names what a click on it does. `trailing` stands at the end of a kept account.
+	 * and `offer` names what a click on it does, with `tools` before it. `trailing` stands at the
+	 * end of a kept account.
 	 */
 	let {
 		glyph,
@@ -17,6 +19,7 @@
 		stored = false,
 		offer = '',
 		onpress = undefined,
+		tools = undefined,
 		trailing = undefined
 	}: {
 		glyph: string;
@@ -27,6 +30,8 @@
 		stored?: boolean;
 		offer?: string;
 		onpress?: () => void;
+		/** Buttons of a card that offers to sign in, such as another way to do it. */
+		tools?: Snippet;
 		trailing?: Snippet;
 	} = $props();
 </script>
@@ -44,20 +49,21 @@
 	aria-label={name}
 	tabindex={onpress ? 0 : -1}
 	onclick={() => onpress?.()}
-	onkeydown={(event) => event.key === 'Enter' && onpress?.()}
+	onkeydown={(event) =>
+		event.key === 'Enter' && event.target === event.currentTarget && onpress?.()}
 >
 	{#if !stored}
 		<svg class="dashes" aria-hidden="true"><rect x="0.5" y="0.5" /></svg>
 	{/if}
 	<span class="mark"><Icon name={glyph} size={24} /></span>
 	<span class="text">
-		<span class="name">{name}</span>
-		{#if status}<span class="status">{status}</span>{/if}
+		<span class="name"><Runout text={name} /></span>
+		{#if status}<span class="status"><Runout text={status} /></span>{/if}
 	</span>
 	{#if trailing && stored}
 		<span class="end">{@render trailing()}</span>
 	{:else if offer}
-		<span class="offer">{offer}</span>
+		<span class="end">{@render tools?.()}<span class="offer">{offer}</span></span>
 	{/if}
 </div>
 
@@ -70,7 +76,8 @@
 		gap: 10.5px;
 		padding: 0 17.5px;
 		border: 1px solid transparent;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		background: transparent;
 		transition:
 			background-color 160ms ease,
@@ -83,6 +90,7 @@
 
 	.card.stored {
 		border-color: var(--m-border);
+		background: var(--m-secondary);
 	}
 
 	.card.active {
@@ -143,10 +151,9 @@
 
 	.name,
 	.status {
-		overflow: hidden;
-		line-height: 1.3;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		display: flex;
+		min-width: 0;
+		line-height: 1.25;
 	}
 
 	.name {

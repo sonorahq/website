@@ -1,26 +1,36 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
-	import { library } from '$lib/mock/library.svelte';
+	import { accounts } from '$lib/mock/accounts.svelte';
 	import { clock, shelf } from '$lib/mock/album';
+	import { barCover as barSide, cornerDrop } from '$lib/mock/bar';
+	import { systemAccent } from '$lib/mock/accent';
+	import { extent } from '$lib/mock/extent';
 	import { stage } from '$lib/mock/lyrics';
 	import { curve, pace, sampler, springs, still, type Spring } from '$lib/mock/motion';
+	import { menu } from '$lib/mock/menu.svelte';
+	import { trackMenu } from '$lib/mock/menus';
 	import { player } from '$lib/mock/player.svelte';
-	import { settings } from '$lib/mock/settings.svelte';
-	import { palette } from '$lib/mock/theme';
+	import { route } from '$lib/mock/route.svelte';
+	import { coverRadius, radius, settings } from '$lib/mock/settings.svelte';
+	import { sight } from '$lib/mock/sight.svelte';
+	import { artistOf, titlePage } from '$lib/mock/song';
+	import { palette, seeThrough } from '$lib/mock/theme';
 	import type { TransitionConfig } from 'svelte/transition';
 	import Ambient from './Ambient.svelte';
 	import Aside from './Aside.svelte';
 	import Control from './Control.svelte';
-	import Scrubber from './Scrubber.svelte';
+	import Like from './Like.svelte';
+	import Runout from './Runout.svelte';
+	import Segmented from './Segmented.svelte';
 	import Sessions from './Sessions.svelte';
+	import Timeline from './Timeline.svelte';
+	import Transport from './Transport.svelte';
 	import Visualizer from './Visualizer.svelte';
 	import VolumeRise from './VolumeRise.svelte';
 
 	let { panel = $bindable('lyrics'), onleave }: { panel?: string | null; onleave?: () => void } =
 		$props();
 
-	const WIDTH = 1170;
-	const HEIGHT = 730;
 	const TITLE_BAR = 36;
 	const PLAYER_BAR = 76;
 	const COVER_TALL = 0.46;
@@ -59,18 +69,35 @@
 	const PANEL_LEAVE: Spring = { duration: 0.24, bounce: 0 };
 	const INSET = 24;
 	const PHI = 1.618;
+	/** The gap between the pill and the leave button, and the room that button takes. */
+	const CORNER_GAP = 8;
+	const LEAVE_WIDTH = 32;
+	/** The share of the way to sleep in which the leave button fades, before its room beside a pill that stays closes. */
+	const LEAVE_FADE = 0.5;
+	/** How far above the panel's foot its floating button stands. */
+	const PERCH = 56;
+	/** The clocks' size, how wide their slots are and how wide a digit and a colon draw. */
+	const CLOCK = 11;
+	const DIGIT = 6.95;
+	const COLON = 3.1;
 
+	const whole = $derived(extent());
 	const rem = $derived(settings.fontSize);
 	const text = (ratio: number) => Math.round(settings.fontSize * ratio);
 	const split = $derived(panel !== null);
 	const tint = $derived(shelf.get(player.track.album)?.tint);
 	const ambient = $derived(settings.ambient);
-	const tokens = $derived(
+	const drawn = $derived(
 		palette(
 			ambient || settings.adaptive ? tint : undefined,
 			true,
-			ambient ? 'Dark' : String(settings.theme)
+			ambient ? 'Dark' : String(settings.theme),
+			settings.systemAccent ? systemAccent() : undefined
 		)
+	);
+	/** The ambient field covers a picture behind the window, and the plain page lets it through. */
+	const tokens = $derived(
+		settings.backgroundImage && !ambient ? seeThrough(drawn, 1 - settings.backgroundOpacity) : drawn
 	);
 	const style = $derived(
 		Object.entries(tokens)
@@ -83,13 +110,17 @@
 	const meta = $derived(
 		Math.round(text(1.69) * PHI) + rem * META_GAP + Math.round(settings.fontSize * PHI)
 	);
-	const foot = $derived(rem * PAGE_PAD + DECK_LIFT);
+	const drop = $derived(cornerDrop());
+	const foot = $derived(rem * PAGE_PAD + DECK_LIFT - drop);
 	const stack = $derived(TITLE_BAR + rem * COLUMN_GAP * 2 + foot + meta);
 	const dock = $derived(PLAYER_BAR * (split ? DOCK : DOCK_FULL));
 	const fit = (tall: number, wide: number, reserve: number, ceiling: number) =>
-		Math.max(Math.min(HEIGHT * tall, HEIGHT - reserve, WIDTH * wide, ceiling), COVER_MIN);
+		Math.max(
+			Math.min(whole.height * tall, whole.height - reserve, whole.width * wide, ceiling),
+			COVER_MIN
+		);
 	const near = $derived(fit(COVER_TALL, COVER_WIDE, stack + dock, COVER_MAX));
-	const slack = $derived(Math.max(HEIGHT - stack - dock - near, 0));
+	const slack = $derived(Math.max(whole.height - stack - dock - near, 0));
 	const above = $derived(TITLE_BAR + slack / 2 - COVER_LAYER_PAD);
 	const far = $derived(
 		Math.max(
@@ -99,9 +130,15 @@
 	);
 	const side = $derived(Math.round(near));
 	const deck = $derived(
-		Math.max(Math.min(SEEK_MAX, (WIDTH - rem * (PAGE_SIDE * 2 + ROW_GAP)) / 2), 0)
+		Math.max(Math.min(SEEK_MAX, (whole.width - rem * (PAGE_SIDE * 2 + ROW_GAP)) / 2), 0)
 	);
 
+	/** What the pill in the corner picks from. */
+	const views = $derived([
+		{ id: 'artwork', label: 'Artwork', icon: 'disc-3' },
+		...(settings.lyrics ? [{ id: 'lyrics', label: 'Lyrics', icon: 'mic-vocal' }] : []),
+		{ id: 'queue', label: 'Queue', icon: 'list-music' }
+	]);
 	const screens: Record<string, string> = { lyrics: 'Lyrics', queue: 'Queue' };
 	const wanted = $derived(
 		settings.visualizer !== 'Off' &&
@@ -120,10 +157,11 @@
 	$effect(() => {
 		void side;
 		void panel;
+		void foot;
 		if (!root || !metaBox) return;
 		const frame = root.getBoundingClientRect();
 		const line = metaBox.getBoundingClientRect();
-		const scale = frame.height / HEIGHT || 1;
+		const scale = frame.height / whole.height || 1;
 		reach = Math.max((frame.bottom - line.bottom) / scale - INSET, VISUALIZER_MIN);
 	});
 
@@ -153,6 +191,47 @@
 	const lift = $derived(Math.round((far - side) / 2) * hide);
 	const shift = $derived(Math.round(natural / 2) * hide);
 	const presented = $derived((near + (far - near) * hide) / side);
+	/** How far the leave button has faded, and how open the room it stands in is. A pill that stays moves into that room once the button is gone. */
+	const leaveFade = $derived(hide > 0 ? idle : Math.min(idle / LEAVE_FADE, 1));
+	const leaveRoom = $derived(hide > 0 ? 1 : Math.min((1 - idle) / (1 - LEAVE_FADE), 1));
+
+	/** How wide the place under a clock is, from the bar's end to twice the middle of the clock's text. */
+	function slot(text: string): number {
+		const label = CLOCK * (settings.playerBarTimeLeft ? 4 : 3.4);
+		const drawn = [...text].reduce((sum, sign) => sum + (/\d/.test(sign) ? DIGIT : COLON), 0);
+		return Math.round(label * 2 - drawn);
+	}
+
+	const starts = $derived(slot(clock(player.elapsed)));
+	const ends = $derived(
+		slot(
+			settings.playerBarTimeLeft
+				? `-${clock(Math.max(player.track.length - Math.floor(player.elapsed), 0))}`
+				: clock(player.track.length)
+		)
+	);
+
+	const artist = $derived(artistOf(player.track.artist));
+
+	function openAlbum() {
+		if (!shelf.has(player.track.album)) return;
+		route.go({ screen: 'album', id: player.track.album });
+		onleave?.();
+	}
+
+	function openTitle() {
+		route.go(titlePage(player.track));
+		onleave?.();
+	}
+
+	function openArtist() {
+		if (!artist) return;
+		route.go({ screen: 'artist', id: artist.id });
+		onleave?.();
+	}
+
+	const context = (event: MouseEvent) =>
+		menu.at(event, `track-${player.id}`, () => trackMenu(player.track));
 	const drowse = (by: number) => (by > 0.006 && by < 1 ? `blur(${DOCK_BLUR * by}px)` : undefined);
 
 	let rest = 0;
@@ -200,6 +279,12 @@
 		if (on) stir();
 	}
 
+	/** Leaves on Escape, as the desktop does, unless the key has a menu or a dialog to close first. */
+	function escape(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || menu.open) return;
+		if (!root?.closest('.app')?.querySelector('[role="dialog"]')) onleave?.();
+	}
+
 	let beat = 0;
 	let sleeper = 0;
 	const motion = { x: 0, v: 0 };
@@ -237,7 +322,7 @@
 	});
 
 	/** The window's own zoom, which every rectangle read off the page is divided by. */
-	const zoom = () => (root ? root.getBoundingClientRect().width / WIDTH || 1 : 1);
+	const zoom = () => (root ? root.getBoundingClientRect().width / whole.width || 1 : 1);
 
 	/** Slides `node` from where `from` stood to where it stands now, on `spring`, and scales it along when `scaled`. */
 	function fly(node: HTMLElement | null, from: DOMRect | null, spring: Spring, scaled = false) {
@@ -330,7 +415,7 @@
 		const app = root?.closest('.app') as HTMLElement | null;
 		const frame = app?.getBoundingClientRect();
 		const box = node.getBoundingClientRect();
-		const ratio = frame ? frame.width / WIDTH || 1 : 1;
+		const ratio = frame ? frame.width / whole.width || 1 : 1;
 		return {
 			left: (box.left - (frame?.left ?? 0)) / ratio,
 			top: (box.top - (frame?.top ?? 0)) / ratio,
@@ -366,6 +451,7 @@
 			pointerEvents: 'none',
 			transformOrigin: 'top left'
 		});
+		copy.style.setProperty('corner-shape', 'var(--m-corner)');
 		app.append(copy);
 		const made = curve(springs.artworkFlight);
 		const flight = copy.animate(
@@ -393,14 +479,16 @@
 		};
 	}
 
-	/** The corner radius the window's rounding gives, in pixels. */
-	const rounding = () =>
+	/** How much larger a radius draws as a smooth corner than as a round one. */
+	const smooth = () =>
 		parseFloat(
-			getComputedStyle(root?.closest('.app') ?? document.body).getPropertyValue('--m-radius')
-		) || 0;
-	/** The player bar cover's corners and the big cover's, as the stylesheet rounds them. */
-	const tight = () => Math.min(rounding(), 4);
-	const round = () => rounding() * 2;
+			getComputedStyle(root?.closest('.app') ?? document.body).getPropertyValue('--m-smooth')
+		) || 1;
+	/** The big cover's corners, tighter than a page's cover so a side this long does not bulge. */
+	const curved = $derived(Math.min(radius() * 2, coverRadius(side)));
+	/** The corners the flying cover leaves from and lands on, the player bar's and the big cover's. */
+	const tight = () => coverRadius(barSide()) * smooth();
+	const round = () => curved * smooth();
 
 	/** As the player closes, its cover flies back down onto the player bar's, above the player fading out. */
 	function closing(_node: Element): TransitionConfig {
@@ -432,38 +520,14 @@
 </script>
 
 {#snippet pill()}
-	<div
-		class="pill"
-		class:frosted={ambient}
-		role="tablist"
-		aria-label="Now playing views"
-		tabindex="-1"
-		onpointerenter={() => park(true)}
-		onpointerleave={() => park(false)}
-	>
-		<Control
-			icon="disc-3"
-			title="Artwork"
-			small
-			selected={panel === null}
-			tint={panel === null ? '' : 'muted'}
-			onclick={() => show(null)}
-		/>
-		<Control
-			icon="mic-vocal"
-			title="Lyrics"
-			small
-			selected={panel === 'lyrics'}
-			tint={panel === 'lyrics' ? '' : 'muted'}
-			onclick={() => show('lyrics')}
-		/>
-		<Control
-			icon="list-music"
-			title="Queue"
-			small
-			selected={panel === 'queue'}
-			tint={panel === 'queue' ? '' : 'muted'}
-			onclick={() => show('queue')}
+	<div role="presentation" onpointerenter={() => park(true)} onpointerleave={() => park(false)}>
+		<Segmented
+			options={views}
+			value={panel ?? 'artwork'}
+			name="Now playing views"
+			named={false}
+			blurred={ambient}
+			onpick={(id) => show(id === 'artwork' ? null : id)}
 		/>
 	</div>
 {/snippet}
@@ -478,52 +542,23 @@
 		onpointerenter={() => park(true)}
 		onpointerleave={() => park(false)}
 	>
-		<div class="seek">
-			<span class="clock end">{clock(player.elapsed)}</span>
-			<div class="rail">
-				<Scrubber
-					fraction={player.progress}
-					label="Seek"
-					onseek={(to: number) => player.seek(to)}
-				/>
-			</div>
-			<span class="clock">{clock(player.track.length)}</span>
-		</div>
+		<Timeline swell="large" />
 		<div class="transport">
-			<span class="tool start"><Sessions onmembers={() => onleave?.()} /></span>
-			<div class="keys">
-				<Control
-					icon="shuffle"
-					title="Shuffle"
-					small
-					tint={player.shuffle ? 'primary' : 'muted'}
-					onclick={() => player.toggleShuffle()}
-				/>
-				<Control icon="skip-back" title="Previous track" small onclick={() => player.previous()} />
-				<Control
-					icon={player.playing ? 'pause' : 'play'}
-					title={player.playing ? 'Pause' : 'Play'}
-					onclick={() => player.toggle()}
-				/>
-				<Control icon="skip-forward" title="Next track" small onclick={() => player.next()} />
-				<Control
-					icon={player.repeat === 2 ? 'repeat-one' : 'repeat'}
-					title="Repeat"
-					small
-					tint={player.repeat === 0 ? 'muted' : 'primary'}
-					onclick={() => player.cycleRepeat()}
-				/>
-			</div>
-			<span class="tool end"><VolumeRise frosted={ambient} /></span>
+			<span class="tool start" style:width="{starts}px">
+				{#if settings.sessionsButton && accounts.active}
+					<Sessions onmembers={() => onleave?.()} />
+				{/if}
+			</span>
+			<Transport big frosted={ambient} />
+			<span class="tool end" style:width="{ends}px"><VolumeRise frosted={ambient} /></span>
 		</div>
 	</div>
 {/snippet}
 
-{#snippet docked(cap: number, collapses: boolean)}
+{#snippet docked(cap: number)}
 	<div
 		class="dock"
-		style:max-height={collapses && hide > 0 ? `${cap * (1 - hide)}px` : undefined}
-		style:min-height={!collapses && hide >= 1 ? `${natural || cap}px` : undefined}
+		style:min-height={hide >= 1 ? `${natural || cap}px` : undefined}
 		style:filter={drowse(hide)}
 	>
 		{#if hide < 1}
@@ -533,6 +568,8 @@
 		{/if}
 	</div>
 {/snippet}
+
+<svelte:window onkeydowncapture={escape} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
@@ -551,7 +588,7 @@
 	onwheel={stir}
 >
 	{#if ambient}
-		<Ambient {tint} moving={settings.ambientMotion && player.playing} />
+		<Ambient {tint} moving={settings.ambientMotion && player.playing} paused={!sight.seen} />
 	{/if}
 
 	<div class="band"></div>
@@ -570,7 +607,7 @@
 			{#if presence > 0 && hide < 1}
 				<div
 					class="veil"
-					style:height="{HEIGHT * VEIL}px"
+					style:height="{whole.height * VEIL}px"
 					style:opacity={(1 - hide) * Math.min(presence * VEIL_LEAD, 1)}
 				></div>
 			{/if}
@@ -583,7 +620,10 @@
 						type="button"
 						class="cover"
 						style:scale={presented !== 1 ? presented : undefined}
-						aria-label="Open the album"
+						style:border-radius="calc({curved}px * var(--m-smooth, 1))"
+						aria-label={shelf.get(player.track.album)?.title}
+						onclick={openAlbum}
+						oncontextmenu={context}
 					>
 						<img src={player.track.cover} alt="" />
 					</button>
@@ -593,56 +633,68 @@
 					<div class="lifted" style:top="{lift}px">
 						<div class="line">
 							<span class="flank"></span>
-							<span class="title">{player.track.title}</span>
-							<span class="flank end" style:opacity={hide > 0 ? 1 - hide : undefined}>
-								<Control
-									icon={library.saved(player.track.album) ? 'heart-filled' : 'heart'}
-									title={library.saved(player.track.album)
-										? 'Remove from Favorites'
-										: 'Add to Favorites'}
-									small
-									tint={library.saved(player.track.album) ? 'primary' : 'muted'}
-									onclick={() => library.toggle(player.track.album)}
-								/>
+							<button type="button" class="title" onclick={openTitle} oncontextmenu={context}>
+								<Runout text={player.track.title} marquee />
+							</button>
+							<span class="flank" style:opacity={hide > 0 ? 1 - hide : undefined}>
+								<Like id={player.id} small barred />
 							</span>
 						</div>
-						<span class="artist">{player.track.artist}</span>
+						<button type="button" class="artist" onclick={openArtist}>
+							<Runout text={player.track.artist} marquee />
+						</button>
 					</div>
 				</div>
 
 				{#if split}
-					{@render docked(PLAYER_BAR * DOCK, false)}
+					{@render docked(PLAYER_BAR * DOCK)}
 				{/if}
 			</div>
 
 			{#if split}
 				<div class="panel" bind:this={panelBox} out:leaving>
-					<Aside tab={panel ?? 'lyrics'} stripped />
+					<Aside tab={panel ?? 'lyrics'} stripped perch={PERCH} fade={48} />
 				</div>
 			{/if}
 		</div>
 
 		{#if !split}
-			{@render docked(PLAYER_BAR * DOCK_FULL, true)}
+			{@render docked(PLAYER_BAR * DOCK_FULL)}
 		{/if}
 	</div>
 
 	{#if idle < 1 || hide < 1}
-		<div class="corner">
+		<div class="corner" style:bottom="{-drop}px">
 			{#if hide < 1}
 				<div class="sinking" style:top="{SINK * hide}px" style:opacity={1 - hide}>
 					{@render pill()}
 				</div>
 			{/if}
 			<span
-				class="leave"
-				role="group"
-				style:top="{SINK * idle}px"
-				style:opacity={1 - idle}
-				onpointerenter={() => park(true)}
-				onpointerleave={() => park(false)}
+				class="room"
+				style:width="{LEAVE_WIDTH * leaveRoom}px"
+				style:margin-left="{CORNER_GAP * leaveRoom}px"
 			>
-				<Control icon="minimize" title="Leave fullscreen" small onclick={onleave} />
+				{#if leaveFade < 1}
+					<span
+						class="leave"
+						role="group"
+						style:translate="0 {SINK * leaveFade}px"
+						style:opacity={1 - leaveFade}
+						onpointerenter={() => park(true)}
+						onpointerleave={() => park(false)}
+					>
+						<Control
+							icon="minimize"
+							title="Leave Now playing"
+							small
+							barred
+							frosted={ambient}
+							perch="above"
+							onclick={onleave}
+						/>
+					</span>
+				{/if}
 			</span>
 		</div>
 	{/if}
@@ -665,7 +717,8 @@
 		color-scheme: dark;
 	}
 
-	.fullscreen.asleep {
+	.fullscreen.asleep,
+	.fullscreen.asleep :global(*) {
 		cursor: none;
 	}
 
@@ -699,13 +752,15 @@
 		right: 0;
 		bottom: 0;
 		left: 0;
-		background: linear-gradient(
+		backdrop-filter: blur(12px);
+		mask-image: linear-gradient(
 			to top,
-			color-mix(in srgb, var(--m-background) 70%, transparent),
+			#000,
+			rgb(0 0 0 / 0.97) 25%,
+			rgb(0 0 0 / 0.82) 50%,
+			rgb(0 0 0 / 0.51) 75%,
 			transparent
 		);
-		backdrop-filter: blur(12px);
-		mask-image: linear-gradient(to top, #000 40%, transparent);
 	}
 
 	.row {
@@ -748,7 +803,7 @@
 		height: 100%;
 		padding: 0;
 		border: 0;
-		border-radius: calc(var(--m-radius) * 2);
+		corner-shape: var(--m-corner);
 		overflow: hidden;
 		background: var(--m-muted);
 		cursor: pointer;
@@ -787,31 +842,40 @@
 		gap: 7px;
 	}
 
+	/* both sides are at least as wide as the heart, so a long title gives way before it does */
 	.flank {
 		display: flex;
 		flex: 1;
-		min-width: 0;
+		min-width: 32px;
 		align-items: center;
 	}
 
-	.title {
+	.title,
+	.artist {
 		min-width: 0;
-		overflow: hidden;
+		max-width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		line-height: 1.618;
+		cursor: pointer;
+	}
+
+	.title {
 		font-size: 24px;
 		font-weight: 600;
-		line-height: 1.618;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		color: inherit;
 	}
 
 	.artist {
-		max-width: 100%;
-		overflow: hidden;
-		color: color-mix(in srgb, var(--m-foreground) 56%, transparent);
 		font-size: 14px;
-		line-height: 1.618;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		color: color-mix(in srgb, var(--m-foreground) 56%, transparent);
+	}
+
+	.title:hover,
+	.artist:hover {
+		text-decoration: underline;
 	}
 
 	.title,
@@ -839,7 +903,6 @@
 		flex: none;
 		align-items: flex-start;
 		justify-content: center;
-		overflow: hidden;
 	}
 
 	.sinking {
@@ -862,31 +925,6 @@
 		gap: 10.5px;
 	}
 
-	.seek {
-		display: flex;
-		width: 100%;
-		align-items: center;
-		gap: 7px;
-	}
-
-	.rail {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.clock {
-		width: 37.4px;
-		flex: none;
-		color: var(--m-muted-foreground);
-		font-size: 11px;
-		font-variant-numeric: tabular-nums;
-		white-space: nowrap;
-	}
-
-	.clock.end {
-		text-align: right;
-	}
-
 	.transport {
 		position: relative;
 		display: flex;
@@ -894,18 +932,11 @@
 		justify-content: center;
 	}
 
-	.keys {
-		display: flex;
-		align-items: center;
-		gap: 7px;
-	}
-
 	.tool {
 		position: absolute;
 		top: 0;
 		bottom: 0;
 		display: flex;
-		width: 50px;
 		align-items: center;
 		justify-content: center;
 	}
@@ -921,27 +952,18 @@
 	.corner {
 		position: absolute;
 		right: 17.5px;
-		bottom: 0;
 		z-index: 3;
 		display: flex;
 		height: 76px;
 		align-items: center;
-		gap: 8px;
 	}
 
-	.pill {
+	.room {
+		position: relative;
 		display: flex;
-		gap: 2px;
-		padding: 2px;
-		border: 1px solid var(--m-border);
-		border-radius: calc(var(--m-radius) + 2px);
-		background: var(--m-secondary);
-	}
-
-	.pill.frosted {
-		background: color-mix(in srgb, var(--m-popover) 20%, transparent);
-		backdrop-filter: blur(8px);
-		box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+		flex: none;
+		justify-content: flex-end;
+		align-items: center;
 	}
 
 	.leave {

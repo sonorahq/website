@@ -12,6 +12,7 @@
 	} from '$lib/mock/equalizer.svelte';
 	import { still } from '$lib/mock/motion';
 	import { player } from '$lib/mock/player.svelte';
+	import { sight } from '$lib/mock/sight.svelte';
 
 	/**
 	 * The desktop's equalizer graph: the live response heard under a spectrum of what plays, a node
@@ -370,6 +371,7 @@
 			since = 0;
 			return;
 		}
+		if (!sight.seen) return;
 		let frame = 0;
 		const run = (now: number) => {
 			if (!since) since = now;
@@ -520,7 +522,8 @@
 		position: relative;
 		width: 100%;
 		overflow: hidden;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		font-size: 11px;
 		touch-action: none;
 		user-select: none;

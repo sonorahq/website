@@ -2,7 +2,11 @@
 	import { equalizer, hasGain } from '$lib/mock/equalizer.svelte';
 	import { player } from '$lib/mock/player.svelte';
 	import Control from './Control.svelte';
+	import { settings } from '$lib/mock/settings.svelte';
+	import { sight } from '$lib/mock/sight.svelte';
+	import { tip } from '$lib/mock/tip';
 	import Icon from './Icon.svelte';
+	import Runout from './Runout.svelte';
 
 	/**
 	 * The strip under the equalizer's graph, as the desktop's `OutputMeter`: the output's level
@@ -26,6 +30,10 @@
 	const REFRESH = 1000;
 	/** How often the meter is read, as the desktop's signal tick. */
 	const TICK = 100;
+	/** The rate of the mock's tracks, in kHz. */
+	const SOURCE = 44.1;
+	/** How many changes the status names before it only counts them. */
+	const INLINE = 2;
 	/** Below this an overload rounds to no tenth of a decibel at all. */
 	const SLIGHT = 0.05;
 
@@ -56,12 +64,15 @@
 	});
 
 	$effect(() => {
+		if (!sight.seen) return;
 		let last = performance.now();
 		const timer = setInterval(() => {
 			const now = performance.now();
 			const fallen = ((now - last) / 1000) * FALL;
 			last = now;
-			const heard = player.playing ? stepped(program(now) + lift) : FLOOR;
+			const loud = program(now) + lift;
+			const held = equalizer.enabled && equalizer.limiter ? Math.min(loud, 0) : loud;
+			const heard = player.playing ? stepped(held) : FLOOR;
 			level = Math.max(heard, stepped(level - fallen));
 			if (heard >= peak) {
 				peak = heard;
@@ -86,6 +97,8 @@
 	/** What changes the sound on its way out, as the desktop's signal path names it. */
 	const changes = $derived.by(() => {
 		const altered: string[] = [];
+		if (settings.normalisation) altered.push('Normalized');
+		if (settings.sampleRate !== SOURCE) altered.push(`${SOURCE} → ${settings.sampleRate} kHz`);
 		const filters = equalizer.played.filters.filter((filter) => filter.on);
 		const shaping = filters.some((filter) => !hasGain(filter.kind) || filter.db !== 0);
 		if (equalizer.enabled && (shaping || equalizer.preamp !== 0)) altered.push('EQ');
@@ -96,7 +109,9 @@
 		changes.length
 			? {
 					icon: 'info',
-					text: changes.slice(0, 2).join(', '),
+					text:
+						changes.slice(0, INLINE).join(', ') +
+						(changes.length > INLINE ? ` +${changes.length - INLINE}` : ''),
 					tip: ['Not bit-perfect due to:', ...changes].join('\n')
 				}
 			: { icon: 'circle-check', text: 'Bit-perfect', tip: 'Bit-perfect from Sonora' }
@@ -124,9 +139,11 @@
 	</span>
 	{#if shown}
 		<span class="alert"><Icon name="triangle-alert" size={12} /></span>
-		<span class="warning"
-			>{shown[0] < SLIGHT ? 'Clipping by under 0.1 dB' : `Clipping by ${shown[0]} dB`}</span
-		>
+		<span class="warning">
+			<Runout
+				text={shown[0] < SLIGHT ? 'Clipping by under 0.1 dB' : `Clipping by ${shown[0]} dB`}
+			/>
+		</span>
 		{#if equalizer.enabled}
 			<Control
 				variant="outline"
@@ -138,9 +155,9 @@
 		{/if}
 	{/if}
 	{#if player.playing}
-		<span class="status" class:perfect={!changes.length} title={status.tip}>
+		<span class="status" class:perfect={!changes.length} use:tip={status.tip}>
 			<Icon name={status.icon} size={12} />
-			<span class="verdict">{status.text}</span>
+			<span class="verdict"><Runout text={status.text} /></span>
 		</span>
 	{/if}
 </div>
@@ -211,12 +228,10 @@
 	}
 
 	.warning {
+		display: flex;
 		min-width: 0;
-		overflow: hidden;
 		color: var(--m-danger);
 		font-weight: 500;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.status {
@@ -234,9 +249,7 @@
 	}
 
 	.verdict {
+		display: flex;
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 </style>

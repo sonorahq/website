@@ -11,6 +11,7 @@
 		qualities,
 		scrobblers,
 		search,
+		seekStyles,
 		tabs,
 		team,
 		version,
@@ -18,6 +19,8 @@
 		type Block,
 		type Chip,
 		type Row,
+		type Scrobbler,
+		type ScrobblerForm,
 		type Section
 	} from '$lib/mock/catalog';
 	import { accounts } from '$lib/mock/accounts.svelte';
@@ -27,16 +30,26 @@
 	import { pace, press, rise, still, unfold } from '$lib/mock/motion';
 	import { reach } from '$lib/mock/packs.svelte';
 	import { route } from '$lib/mock/route.svelte';
-	import { holds, settings, settingsLayout, settingsSearch } from '$lib/mock/settings.svelte';
+	import { tip } from '$lib/mock/tip';
+	import {
+		coverRadius,
+		holds,
+		settings,
+		settingsLayout,
+		settingsSearch
+	} from '$lib/mock/settings.svelte';
 	import { colorsOf, dim, families } from '$lib/mock/theme';
 	import Logo from '../../Logo.svelte';
 	import ThemeMiniature from '../../ThemeMiniature.svelte';
+	import Control from '../Control.svelte';
 	import Icon from '../Icon.svelte';
+	import Modal from '../Modal.svelte';
 	import OptionCard from '../OptionCard.svelte';
 	import OptionCards from '../OptionCards.svelte';
 	import Picker from '../Picker.svelte';
 	import ProviderCard from '../ProviderCard.svelte';
 	import ResponseSketch from '../ResponseSketch.svelte';
+	import Runout from '../Runout.svelte';
 	import Scrubber from '../Scrubber.svelte';
 	import Segmented from '../Segmented.svelte';
 	import SettingGroup from '../SettingGroup.svelte';
@@ -86,7 +99,17 @@
 	const MAGNET = 4;
 	const SLEEP_MAX = 120;
 	const SLEEP_LAST = SLEEP_MAX + MAGNETS.length * (MAGNET - 1) + 1;
-	const CACHE = [1, 50];
+	const CACHE = [1, 64];
+	/** The steps and bounds of the interface scale and of the two lyrics sizes. */
+	const SCALE_STEP = 0.1;
+	const SCALES = [0.5, 2];
+	/** How strongly a chip that is on fills with the accent, at rest and under the pointer. */
+	const CHIP = 'color-mix(in srgb, var(--m-primary) 24%, transparent)';
+	const CHIP_HOVER = 'color-mix(in srgb, var(--m-primary) 32%, transparent)';
+	/** How long the pretend browser takes to link a scrobbling service, in milliseconds. */
+	const LINKING = 1600;
+	/** How wide the dialog that links a scrobbling service stands. */
+	const LINK_DIALOG = 560;
 
 	const store = settings as unknown as Record<string, unknown>;
 	const running = $derived(page.data.version?.replace(/^v/, '') ?? version);
@@ -161,6 +184,7 @@
 
 	function open(row: Row) {
 		if (row.opens === 'equalizer') return onequalizer?.();
+		if (row.opens === 'customize') return route.go({ screen: 'customize' });
 		if (row.opens === 'community') return installed.browse(true);
 		if (row.opens && drills[row.opens]) go({ tab: drills[row.opens].tab, id: row.opens });
 	}
@@ -230,9 +254,74 @@
 				: `${settings.sleepAfter} mins`
 	);
 
-	function stepLyrics(key: 'panelLyrics' | 'fullscreenLyrics', by: number) {
-		settings[key] = Math.round(Math.min(Math.max(settings[key] + by, 0.5), 2) * 10) / 10;
+	type Scale = 'interfaceScale' | 'panelLyrics' | 'fullscreenLyrics';
+
+	function stepScale(key: Scale, by: number) {
+		const [low, high] = SCALES;
+		settings[key] = Math.round(Math.min(Math.max(settings[key] + by, low), high) * 10) / 10;
 	}
+
+	/** How solid the window stands, or how little of the background image shows through it. */
+	const opacity = $derived(
+		settings.backgroundImage ? 1 - settings.backgroundOpacity : settings.opacity
+	);
+
+	function setOpacity(to: number) {
+		const share = Math.round(to * 100) / 100;
+		if (settings.backgroundImage) settings.backgroundOpacity = Math.round((1 - share) * 100) / 100;
+		else settings.opacity = share;
+	}
+
+	let pictures = $state<HTMLInputElement | null>(null);
+
+	/** Lays the picked file behind the window. It stays in this tab and is never uploaded. */
+	function setBackground(file: File | undefined) {
+		if (settings.backgroundImage) URL.revokeObjectURL(settings.backgroundImage);
+		if (file && !settings.backgroundImage) settings.backgroundOpacity = 0.3;
+		settings.backgroundImage = file ? URL.createObjectURL(file) : '';
+		settings.backgroundName = file?.name ?? '';
+	}
+
+	/** The scrobbling service the browser is linking, and the one whose dialog is open. */
+	let linking = $state<string | null>(null);
+	let prompt = $state<{ service: Scrobbler; form: ScrobblerForm } | null>(null);
+	let linkTimer = 0;
+
+	/** Starts a link. A service with nothing to type goes straight to the browser. */
+	function connect(service: Scrobbler) {
+		if (service.form) prompt = { service, form: service.form };
+		else inBrowser(service);
+	}
+
+	function inBrowser(service: Scrobbler) {
+		cancelLink();
+		linking = service.id;
+		linkTimer = window.setTimeout(() => {
+			linking = null;
+			link(service);
+		}, LINKING);
+	}
+
+	function cancelLink() {
+		clearTimeout(linkTimer);
+		linking = null;
+	}
+
+	function link(service: Scrobbler) {
+		if (!settings.linked.includes(service.id)) settings.linked = [...settings.linked, service.id];
+		settings.scrobbles = { ...settings.scrobbles, [service.id]: true };
+	}
+
+	/** Links the service whose dialog is open. A key of the listener's own still signs in through the browser. */
+	function submitLink() {
+		if (!prompt) return;
+		const { service, form } = prompt;
+		prompt = null;
+		if (form === service.keys) inBrowser(service);
+		else link(service);
+	}
+
+	$effect(() => cancelLink);
 
 	function stepBuffer(by: number) {
 		const at = BUFFERS.indexOf(settings.buffer);
@@ -407,38 +496,49 @@
 
 <svelte:window onkeydowncapture={record} />
 
-{#snippet button(label: string, kind: string, disabled = false, icon = '', onclick = () => {})}
-	<button type="button" class="button {kind}" {disabled} use:press {onclick}>
-		{#if icon}<Icon name={icon} size={16} />{/if}{label}
-	</button>
+{#snippet button(label: string, disabled = false, icon = '', onclick = () => {})}
+	<Control small variant="secondary" {label} {icon} {disabled} {onclick} />
 {/snippet}
 
 {#snippet chip(entry: Chip)}
 	{@const on = Boolean(store[entry.key]) && holds(entry.needs, accounts.active)}
 	{@const off = !holds(entry.needs, accounts.active)}
-	<button
-		type="button"
-		class="button outline chip"
-		class:on
-		aria-pressed={on}
+	<Control
+		small
+		variant="secondary"
+		icon={entry.icon}
+		label={entry.label}
 		title={entry.detail}
+		quiet={!on}
+		tint={on ? '' : 'muted'}
+		fill={on ? CHIP : ''}
+		fillHover={on ? CHIP_HOVER : ''}
+		selected={on}
 		disabled={off}
-		use:press
 		onclick={() => flip(entry.key)}
-	>
-		<Icon name={entry.icon} size={16} />{entry.label}
-	</button>
+	/>
 {/snippet}
 
 {#snippet keycaps(keys: string)}
 	<span class="keys">
-		{#each caps(keys) as cap, at (at)}<kbd>{cap}</kbd>{/each}
+		{#each caps(keys) as cap, at (at)}
+			{#if cap === '←' || cap === '→'}
+				{@const left = cap === '←'}
+				<kbd
+					><span role="img" aria-label={left ? 'Left arrow' : 'Right arrow'}>
+						<Icon name={left ? 'arrow-left' : 'arrow-right'} size={13} />
+					</span></kbd
+				>
+			{:else}
+				<kbd><span>{cap}</span></kbd>
+			{/if}
+		{/each}
 	</span>
 {/snippet}
 
 {#snippet whole(entry: Row, icon: string, aside: string)}
 	<button type="button" class="whole" use:press onclick={() => open(entry)}>
-		<span class="title">{entry.title}</span>
+		<span class="title"><Runout text={entry.title} /></span>
 		{#if entry.key === 'accounts'}
 			<span class="marks">
 				{#each providers as one (one.glyph)}
@@ -460,7 +560,7 @@
 				>
 			</span>
 		{/if}
-		{#if aside}<span class="aside">{aside}</span>{/if}
+		{#if aside}<span class="aside"><Runout text={aside} /></span>{/if}
 		<Icon name={icon} size={16} />
 	</button>
 {/snippet}
@@ -508,21 +608,19 @@
 		{@const keys = keysOf(entry)}
 		<SettingRow title={entry.title}>
 			{#if entry.key in settings.keybinds}
-				<button
-					type="button"
-					class="button ghost square"
+				<Control
+					small
+					icon="undo-2"
 					title="Reset to default"
-					aria-label="Reset to default"
-					use:press
 					onclick={() => {
 						const { [entry.key]: _, ...rest } = settings.keybinds;
 						settings.keybinds = rest;
-					}}><Icon name="undo-2" size={16} /></button
-				>
+					}}
+				/>
 			{/if}
 			<button
 				type="button"
-				class="button ghost"
+				class="button"
 				class:selected={recording === entry.key}
 				class:muted={!keys && recording !== entry.key}
 				aria-label="Change the shortcut for {entry.title}"
@@ -594,14 +692,13 @@
 				{#if entry.key === 'opacity'}
 					<div class="slider">
 						<Scrubber
-							fraction={settings.opacity}
+							fraction={opacity}
 							label={entry.title}
 							empty="var(--m-muted)"
-							onseek={(to: number) =>
-								(settings.opacity = Math.round(Math.max(to, 0.5) * 100) / 100)}
+							onseek={setOpacity}
 						/>
 					</div>
-					<span class="reading percent">{Math.round(settings.opacity * 100)}%</span>
+					<span class="reading percent">{Math.round(opacity * 100)}%</span>
 				{:else if entry.key === 'sleep'}
 					<span class="reading sleep" class:quiet={settings.sleepAfter === 0}>{sleepLabel}</span>
 					<div class="slider">
@@ -626,6 +723,7 @@
 				{#if entry.key === 'buffer'}
 					{@render stepper(
 						String(settings.buffer),
+						['Smaller buffer', 'Larger buffer'],
 						() => stepBuffer(-1),
 						() => stepBuffer(1),
 						settings.buffer === BUFFERS[0],
@@ -633,13 +731,16 @@
 						'4096'
 					)}
 				{:else}
-					{@const key = entry.key as 'panelLyrics' | 'fullscreenLyrics'}
+					{@const key = entry.key as Scale}
 					{@render stepper(
 						`${Math.round(settings[key] * 100)}%`,
-						() => stepLyrics(key, -0.1),
-						() => stepLyrics(key, 0.1),
-						settings[key] <= 0.5,
-						settings[key] >= 2,
+						key === 'interfaceScale'
+							? ['Smaller interface', 'Larger interface']
+							: ['Smaller text', 'Larger text'],
+						() => stepScale(key, -SCALE_STEP),
+						() => stepScale(key, SCALE_STEP),
+						settings[key] <= SCALES[0],
+						settings[key] >= SCALES[1],
 						'200%'
 					)}
 				{/if}
@@ -647,6 +748,7 @@
 				<div class="font">
 					{@render stepper(
 						`${settings.fontSize} px`,
+						['Smaller text', 'Larger text'],
 						() => (settings.fontSize = Math.max(settings.fontSize - 1, 10)),
 						() => (settings.fontSize = Math.min(settings.fontSize + 1, 24)),
 						settings.fontSize <= 10,
@@ -684,7 +786,34 @@
 			{:else if entry.control === 'value'}
 				<span class="reading plain">{settings.sampleRate} kHz</span>
 			{:else if entry.control === 'version'}
-				{@render button('Check for updates', 'outline', false, 'refresh-cw')}
+				{@render button('Check for updates', false, 'refresh-cw')}
+			{:else if entry.control === 'background'}
+				<input
+					bind:this={pictures}
+					class="pictures"
+					type="file"
+					accept="image/*"
+					aria-label={entry.title}
+					tabindex="-1"
+					onchange={(event) => {
+						const file = event.currentTarget.files?.[0];
+						if (file) setBackground(file);
+						event.currentTarget.value = '';
+					}}
+				/>
+				{#if settings.backgroundImage}
+					<span class="picture">{settings.backgroundName}</span>
+					<Control
+						small
+						icon="x"
+						tint="muted"
+						title="Remove the background image"
+						onclick={() => setBackground(undefined)}
+					/>
+				{/if}
+				{@render button(settings.backgroundImage ? 'Change' : (entry.label ?? ''), false, '', () =>
+					pictures?.click()
+				)}
 			{:else if entry.control === 'field'}
 				<form class="field" onsubmit={(event) => event.preventDefault()}>
 					<input
@@ -693,20 +822,14 @@
 						value={String(store[entry.key] ?? '')}
 						oninput={(event) => (store[entry.key] = event.currentTarget.value)}
 					/>
-					{@render button('Save', 'secondary')}
+					{@render button('Save')}
 				</form>
 			{:else if entry.control === 'button'}
 				{#if entry.key === 'keybindsReset'}
-					{@render button(
-						entry.label ?? '',
-						'secondary',
-						!keybindsChanged,
-						'',
-						() => (settings.keybinds = {})
-					)}
+					{@render button(entry.label ?? '', !keybindsChanged, '', () => (settings.keybinds = {}))}
 				{:else}
 					{#if entry.value}<span class="reading">{entry.value}</span>{/if}
-					{@render button(entry.label ?? '', 'outline')}
+					{@render button(entry.label ?? '')}
 				{/if}
 			{/if}
 		</SettingRow>
@@ -715,6 +838,7 @@
 
 {#snippet stepper(
 	value: string,
+	names: [string, string],
 	lower: () => void,
 	higher: () => void,
 	lowest: boolean,
@@ -722,13 +846,23 @@
 	widest: string
 )}
 	<div class="stepper" role="group">
-		<button type="button" class="button outline" disabled={lowest} use:press onclick={lower}
-			>−</button
-		>
+		<Control
+			small
+			variant="secondary"
+			icon="minus"
+			name={names[0]}
+			disabled={lowest}
+			onclick={lower}
+		/>
 		<span class="steady"><span class="ghost">{widest}</span><span>{value}</span></span>
-		<button type="button" class="button outline" disabled={highest} use:press onclick={higher}
-			>+</button
-		>
+		<Control
+			small
+			variant="secondary"
+			icon="plus"
+			name={names[1]}
+			disabled={highest}
+			onclick={higher}
+		/>
 	</div>
 {/snippet}
 
@@ -811,7 +945,7 @@
 			onpick={(option) => (settings.corners = option.id)}
 		>
 			{#snippet thumb(option)}
-				<span class="corner" style:border-radius="{RADII[option.id] ?? 10}px"></span>
+				<span class="corner" style:--round="{RADII[option.id] ?? 10}px"></span>
 			{/snippet}
 		</OptionCards>
 	{:else if kind === 'layout'}
@@ -833,7 +967,7 @@
 				<span class="sketch {option.id.toLowerCase()}" class:floating>
 					<i class="tile" style="left:5%;top:10%;width:35%;height:5%"></i>
 					{#each [0, 1, 2, 3] as at (at)}
-						<i class="tile page" style="left:{5 + at * 24}%;top:28%;width:18%;height:72%"></i>
+						<i class="tile shelf" style="left:{5 + at * 24}%;top:28%;width:18%;height:72%"></i>
 					{/each}
 					{#if floating}<i class="fade"></i>{/if}
 					<span class="panel" class:frosted={settings.playerBarTransparent}>
@@ -860,6 +994,22 @@
 							{@render transport()}
 						{/if}
 					</span>
+				</span>
+			{/snippet}
+		</OptionCards>
+	{:else if kind === 'seek'}
+		<OptionCards
+			options={seekStyles.map((id) => ({ id, label: id }))}
+			columns={2}
+			height={57}
+			chosen={(option) => settings.seekBarStyle === option.id}
+			onpick={(option) => (settings.seekBarStyle = option.id)}
+		>
+			{#snippet thumb(option)}
+				<span class="center seek-sketch">
+					<i class="clock"></i>
+					<span class="seek-line {option.id.toLowerCase()}"><b></b></span>
+					<i class="clock"></i>
 				</span>
 			{/snippet}
 		</OptionCards>
@@ -900,20 +1050,19 @@
 				>
 					{#snippet trailing()}
 						{#if waiting}
-							{@render button('Cancel', 'outline', false, '', () => accounts.cancel())}
+							{@render button('Cancel', false, '', () => accounts.cancel())}
 						{:else if kept}
-							<button
-								type="button"
-								class="button ghost square leave"
-								class:shown={active}
-								title="Sign out"
-								aria-label="Sign out"
-								use:press
-								onclick={(event) => {
-									event.stopPropagation();
-									accounts.signOut(one.glyph);
-								}}><Icon name="log-out" size={16} /></button
-							>
+							<span class="leave" class:shown={active}>
+								<Control
+									small
+									icon="log-out"
+									title="Sign out"
+									onclick={(event) => {
+										event.stopPropagation();
+										accounts.signOut(one.glyph);
+									}}
+								/>
+							</span>
 						{/if}
 					{/snippet}
 				</ProviderCard>
@@ -930,33 +1079,44 @@
 		<div class="providers" class:single={!layout.snug}>
 			{#each scrobblers as one (one.id)}
 				{@const linked = settings.linked.includes(one.id)}
+				{@const waiting = !linked && linking === one.id}
 				{@const on = linked && (settings.scrobbles[one.id] ?? false)}
 				<ProviderCard
 					glyph={one.id}
 					brand={one.brand}
 					name={one.name}
 					active={on}
-					stored={linked}
-					status={on ? one.status : ''}
+					stored={linked || waiting}
+					status={waiting ? 'Waiting for your browser…' : linked ? one.status : ''}
 					offer="Connect"
-					onpress={linked
-						? undefined
-						: () => {
-								settings.linked = [...settings.linked, one.id];
-								settings.scrobbles = { ...settings.scrobbles, [one.id]: true };
-							}}
+					onpress={linked || waiting ? undefined : () => connect(one)}
 				>
+					{#snippet tools()}
+						{#if one.keys}
+							{@const form = one.keys}
+							<Control
+								small
+								icon="key"
+								tint="muted"
+								title="Use your own API key"
+								onclick={(event) => {
+									event.stopPropagation();
+									prompt = { service: one, form };
+								}}
+							/>
+						{/if}
+					{/snippet}
 					{#snippet trailing()}
-						{#if linked}
-							<button
-								type="button"
-								class="button ghost square muted"
+						{#if waiting}
+							{@render button('Cancel', false, '', cancelLink)}
+						{:else if linked}
+							<Control
+								small
+								icon="log-out"
+								tint="muted"
 								title="Disconnect"
-								aria-label="Disconnect"
-								use:press
 								onclick={() => (settings.linked = settings.linked.filter((id) => id !== one.id))}
-								><Icon name="log-out" size={16} /></button
-							>
+							/>
 							<Switch
 								checked={on}
 								label={one.name}
@@ -1021,24 +1181,20 @@
 	{:else if kind === 'folders'}
 		<div class="folder">
 			<span class="path">/home/alex/Music</span>
-			<button type="button" class="button ghost square muted" title="Open folder" use:press
-				><Icon name="folder" size={16} /></button
-			>
+			<Control small icon="folder" tint="muted" title="Open folder" />
 			<span class="grow"></span>
-			<button type="button" class="button ghost square" title="Remove folder" use:press
-				><Icon name="trash-2" size={16} /></button
-			>
+			<Control small icon="trash-2" title="Remove folder" />
 		</div>
 		<div class="tools">
-			{@render button('Add folder', 'primary', false, 'folder-plus')}
-			{@render button('Update metadata', 'outline', false, 'file-music')}
-			{@render button('Rescan', 'outline', false, 'refresh-cw')}
+			<Control small variant="filled" icon="folder-plus" label="Add folder" />
+			{@render button('Update metadata', false, 'file-music')}
+			{@render button('Rescan', false, 'refresh-cw')}
 		</div>
 	{:else if kind === 'stations'}
 		<p class="vacant">No stations yet</p>
 		<div class="tools">
-			{@render button('New station', 'primary', false, 'plus')}
-			{@render button('Import stations', 'outline', false, 'file-music')}
+			<Control small variant="filled" icon="plus" label="New station" />
+			{@render button('Import stations', false, 'file-music')}
 		</div>
 	{/if}
 {/snippet}
@@ -1056,7 +1212,9 @@
 	<SettingGroup label={entry.title} {indent} centred={!entry.cards} roomy={layout.roomy}>
 		<div class="body">
 			{#if entry.cards}
-				<div data-slot={entry.cards}>{@render cards(entry.cards)}</div>
+				<div class="slot" data-slot={entry.cards} style:--lit={lit === entry.cards ? level : 0}>
+					{@render cards(entry.cards)}
+				</div>
 			{/if}
 			{#if rows.length}
 				<div class="rows" class:carded={!!entry.cards}>
@@ -1097,7 +1255,7 @@
 			</div>
 		{:else if section.header === 'mark'}
 			<div class="mark-row">
-				<span class="app"><Logo size={70} /></span>
+				<span class="emblem"><Logo size={70} /></span>
 				<h2 class="headline">Sonora</h2>
 			</div>
 		{/if}
@@ -1135,8 +1293,8 @@
 									href="https://github.com/{member.login}"
 									target="_blank"
 									rel="noreferrer"
-									aria-label={member.login}
-									title={member.role}
+									aria-label="{member.login}, {member.role}"
+									use:tip={member.role}
 								>
 									<img
 										class="avatar"
@@ -1160,7 +1318,7 @@
 							</span>
 							and 106 other contributors
 						</a>
-						<a class="button ghost muted ai" href="/docs/ai">
+						<a class="button muted ai" href="/docs/ai">
 							Learn how we use AI in development <Icon name="external-link" size={16} />
 						</a>
 					</div>
@@ -1179,14 +1337,15 @@
 			<div class="column" style:width="{layout.width}px" style:padding-top="{top}px" in:rise>
 				<div class="head">
 					{#if opened}
-						<button
-							type="button"
-							class="button ghost back muted"
-							use:press
-							onclick={() => go({ tab: drills[opened].tab })}
-						>
-							<Icon name="chevron-left" size={16} />{drills[opened].tab}
-						</button>
+						<span class="back">
+							<Control
+								small
+								icon="chevron-left"
+								label={drills[opened].tab}
+								tint="muted"
+								onclick={() => go({ tab: drills[opened].tab })}
+							/>
+						</span>
 					{/if}
 					<div class="title-line">
 						<h1 class="headline">{searching ? 'Search results' : pages[0]?.title}</h1>
@@ -1212,7 +1371,7 @@
 										go({ tab: hit.tab, id: hit.drill ?? undefined });
 									}}
 								>
-									<span class="tile"
+									<span class="tile" style:--tile="{coverRadius(36)}px"
 										><Icon
 											name={tabs.find((one) => one.id === hit.tab)?.icon ?? 'settings'}
 										/></span
@@ -1252,6 +1411,49 @@
 		{/key}
 	</div>
 	<SettingsHeader {room} tab={shownTab} bind:height={top} />
+	{#if prompt}
+		{@const { service, form } = prompt}
+		<Modal
+			title="Connect {service.name}"
+			detail={form.detail}
+			width={LINK_DIALOG}
+			ondismiss={() => (prompt = null)}
+		>
+			{#snippet body()}
+				<form
+					id="link-form"
+					class="link-form"
+					onsubmit={(event) => {
+						event.preventDefault();
+						submitLink();
+					}}
+				>
+					{#each form.fields as field, at (field.label)}
+						<!-- svelte-ignore a11y_autofocus -->
+						<input
+							class="input"
+							class:secret={field.secret}
+							placeholder={field.label}
+							aria-label={field.label}
+							autocomplete="off"
+							autofocus={at === 0}
+						/>
+					{/each}
+					<button type="submit" hidden aria-label="Connect"></button>
+				</form>
+			{/snippet}
+			{#snippet actions()}
+				{#if form.request}
+					<Control
+						label={form.request}
+						onclick={() => window.open(form.href, '_blank', 'noopener')}
+					/>
+				{/if}
+				<Control label="Cancel" onclick={() => (prompt = null)} />
+				<Control variant="filled" label="Connect" onclick={submitLink} />
+			{/snippet}
+		</Modal>
+	{/if}
 </div>
 
 <style>
@@ -1264,15 +1466,28 @@
 		overflow: hidden;
 	}
 
-	/* the rows dissolve into the header's blur and come out of the haze sharp past its tail */
+	/* the rows dissolve into the header's blur and come out of the haze sharp past its tail,
+	   easing in and out at both ends */
 	.screen {
+		--fade: calc(var(--m-top) + 48px);
 		position: absolute;
 		inset: 0;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		overflow-y: auto;
-		mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--m-top) + 48px));
+		mask-image: linear-gradient(
+			to bottom,
+			transparent 0,
+			rgb(0 0 0 / 0.04) calc(var(--fade) * 0.125),
+			rgb(0 0 0 / 0.16) calc(var(--fade) * 0.25),
+			rgb(0 0 0 / 0.32) calc(var(--fade) * 0.375),
+			rgb(0 0 0 / 0.5) calc(var(--fade) * 0.5),
+			rgb(0 0 0 / 0.68) calc(var(--fade) * 0.625),
+			rgb(0 0 0 / 0.84) calc(var(--fade) * 0.75),
+			rgb(0 0 0 / 0.96) calc(var(--fade) * 0.875),
+			#000 var(--fade)
+		);
 	}
 
 	.column {
@@ -1290,6 +1505,7 @@
 	}
 
 	.back {
+		display: flex;
 		margin-left: -8px;
 	}
 
@@ -1355,7 +1571,8 @@
 	.slot::before {
 		position: absolute;
 		inset: 0 -10.5px;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		background: var(--m-table-active);
 		opacity: var(--lit);
 		content: '';
@@ -1373,10 +1590,8 @@
 	}
 
 	.title {
+		display: flex;
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	/* a row that is one button from edge to edge, its hover reaching a little past the column */
@@ -1390,7 +1605,8 @@
 		margin: 0 -10.5px;
 		padding: 0 10.5px;
 		border: 0;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round-row);
+		corner-shape: var(--m-corner-row);
 		background: transparent;
 		color: var(--m-foreground);
 		font: inherit;
@@ -1417,13 +1633,11 @@
 	}
 
 	.aside {
+		display: flex;
 		flex: none;
 		max-width: 50%;
-		overflow: hidden;
 		font-size: 13px;
 		color: var(--m-muted-foreground);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.marks {
@@ -1437,6 +1651,7 @@
 		display: flex;
 	}
 
+	/* a plain ghost button, for what a `Control` cannot hold */
 	.button {
 		display: inline-flex;
 		flex: none;
@@ -1445,8 +1660,9 @@
 		gap: 4px;
 		height: 26px;
 		padding: 0 8px;
-		border: 1px solid transparent;
-		border-radius: var(--m-radius);
+		border: 0;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
 		background: transparent;
 		color: var(--m-foreground);
 		font: inherit;
@@ -1457,27 +1673,9 @@
 		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
 
-	.button:hover:not(:disabled) {
+	.button:hover {
 		background: var(--m-secondary-hover);
 		transition-duration: 0s;
-	}
-
-	.button.outline {
-		border-color: var(--m-border);
-	}
-
-	.button.secondary {
-		border-color: var(--m-border);
-		background: var(--m-secondary);
-	}
-
-	.button.primary {
-		background: var(--m-primary);
-		color: var(--m-primary-foreground);
-	}
-
-	.button.primary:hover:not(:disabled) {
-		background: var(--m-primary-hover);
 	}
 
 	.button.selected {
@@ -1485,21 +1683,6 @@
 	}
 
 	.button.muted {
-		color: var(--m-muted-foreground);
-	}
-
-	.button.square {
-		width: 26px;
-		padding: 0;
-	}
-
-	.button:disabled {
-		color: color-mix(in srgb, var(--m-muted-foreground) 55%, transparent);
-		cursor: default;
-	}
-
-	.button.secondary:disabled {
-		background: var(--m-muted);
 		color: var(--m-muted-foreground);
 	}
 
@@ -1514,17 +1697,16 @@
 		padding-top: 8px;
 	}
 
-	.chip:not(.on) {
+	.pictures {
+		display: none;
+	}
+
+	.picture {
+		max-width: 140px;
+		overflow: hidden;
 		color: var(--m-muted-foreground);
-	}
-
-	.chip.on {
-		border-color: color-mix(in srgb, var(--m-primary) 55%, transparent);
-		background: color-mix(in srgb, var(--m-primary) 12%, transparent);
-	}
-
-	.chip.on:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--m-primary) 20%, transparent);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.slider {
@@ -1552,6 +1734,7 @@
 
 	.reading.sleep {
 		width: 98px;
+		margin-right: 3.5px;
 		font-size: 14px;
 		color: var(--m-foreground);
 		text-align: right;
@@ -1565,12 +1748,6 @@
 		display: flex;
 		align-items: center;
 		gap: 7px;
-	}
-
-	.stepper .button {
-		width: 18px;
-		padding: 0 12px;
-		font-size: 15px;
 	}
 
 	/* the value keeps the width of its widest reading, so the buttons never shift */
@@ -1610,18 +1787,51 @@
 		margin: 0;
 	}
 
-	.field input {
+	/* the desktop's text field, a quiet capsule that grows a ring while it has the focus */
+	.field input,
+	.input {
 		flex: 1;
 		min-width: 0;
 		height: 26px;
-		padding: 0 10.5px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: color-mix(in srgb, var(--m-foreground) 4.5%, transparent);
+		padding: 0 10.5px 0 14px;
+		border: 1px solid transparent;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-wide);
 		color: var(--m-foreground);
 		font: inherit;
-		font-size: 13px;
 		outline: none;
+		transition:
+			border-color var(--m-control) var(--m-ease-in-out),
+			box-shadow var(--m-control) var(--m-ease-in-out);
+	}
+
+	.input {
+		flex: none;
+		height: 36px;
+	}
+
+	/* dots without a password field, which would have the browser offer to save what is typed */
+	.input.secret:not(:placeholder-shown) {
+		-webkit-text-security: disc;
+	}
+
+	.field input:focus,
+	.input:focus {
+		border-color: color-mix(in srgb, var(--m-primary) 60%, transparent);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-primary) 25%, transparent);
+	}
+
+	.field input::placeholder,
+	.input::placeholder {
+		color: var(--m-muted-foreground);
+	}
+
+	.link-form {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		margin: 0;
 	}
 
 	.keys {
@@ -1632,30 +1842,28 @@
 
 	/* a key cap: its face over a deeper side, which is what makes it read as a key */
 	kbd {
+		--cap: calc(max(var(--m-radius) - 4.5px, 0px));
 		display: flex;
 		min-width: 23px;
-		height: 23px;
-		align-items: center;
-		justify-content: center;
+		height: 23.4px;
 		padding: 1px 1px 3px;
-		border-radius: max(calc(var(--m-radius) - 5px), 2px);
-		background: color-mix(in srgb, var(--m-border) 70%, var(--m-background));
+		border-radius: calc(min(var(--cap), 11.7px) * var(--m-smooth));
+		corner-shape: var(--m-corner);
+		background: linear-gradient(var(--m-border), var(--m-border)) var(--m-background);
 		font: inherit;
 		font-size: 12px;
 		font-weight: 500;
 	}
 
-	kbd::before {
-		display: none;
-		content: '';
-	}
-
-	.keys kbd {
-		box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--m-border) 70%, var(--m-background));
+	kbd span {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+		padding: 0 4px;
+		border-radius: calc(max(min(var(--cap), 11.7px) - 1px, 0px) * var(--m-smooth));
+		corner-shape: var(--m-corner);
 		background: var(--m-secondary);
-		outline: 1px solid color-mix(in srgb, var(--m-border) 70%, var(--m-background));
-		outline-offset: -1px;
-		padding: 0 4px 2px;
 	}
 
 	.rail-wrap {
@@ -1762,7 +1970,60 @@
 		width: 100%;
 		height: 100%;
 		border: 2px solid var(--m-muted-foreground);
+		border-radius: calc(var(--round) * var(--m-smooth));
+		corner-shape: var(--m-corner);
 		background: var(--m-secondary);
+	}
+
+	/* a still seek line between the marks that stand for its clock */
+	.seek-sketch {
+		gap: 8px;
+	}
+
+	.seek-sketch .clock {
+		width: 16px;
+		height: 4px;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--m-muted-foreground) 40%, transparent);
+	}
+
+	.seek-line {
+		position: relative;
+		width: 55%;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--m-muted-foreground) 30%, transparent);
+	}
+
+	.seek-line b {
+		display: block;
+		width: 40%;
+		height: 100%;
+		background: var(--m-progress-bar);
+	}
+
+	.seek-line.fluid {
+		height: 9px;
+		overflow: hidden;
+	}
+
+	.seek-line.classic {
+		height: 4px;
+	}
+
+	.seek-line.classic b {
+		border-radius: 999px;
+	}
+
+	.seek-line.classic::after {
+		position: absolute;
+		top: -4px;
+		left: 40%;
+		width: 12px;
+		height: 12px;
+		margin-left: -6px;
+		border-radius: 50%;
+		background: var(--m-foreground);
+		content: '';
 	}
 
 	.signal {
@@ -1792,7 +2053,7 @@
 		--gap: calc(var(--h) * 0.06);
 		--ink: color-mix(in srgb, var(--m-foreground) 60%, transparent);
 		--faint: color-mix(in srgb, var(--m-muted-foreground) 40%, transparent);
-		--corner: calc(var(--m-radius) * 0.25);
+		--corner: calc(var(--m-radius) * 0.25 * var(--m-smooth));
 		position: relative;
 		display: block;
 		width: 100%;
@@ -1811,6 +2072,7 @@
 
 	.sketch i {
 		display: block;
+		corner-shape: var(--m-corner);
 		font-style: normal;
 	}
 
@@ -1820,7 +2082,7 @@
 		background: var(--faint);
 	}
 
-	.sketch .tile.page {
+	.sketch .tile.shelf {
 		background: color-mix(in srgb, var(--m-primary) 15%, transparent);
 	}
 
@@ -2138,7 +2400,7 @@
 		gap: 17.5px;
 	}
 
-	.app {
+	.emblem {
 		display: flex;
 		flex: none;
 		overflow: hidden;
@@ -2164,7 +2426,8 @@
 		align-items: center;
 		gap: 7px;
 		padding: 7px 3.5px;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		color: inherit;
 		text-decoration: none;
 		transition: background-color var(--m-dim) var(--m-ease-out-quad);
@@ -2176,6 +2439,8 @@
 	}
 
 	.avatar {
+		outline: 1px solid var(--m-cover-outline);
+		outline-offset: -1px;
 		border-radius: 50%;
 		object-fit: cover;
 	}
@@ -2241,7 +2506,8 @@
 		gap: 10.5px;
 		padding: 0 8px;
 		border: 0;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round-row);
+		corner-shape: var(--m-corner-row);
 		background: transparent;
 		color: inherit;
 		font: inherit;
@@ -2257,12 +2523,14 @@
 
 	.result .tile {
 		display: flex;
-		width: 34px;
-		height: 34px;
+		width: 36px;
+		height: 36px;
 		flex: none;
 		align-items: center;
 		justify-content: center;
-		border-radius: max(calc(var(--m-radius) - 4px), 2px);
+		border-radius: calc(var(--tile) * var(--m-smooth));
+		corner-shape: var(--m-corner);
+		box-shadow: inset 0 0 0 1px var(--m-cover-outline);
 		background: var(--m-secondary);
 		color: var(--m-muted-foreground);
 	}

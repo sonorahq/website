@@ -3,7 +3,8 @@
 export type Person = { id: string; name: string; hue: number; host?: boolean; you?: boolean };
 export type Device = { id: string; name: string; icon: string };
 
-const YOU: Person = { id: 'you', name: 'You', hue: 210, you: true };
+/** The listener as the others see them, and the picture of their account. */
+export const YOU: Person = { id: 'you', name: 'You', hue: 210, you: true };
 const GUESTS: Person[] = [
 	{ id: 'mira', name: 'Mira', hue: 330 },
 	{ id: 'jonas', name: 'Jonas', hue: 150 },

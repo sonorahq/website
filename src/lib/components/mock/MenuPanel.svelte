@@ -2,10 +2,14 @@
 	import { menu, type Item, type Tile } from '$lib/mock/menu.svelte';
 	import { press, rise } from '$lib/mock/motion';
 	import { settings } from '$lib/mock/settings.svelte';
+	import { tip } from '$lib/mock/tip';
+	import Cover from './Cover.svelte';
 	import Face from './Face.svelte';
 	import Icon from './Icon.svelte';
 	import MenuPanel from './MenuPanel.svelte';
+	import RangeSlider from './RangeSlider.svelte';
 	import Ring from './Ring.svelte';
+	import Runout from './Runout.svelte';
 
 	let {
 		items,
@@ -72,11 +76,11 @@
 					type="button"
 					class="tile"
 					class:active={tile.active}
-					title={tile.title}
 					aria-label={tile.title}
 					aria-pressed={tile.active}
 					disabled={!tile.onclick}
 					use:press
+					use:tip={tile.onclick ? tile.title : undefined}
 					onclick={() => tile.onclick?.()}
 				>
 					{#if tile.ring !== undefined}
@@ -102,6 +106,8 @@
 				{#if unmatched}<div class="row disabled">No matches</div>{/if}
 			{:else if item.separator}
 				<span class="separator"></span>
+			{:else if item.range}
+				<RangeSlider label={item.label ?? ''} range={item.range} />
 			{:else}
 				<div
 					class="row"
@@ -113,6 +119,7 @@
 					role="menuitem"
 					tabindex="-1"
 					aria-disabled={item.disabled}
+					aria-label={item.hint ? `${item.label}. ${item.hint}` : undefined}
 					aria-haspopup={item.submenu ? 'menu' : undefined}
 					aria-expanded={item.submenu ? hovered === item.id : undefined}
 					onmouseenter={() => enter(item)}
@@ -124,12 +131,14 @@
 					<span class="press">
 						<span class="main">
 							{#if item.cover}
-								<img class="cover" class:round={item.round} src={item.cover} alt="" />
+								<Cover src={item.cover} size={20} circle={item.round} />
+							{:else if item.ring !== undefined}
+								<Ring done={item.ring} size={14} />
 							{:else if item.icon}
 								<Icon name={item.icon} size={14} />
 							{/if}
 							<span class="text">
-								<span class="label">{item.label}</span>
+								<Runout text={item.label ?? ''} />
 								{#if item.detail}<span class="detail">{item.detail}</span>{/if}
 							</span>
 						</span>
@@ -138,12 +147,16 @@
 								{#each item.faces as person (person.id)}<Face {person} size={18} ring />{/each}
 							</span>
 						{/if}
+						{#if item.hint}
+							<span class="hint" use:tip={{ text: item.hint, perch: 'above' }}>
+								<Icon name="info" size={13} />
+							</span>
+						{/if}
 						{#if item.action}
 							{@const action = item.action}
 							<button
 								type="button"
 								class="action"
-								title={action.title}
 								aria-label={action.title}
 								onclick={(event) => {
 									event.stopPropagation();
@@ -175,13 +188,13 @@
 <style>
 	/* the menu sets its own type size and leading, as the desktop's does wherever it opens from */
 	.panel {
-		--tucked: max(calc(var(--m-radius) - 4.5px), 0px);
 		display: flex;
 		flex-direction: column;
-		gap: 3px;
-		padding: 3px;
+		gap: 3.5px;
+		padding: 3.5px;
 		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round-panel);
+		corner-shape: var(--m-corner);
 		background: var(--m-popover);
 		color: var(--m-popover-foreground);
 		box-shadow:
@@ -200,7 +213,7 @@
 
 	.tiles {
 		display: flex;
-		gap: 3px;
+		gap: 3.5px;
 	}
 
 	/* a ghost button sharing the row evenly, filled only while it is on */
@@ -212,7 +225,8 @@
 		justify-content: center;
 		height: 32px;
 		border: 0;
-		border-radius: var(--tucked);
+		border-radius: var(--m-round-tucked);
+		corner-shape: var(--m-corner-row);
 		background: none;
 		color: var(--m-popover-foreground);
 		cursor: pointer;
@@ -249,7 +263,8 @@
 		margin-bottom: 2px;
 		padding: 0 9px;
 		border: 1px solid var(--m-border);
-		border-radius: var(--tucked);
+		border-radius: var(--m-round-tucked);
+		corner-shape: var(--m-corner-row);
 		background: var(--m-secondary);
 		color: var(--m-foreground);
 		font: inherit;
@@ -267,7 +282,8 @@
 	/* the fill comes on at once under the pointer and fades out after it leaves */
 	.row {
 		position: relative;
-		border-radius: var(--tucked);
+		border-radius: var(--m-round-tucked);
+		corner-shape: var(--m-corner-row);
 		cursor: pointer;
 		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
@@ -316,13 +332,6 @@
 		flex: 1;
 		min-width: 0;
 		flex-direction: column;
-		gap: 3.5px;
-	}
-
-	.label,
-	.detail {
-		overflow: hidden;
-		text-overflow: ellipsis;
 	}
 
 	.detail {
@@ -330,18 +339,6 @@
 		line-height: 1.25;
 		white-space: normal;
 		color: var(--m-muted-foreground);
-	}
-
-	.cover {
-		flex: none;
-		width: 20px;
-		height: 20px;
-		border-radius: 3px;
-		object-fit: cover;
-	}
-
-	.cover.round {
-		border-radius: 50%;
 	}
 
 	.faces {
@@ -355,6 +352,12 @@
 
 	.mark {
 		flex: none;
+	}
+
+	.hint {
+		display: flex;
+		flex: none;
+		color: var(--m-muted-foreground);
 	}
 
 	.row.heading {
@@ -372,7 +375,8 @@
 		height: 22px;
 		margin-right: -6px;
 		border: 0;
-		border-radius: var(--tucked);
+		border-radius: var(--m-round-tucked);
+		corner-shape: var(--m-corner-row);
 		background: none;
 		color: var(--m-muted-foreground);
 		cursor: pointer;

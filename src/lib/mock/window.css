@@ -1,0 +1,65 @@
+/*
+ * What every window of the mock derives from its own corner radius and palette. It applies to
+ * whichever element sets --m-radius inline, so the window in a page and the one on the error page
+ * share it. The palette sets the control tokens inline and wins over the fallbacks here, which
+ * serve a window that wears only the colours of a theme file.
+ */
+[style*='--m-radius'] {
+	--m-control-rest: color-mix(in srgb, var(--m-foreground) 9.4%, transparent);
+	--m-control-hover: color-mix(in srgb, var(--m-foreground) 14.9%, transparent);
+	--m-control-active: color-mix(in srgb, var(--m-foreground) 21.2%, transparent);
+	--m-control-wide: color-mix(in srgb, var(--m-foreground) 5.1%, transparent);
+	--m-cover-outline: light-dark(
+		color-mix(in srgb, var(--m-foreground) 10%, transparent),
+		color-mix(in srgb, var(--m-foreground) 8%, transparent)
+	);
+
+	/* How much further along the edge a smoothed corner starts than a round one, and its curve. */
+	--m-smooth: 1;
+	--m-corner: round;
+	--m-corner-capsule: round;
+	--m-corner-row: round;
+
+	/* A capsule once the corners are Rounded, and the plain radius below that. */
+	--m-capsule: calc(var(--m-radius) * var(--m-smooth) + max(0px, var(--m-radius) - 9px) * 999);
+	--m-round: calc(var(--m-radius) * var(--m-smooth));
+	--m-round-panel: calc(min(var(--m-radius) * 1.4, 20px) * var(--m-smooth));
+	--m-round-dialog: calc(min(var(--m-radius) * 2, 20px) * var(--m-smooth));
+	--m-round-tucked: calc(max(min(var(--m-radius) * 1.4, 20px) - 4.5px, 0px) * var(--m-smooth));
+	/* A row is too short to smooth the corners of the Round setting, which stay plain arcs. */
+	--m-round-row: calc(
+		var(--m-radius) * var(--m-smooth) - max(0px, var(--m-radius) - 19px) * 20 *
+			(var(--m-smooth) - 1)
+	);
+}
+
+/*
+ * The desktop smooths its corners the way Figma does at 60 percent. A superellipse of this
+ * exponent that starts this much earlier crosses the corner's diagonal where the arc would.
+ */
+@supports (corner-shape: superellipse(calc(1px / 1px))) {
+	[style*='--m-radius'] {
+		--m-smooth: 1.528665;
+		--m-corner: superellipse(1.7044);
+		--m-corner-capsule: superellipse(clamp(1, 1 + (10px - var(--m-radius)) / 1px, 1.7044));
+		--m-corner-row: superellipse(clamp(1, 1 + (20px - var(--m-radius)) / 1px, 1.7044));
+	}
+}
+
+/* The bubble `tip.ts` hangs in the window. */
+.mock-tip {
+	position: absolute;
+	z-index: 60;
+	width: max-content;
+	max-width: 280px;
+	padding: 3.5px 7px;
+	border: 1px solid var(--m-border);
+	border-radius: var(--m-round-row);
+	corner-shape: var(--m-corner-row);
+	background: var(--m-popover);
+	color: var(--m-popover-foreground);
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.618;
+	pointer-events: none;
+}

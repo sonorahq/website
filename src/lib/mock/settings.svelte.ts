@@ -2,7 +2,8 @@ const rounding: Record<string, number> = { Square: 0, Subtle: 6, Rounded: 10, Ro
 
 /**
  * The mock's settings, named after the desktop's own and set to what a fresh install shows,
- * so the settings screen and the chrome that reads them agree. `motion` is the "Reduce motion"
+ * so the settings screen and the chrome that reads them agree. Adaptive colours start off, which
+ * keeps the window black on every colour scheme of the site. `motion` is the "Reduce motion"
  * choice and `pace` the animation speed, both read by `motion.ts`.
  */
 export const settings = $state({
@@ -10,22 +11,30 @@ export const settings = $state({
 	startup: 'Home',
 	startupProvider: 'Last used',
 	language: 'System',
-	tray: false,
-	trayIcon: false,
+	tray: true,
+	trayIcon: true,
 	nowPlayingOnFileOpen: true,
 	adaptiveMenu: false,
 
 	theme: 'Dark',
-	adaptive: true,
+	adaptive: false,
 	icons: 'Lucide',
 	corners: 'Rounded',
 	fontSize: 14,
+	interfaceScale: 1,
+	systemAccent: false,
+	/** The address of the picture behind the window, or nothing, and the name of its file. */
+	backgroundImage: '',
+	backgroundName: '',
+	/** How much of the background image shows through the window, from 0 to 1. */
+	backgroundOpacity: 0.3,
+	accountIcon: 'Default',
 	typeface: 'Default',
 	rowSize: 'Regular',
 	motion: 'System',
 	pace: 'Standard',
 	opacity: 1,
-	blurWindow: false,
+	blurWindow: true,
 	blur: true,
 	serverDecorations: true,
 	controlsLeft: false,
@@ -35,10 +44,11 @@ export const settings = $state({
 	playerBarIslandPage: true,
 	playerBarTransparent: true,
 	playerBarTimeLeft: false,
+	seekBarStyle: 'Fluid',
 
 	ambient: true,
 	ambientMotion: true,
-	visualizer: 'Bars and wave',
+	visualizer: 'Wave',
 	visualizerScreens: ['Artwork'] as string[],
 	visualizerAbsolute: false,
 	fullscreenControls: 'Automatic',
@@ -49,20 +59,14 @@ export const settings = $state({
 	blurLyrics: true,
 	scrollPlainLyrics: true,
 	romanized: true,
+	romanizedFirst: false,
 	scripts: ['Japanese', 'Chinese', 'Korean'] as string[],
 	panelLyrics: 1,
 	fullscreenLyrics: 1,
 	lyricsForLocal: true,
 	wordSyncedFirst: true,
-	lyricsOrder: [
-		'Spotify',
-		'LRCLIB',
-		'Unison',
-		'Apple Music',
-		'YouTube Music',
-		'NetEase'
-	] as string[],
-	lyricsOff: ['Kugou'] as string[],
+	lyricsOrder: ['Unison', 'Apple Music', 'Spotify', 'YouTube Music', 'LRCLIB'] as string[],
+	lyricsOff: ['Kugou', 'NetEase', 'Genius'] as string[],
 
 	normalisation: false,
 	gapless: true,
@@ -82,18 +86,19 @@ export const settings = $state({
 	buffer: 1024,
 	matchRate: false,
 	keepTracks: true,
-	cacheGb: 20,
+	cacheGb: 2,
 	offline: false,
 
-	discord: true,
-	discordName: 'Artist',
-	discordBadge: 'Provider',
+	discord: false,
+	discordName: 'Sonora',
+	discordDisplay: 'Name',
+	discordBadge: 'None',
 	discordPaused: false,
 	discordAnonymous: false,
 	discordAlbum: true,
 	discordUpload: true,
 	artworkForLocal: true,
-	discordHideOnConnect: true,
+	discordHideOnConnect: false,
 	discordCoverOfficial: true,
 	discordCoverServer: '',
 	discordShown: ['Provider', 'Sonora'] as string[],
@@ -107,6 +112,45 @@ export const settings = $state({
 });
 
 export const radius = (): number => rounding[settings.corners] ?? 10;
+
+/** The sides between which a cover's corners go from the small share of its side to the large one. */
+const COVER_SMALL = 52;
+const COVER_LARGE = 156;
+/** The largest share of its side a cover's corner takes, up to the small side and from the large one. */
+const COVER_SHARE_SMALL = 0.23;
+const COVER_SHARE_LARGE = 0.11;
+/** How much of that share the Rounded setting takes. The Round setting takes all of it. */
+const COVER_ROUNDED = 0.73;
+
+/**
+ * The corner radius, in pixels, of a cover `side` pixels wide, the desktop's `cover_radius`. Small
+ * covers take a larger share of their side than large ones, so both look equally round.
+ */
+export function coverRadius(side: number): number {
+	const most =
+		side <= COVER_SMALL
+			? side * COVER_SHARE_SMALL
+			: side >= COVER_LARGE
+				? side * COVER_SHARE_LARGE
+				: COVER_SMALL * COVER_SHARE_SMALL +
+					((side - COVER_SMALL) / (COVER_LARGE - COVER_SMALL)) *
+						(COVER_LARGE * COVER_SHARE_LARGE - COVER_SMALL * COVER_SHARE_SMALL);
+	const base = radius();
+	const share =
+		base <= 10
+			? (base / 10) * COVER_ROUNDED
+			: COVER_ROUNDED + (1 - COVER_ROUNDED) * Math.min((base - 10) / 10, 1);
+	return most * share;
+}
+
+/**
+ * The corner radius of a surface that stands `room` pixels around a cover `side` wide, so the two
+ * curves run in parallel. It stays square around a square cover.
+ */
+export function coverGround(side: number, room: number): number {
+	const inner = coverRadius(side);
+	return inner > 0 ? inner + room : 0;
+}
 
 /**
  * What the settings header and the pages under it share across screens: the query being typed,
@@ -150,6 +194,8 @@ export function holds(rule: string | undefined, active: string | null): boolean 
 			return settings.visualizer !== 'Off';
 		case 'lyrics':
 			return settings.lyrics;
+		case 'romanized':
+			return settings.lyrics && settings.romanized;
 		case 'streaming':
 		case 'provider':
 			return active !== null;
@@ -174,7 +220,7 @@ export function holds(rule: string | undefined, active: string | null): boolean 
 		case 'ambient':
 			return settings.ambient;
 		case 'seeThrough':
-			return settings.opacity < 1;
+			return settings.opacity < 1 && !settings.backgroundImage;
 		default:
 			return true;
 	}

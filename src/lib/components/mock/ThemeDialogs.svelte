@@ -6,6 +6,8 @@
 
 	/** As many variants as the desktop slices a miniature into. */
 	const SLICES = 4;
+	/** Where a cut between two variants may run, as shares of the miniature's width, so none splits a tile. */
+	const SEAMS = [38 / 148, 76 / 148, 110 / 148];
 
 	let query = $state('');
 
@@ -15,8 +17,17 @@
 		)
 	);
 
+	/** The edge before slice `at` of `count`, on the seam nearest to an even cut. */
+	function cut(at: number, count: number): number {
+		const even = at / count;
+		if (at === 0 || at === count) return even;
+		return SEAMS.reduce((best, seam) =>
+			Math.abs(seam - even) < Math.abs(best - even) ? seam : best
+		);
+	}
+
 	const slice = (at: number, count: number) =>
-		`inset(0 ${100 - ((at + 1) / count) * 100}% 0 ${(at / count) * 100}%)`;
+		`inset(0 ${100 - cut(at + 1, count) * 100}% 0 ${cut(at, count) * 100}%)`;
 </script>
 
 {#snippet sliced(colors: Record<string, string>[])}
@@ -115,15 +126,20 @@
 <style>
 	.search {
 		flex: none;
-		height: 34px;
-		padding: 0 10px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: var(--m-secondary);
+		height: 36px;
+		padding: 0 12px;
+		border: 1px solid transparent;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-wide);
 		color: var(--m-foreground);
 		font: inherit;
-		font-size: 13px;
 		outline: none;
+	}
+
+	.search:focus {
+		border-color: color-mix(in srgb, var(--m-primary) 60%, transparent);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-primary) 25%, transparent);
 	}
 
 	.gallery {
@@ -141,7 +157,8 @@
 		gap: 4px;
 		padding: 8px;
 		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: calc(var(--m-round) + 8px * var(--m-smooth, 1));
+		corner-shape: var(--m-corner);
 	}
 
 	.thumb {
@@ -150,7 +167,8 @@
 		aspect-ratio: 150 / 96;
 		margin-bottom: 4px;
 		overflow: hidden;
-		border-radius: max(calc(var(--m-radius) - 2px), 0px);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 	}
 
 	.sliced {
@@ -209,7 +227,8 @@
 		height: 192px;
 		overflow: hidden;
 		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 	}
 
 	.variants {

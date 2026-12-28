@@ -1,54 +1,40 @@
 <script lang="ts">
-	import { menu } from '$lib/mock/menu.svelte';
-	import { trackMenu } from '$lib/mock/menus';
-	import { shelf } from '$lib/mock/album';
-	import { listenAgain, quickPicks } from '$lib/mock/screens';
-	import { player } from '$lib/mock/player.svelte';
-	import Card from '../Card.svelte';
+	import { homeShelves, quickPicks, type Entry } from '$lib/mock/screens';
+	import { route } from '$lib/mock/route.svelte';
+	import EntryCard from '../EntryCard.svelte';
 	import PageScroll from '../PageScroll.svelte';
 	import Picks from '../Picks.svelte';
 	import Rail from '../Rail.svelte';
 
-	const current = (id: string) => player.id === id;
+	const key = (entry: Entry) => `${entry.kind}-${entry.id}`;
 </script>
 
 <PageScroll>
 	<div class="feed">
-		<Picks title="Quick picks" items={quickPicks} key={(track) => track.id}>
-			{#snippet row(track)}
-				<Card
-					title={track.title}
-					meta={`Song · ${shelf.get(track.album)?.artist ?? track.artist}`}
-					cover={track.cover}
-					tint={current(track.id) ? 'var(--m-primary)' : ''}
-					playing={current(track.id) && player.playing}
-					onplay={() => player.select(track.id)}
-					onpress={() => player.select(track.id)}
-					oncontext={(event: MouseEvent) =>
-						menu.at(event, `track-${track.id}`, () => trackMenu(track))}
-				/>
+		<Picks
+			title="Quick picks"
+			items={quickPicks}
+			{key}
+			vacancy="Like a few songs and they will show up here"
+		>
+			{#snippet row(entry)}
+				<EntryCard {entry} />
 			{/snippet}
 		</Picks>
 
 		<div class="shelves">
-			<Rail title="Listen again" items={listenAgain} key={(track) => track.id}>
-				{#snippet card(track, width)}
-					<Card
-						tile={width}
-						flat
-						weight={600}
-						title={track.title}
-						meta={track.artist}
-						cover={track.cover}
-						hue={shelf.get(track.album)?.tint}
-						playing={current(track.id) && player.playing}
-						onplay={() => player.select(track.id)}
-						onpress={() => player.select(track.id)}
-						oncontext={(event: MouseEvent) =>
-							menu.at(event, `track-${track.id}`, () => trackMenu(track))}
-					/>
-				{/snippet}
-			</Rail>
+			{#each homeShelves as shelf (shelf.title)}
+				<Rail
+					title={shelf.title}
+					items={shelf.entries}
+					{key}
+					onmore={shelf.recents ? () => route.go({ screen: 'history' }) : undefined}
+				>
+					{#snippet card(entry, width)}
+						<EntryCard {entry} tile={width} counted />
+					{/snippet}
+				</Rail>
+			{/each}
 		</div>
 	</div>
 </PageScroll>

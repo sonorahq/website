@@ -2,8 +2,7 @@
 	import { menu, type Item } from '$lib/mock/menu.svelte';
 	import { accounts } from '$lib/mock/accounts.svelte';
 	import { devices, together } from '$lib/mock/together.svelte';
-	import { press } from '$lib/mock/motion';
-	import Icon from './Icon.svelte';
+	import Control from './Control.svelte';
 
 	let { onmembers }: { onmembers: () => void } = $props();
 
@@ -110,63 +109,16 @@
 	}
 </script>
 
-<button
-	type="button"
-	class="sessions"
-	class:busy={together.busy}
-	class:open={menu.owner === 'sessions'}
+<Control
+	icon={glyph}
 	title="Sessions"
-	aria-label="Sessions"
-	aria-haspopup="menu"
-	use:press
+	small
+	barred
+	perch="above"
+	tint={together.busy ? '' : 'muted'}
+	status={together.busy ? 'var(--m-primary)' : ''}
+	selected={menu.owner === 'sessions'}
+	expanded={menu.owner === 'sessions'}
 	onclick={(event) =>
-		menu.from(event.currentTarget, 'sessions', sheet, { align: 'end', above: true })}
->
-	<span class="glyph">
-		<Icon name={glyph} />
-		{#if together.busy}<span class="dot"></span>{/if}
-	</span>
-</button>
-
-<style>
-	.sessions {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		width: 32px;
-		height: 26px;
-		border: 0;
-		border-radius: var(--m-radius);
-		background: none;
-		color: var(--m-muted-foreground);
-		cursor: pointer;
-		transition: background-color var(--m-dim) var(--m-ease-out-quad);
-	}
-
-	.sessions.busy {
-		color: var(--m-foreground);
-	}
-
-	.sessions:hover,
-	.sessions.open {
-		background: var(--m-secondary-hover);
-		transition-duration: 0s;
-	}
-
-	.glyph {
-		position: relative;
-		display: flex;
-	}
-
-	.dot {
-		position: absolute;
-		top: -2px;
-		left: -2px;
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--m-primary);
-		box-shadow: 0 0 0 1.5px var(--m-secondary);
-	}
-</style>
+		menu.from(event.currentTarget as Element, 'sessions', sheet, { align: 'end', above: true })}
+/>

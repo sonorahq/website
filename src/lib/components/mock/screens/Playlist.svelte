@@ -1,32 +1,23 @@
 <script lang="ts">
-	import { catalogue } from '$lib/mock/album';
+	import { runtime } from '$lib/mock/album';
 	import { library } from '$lib/mock/library.svelte';
-	import { clock } from '$lib/mock/album';
 	import { libraryColumns, playlists } from '$lib/mock/screens';
-	import { player } from '$lib/mock/player.svelte';
 	import { menu } from '$lib/mock/menu.svelte';
 	import { playlistMenu } from '$lib/mock/menus';
 	import Control from '../Control.svelte';
 	import HeroDownload from '../HeroDownload.svelte';
+	import HeroPlay from '../HeroPlay.svelte';
 	import PageHero from '../PageHero.svelte';
 	import PageScroll from '../PageScroll.svelte';
 	import Table from '../Table.svelte';
 
 	let { id = 'quiet-hours' }: { id?: string } = $props();
 
-	const list = $derived(playlists.find((one) => one.id === id) ?? playlists[0]);
-	const rows = $derived([
-		...list.tracks.filter((track) => library.holds(list.id, track.id)),
-		...library
-			.added(list.id)
-			.filter((id) => !list.tracks.some((track) => track.id === id))
-			.map((id) => catalogue.get(id))
-			.filter((track) => track !== undefined)
-			.map((track) => ({ ...track, added: 'Today' }))
-	]);
+	const list = $derived(library.list(id) ?? playlists[0]);
+	const rows = $derived(library.songs(list.id));
+	const ids = $derived(rows.map((track) => track.id));
 	const total = $derived(rows.reduce((sum, track) => sum + track.length, 0));
-	const mine = $derived(rows.some((track) => track.id === player.id));
-	const holding = $derived(mine && player.playing);
+	const count = $derived(`${rows.length} ${rows.length === 1 ? 'song' : 'songs'}`);
 </script>
 
 <PageScroll side={0}>
@@ -37,31 +28,10 @@
 		fallback="list-music"
 		accent
 		band="cover"
-		meta={[list.owner, `${rows.length} songs`, clock(total)]}
+		meta={total ? [list.owner, count, runtime(total)] : [list.owner, count]}
 	>
 		{#snippet actions()}
-			<Control
-				variant="filled"
-				icon={holding ? 'pause-filled' : 'play-filled'}
-				label={holding ? 'Pause' : 'Play'}
-				wide
-				onclick={() => {
-					if (holding) player.pause();
-					else if (mine) player.resume();
-					else
-						player.play(
-							rows.map((track) => track.id),
-							list.name,
-							'Playlist'
-						);
-				}}
-			/>
-			<Control
-				variant="outline"
-				icon="shuffle"
-				title="Shuffle"
-				onclick={() => player.playShuffled()}
-			/>
+			<HeroPlay {ids} name={list.name} kind="Playlist" />
 			<HeroDownload
 				job={{
 					key: `playlist-${list.id}`,
@@ -69,9 +39,10 @@
 					name: list.name,
 					cover: list.cover
 				}}
-				ids={rows.map((track) => track.id)}
+				{ids}
 			/>
 			<Control
+				variant="secondary"
 				icon="ellipsis"
 				title="More"
 				selected={menu.owner === `hero-${list.id}`}
@@ -80,10 +51,12 @@
 			/>
 		{/snippet}
 	</PageHero>
-	<Table
-		columns={libraryColumns}
-		{rows}
-		playlist={list.id}
-		origin={{ name: list.name, kind: 'Playlist' }}
-	/>
+	{#if rows.length}
+		<Table
+			columns={libraryColumns}
+			{rows}
+			playlist={list.id}
+			origin={{ name: list.name, kind: 'Playlist' }}
+		/>
+	{/if}
 </PageScroll>

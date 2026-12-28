@@ -5,8 +5,15 @@
 
 	let { name, size = 16, pack = '' }: { name: string; size?: number; pack?: string } = $props();
 
+	const id = $props.id();
 	const picked = $derived(shared.has(name) ? undefined : glyphs(pack || settings.icons)?.get(name));
-	const markup = $derived(picked ?? icons.get(name) ?? '');
+	const found = $derived(picked ?? icons.get(name) ?? '');
+	/** An icon with a mask names it `gap`, which several icons on one page must not share. */
+	const markup = $derived(
+		found.includes('<mask')
+			? found.replace('id="gap"', `id="gap-${id}"`).replaceAll('#gap)', `#gap-${id})`)
+			: found
+	);
 	const painted = $derived(!picked && (filled.has(name) || solid.has(name)));
 	const drawn = $derived(!picked && !solid.has(name));
 </script>

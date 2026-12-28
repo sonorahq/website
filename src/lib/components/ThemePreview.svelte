@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { untrack } from 'svelte';
 	import type { CommunityTheme } from '$lib/data/themes';
 	import { settings } from '$lib/mock/settings.svelte';
 	import { addPalette, removePalette } from '$lib/mock/theme';
@@ -25,7 +25,7 @@
 	$effect(() => {
 		const shown = family;
 		if (!shown || !dialog) return;
-		before ??= { theme: settings.theme, adaptive: settings.adaptive };
+		before ??= untrack(() => ({ theme: settings.theme, adaptive: settings.adaptive }));
 		for (const variant of shown.variants) addPalette(variant.title, variant.colors);
 		if (!dialog.open) dialog.showModal();
 		// the page behind the modal stays put while the preview is open
@@ -37,14 +37,11 @@
 		};
 	});
 
-	// The mock picks the site's theme as it mounts, so the variant goes on after that.
 	$effect(() => {
 		const title = chosen?.title;
 		if (!title) return;
-		tick().then(() => {
-			settings.adaptive = false;
-			settings.theme = title;
-		});
+		settings.adaptive = false;
+		settings.theme = title;
 	});
 
 	function close() {

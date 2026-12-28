@@ -3,13 +3,22 @@ export type TokenGroup = { area: string; tokens: string[] };
 
 /**
  * A pair of colours Sonora draws one on the other. `over` is the opaque colour under a
- * translucent `on`. `text` pairs need 4.5:1 to read, graphic ones 3:1 to be seen.
+ * translucent `on`. `text` pairs need 4.5:1 to read, graphic ones 3:1 to be seen. A pair that only
+ * `warns` never has a theme refused.
  */
-export type Pairing = { front: string; on: string; over?: string; kind: 'text' | 'graphic' };
+export type Pairing = {
+	front: string;
+	on: string;
+	over?: string;
+	kind: 'text' | 'graphic';
+	warns?: true;
+};
 
 /**
  * Every colour token Sonora draws, grouped the way the docs and the theme creator list them.
  * `table_active_border` is left out: theme files may still set it, but Sonora no longer draws it.
+ * `table_head` stays, since the released versions fill the head of a table with it. The next one
+ * draws the head on the page itself.
  */
 export const groups: TokenGroup[] = [
 	{
@@ -78,6 +87,7 @@ export const pairings: Pairing[] = [
 	{ front: 'foreground', on: 'table_hover', over: 'background', kind: 'text' },
 	{ front: 'foreground', on: 'table_active', over: 'background', kind: 'text' },
 	{ front: 'table_head_foreground', on: 'table_head', over: 'background', kind: 'text' },
+	{ front: 'table_head_foreground', on: 'background', kind: 'text', warns: true },
 	{ front: 'primary_foreground', on: 'primary', over: 'background', kind: 'text' },
 	{ front: 'primary_foreground', on: 'primary_hover', over: 'background', kind: 'text' },
 	{ front: 'danger_foreground', on: 'danger', over: 'background', kind: 'text' },
@@ -108,6 +118,7 @@ export const pairings: Pairing[] = [
 	{ front: 'muted_foreground', on: 'secondary_hover', over: 'sidebar', kind: 'text' },
 	{ front: 'primary', on: 'background', kind: 'graphic' },
 	{ front: 'progress_bar', on: 'sidebar', kind: 'graphic' },
+	{ front: 'progress_bar', on: 'popover', kind: 'graphic' },
 	{ front: 'status_error', on: 'popover', kind: 'graphic' },
 	{ front: 'status_success', on: 'popover', kind: 'graphic' },
 	{ front: 'status_warning', on: 'popover', kind: 'graphic' },

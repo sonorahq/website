@@ -1,30 +1,87 @@
-import type { Track } from './album';
-import { rank, type Spec } from '$lib/components/mock/Table.svelte';
-import { albums, catalogue, shelf, tracks, upcoming, similar } from './album';
+import type { Album, Track } from './album';
+import { albums, catalogue, records, shelf, upcoming, similar } from './album';
 import { player } from './player.svelte';
+import { rank, type Spec } from './table';
 
 const one = (id: string) => catalogue.get(id);
 
 const pick = (ids: string[]) => ids.map(one).filter((track) => track !== undefined);
 
-export const listenAgain = [...upcoming, ...similar.slice(0, 2)];
+/** Anything a card can stand for, by its kind and its id among those. */
+export type Entry = {
+	kind: 'song' | 'album' | 'playlist' | 'artist' | 'folder' | 'station';
+	id: string;
+};
 
-export const quickPicks = [...tracks.slice(0, 5), ...upcoming.slice(0, 5), ...similar.slice(0, 5)];
+const entries = (list: string): Entry[] =>
+	list.split(' ').map((one) => {
+		const [kind, id] = one.split(':');
+		return { kind: kind as Entry['kind'], id };
+	});
 
-export const genres = (
-	[
-		['Classical', '/cover-pictures.webp'],
-		['Folk', '/cover-airs.webp'],
-		['Baroque', '/cover-seasons.webp'],
-		['Piano', '/cover-nocturnes.webp'],
-		['Ambient', '/mosaic-rainy-windows.webp'],
-		['Romantic', '/cover-peer-gynt.webp'],
-		['Chamber', '/mosaic-evening-studies.webp'],
-		['Opera', '/mosaic-long-drives.webp'],
-		['Minimalism', '/cover-gymnopedies.webp'],
-		['Choral', '/mosaic-morning-light.webp']
-	] as const
-).map(([name, cover]) => ({ id: name.toLowerCase(), name, cover }));
+/** The home page's first deck, which mixes songs with releases and playlists. */
+export const quickPicks = entries(
+	'song:n2 playlist:quiet-hours album:bergamasque album:gnossiennes album:je-te-veux ' +
+		'song:p4 album:seasons song:t2 album:holberg song:q1 ' +
+		'album:airs song:s6 album:fantaisie playlist:morning-light song:x10'
+);
+
+/** The home page's shelves in the desktop's order. A `recents` shelf's title opens Recents. */
+export const homeShelves: { title: string; recents?: boolean; entries: Entry[] }[] = [
+	{
+		title: 'Recently played',
+		recents: true,
+		entries: entries(
+			'playlist:quiet-hours album:pictures artist:chopin album:gymnopedies playlist:long-drives album:peer-gynt artist:debussy album:airs'
+		)
+	},
+	{
+		title: 'New Releases',
+		entries: entries(
+			'album:airs-harp album:childrens-corner album:greensleeves album:la-mer album:je-te-veux album:troldhaugen album:gnossiennes'
+		)
+	},
+	{
+		title: 'Stations',
+		entries: entries(
+			'station:piano playlist:most-played station:folk station:orchestra station:late playlist:rainy-windows'
+		)
+	},
+	{
+		title: "Editors' Picks",
+		entries: entries(
+			'album:preludes album:holberg album:bald-mountain album:arabesques album:gymnopedies album:nocturnes'
+		)
+	}
+];
+
+/** Endless radio around one theme. It has no page, so a press on its card plays it. */
+export const stations = [
+	{
+		id: 'piano',
+		name: 'Piano Station',
+		cover: '/mosaic-chopin.webp',
+		tracks: ['n2', 'q1', 'o1', 'c3', 'g1', 'f1', 'b3']
+	},
+	{
+		id: 'folk',
+		name: 'Folk Station',
+		cover: '/cover-troldhaugen.webp',
+		tracks: ['w1', 't9', 't2', 'h3', 't11', 't4']
+	},
+	{
+		id: 'orchestra',
+		name: 'Orchestra Station',
+		cover: '/cover-gloria.webp',
+		tracks: ['y1', 'p4', 'l3', 's6', 'p1', 's10']
+	},
+	{
+		id: 'late',
+		name: 'Late Night Station',
+		cover: '/mosaic-debussy.webp',
+		tracks: ['b3', 'n1', 'g3', 'o3', 'l1', 'c1']
+	}
+];
 
 export const favorites = [
 	...pick(['t1', 't2', 't5']),
@@ -113,7 +170,18 @@ const stamped = (ids: string[]) =>
 		added: ['Sep 4, 2026', 'Sep 2, 2026', 'Aug 29, 2026', 'Aug 24, 2026', 'Aug 20, 2026'][at % 5]
 	}));
 
-export const playlists = [
+/** A playlist, whose tracks carry the day each was added. */
+export type Playlist = {
+	id: string;
+	name: string;
+	owner: string;
+	cover: string;
+	tracks: (Track & { added: string })[];
+	/** Whether rules fill it, so no song can be added by hand. */
+	smart?: boolean;
+};
+
+export const playlists: Playlist[] = [
 	{
 		id: 'quiet-hours',
 		name: 'Quiet Hours',
@@ -148,6 +216,14 @@ export const playlists = [
 		owner: 'You',
 		cover: '/mosaic-long-drives.webp',
 		tracks: stamped(['x1', 's6', 'p2', 't1', 'x5', 's11', 'n6', 't7', 'x7', 'p3', 's9'])
+	},
+	{
+		id: 'most-played',
+		name: 'Most Played',
+		owner: 'You',
+		cover: '/mosaic-most-played.webp',
+		smart: true,
+		tracks: stamped(['n2', 'b3', 'g1', 't2', 's1', 's6', 'p4', 'n8', 'p1', 't9'])
 	}
 ];
 
@@ -166,9 +242,9 @@ export const played = [
 		'Today at 13:35',
 		'Yesterday at 22:10',
 		'Yesterday at 21:54',
-		'Sep 7, 2026',
-		'Sep 7, 2026',
-		'Sep 6, 2026'
+		'Sep 7, 2026, 21:40',
+		'Sep 7, 2026, 21:37',
+		'Sep 6, 2026, 09:12'
 	][at]
 }));
 
@@ -177,16 +253,40 @@ export const localTracks = pick(['g3', 'g2', 'b1', 'b2', 'x2']).map((track, at) 
 	added: ['Sep 6, 2026', 'Sep 6, 2026', 'Aug 31, 2026', 'Aug 31, 2026', 'Aug 12, 2026'][at]
 }));
 
+const nameOf = (id: string) => artists.find((artist) => artist.id === id)?.name;
+const newest = (one: Album, other: Album) => Number(other.released) - Number(one.released);
+
+/** An artist's releases, newest first, each standing once for all its versions. */
 export function albumsOf(id: string) {
-	const name = artists.find((artist) => artist.id === id)?.name;
-	return albums.filter((entry) => entry.artist === name);
+	const name = nameOf(id);
+	return albums.filter((entry) => entry.artist === name && !entry.version).sort(newest);
 }
 
-export function popularOf(id: string) {
-	const name = artists.find((artist) => artist.id === id)?.name;
-	const owned = albums.filter((entry) => entry.artist === name).map((entry) => entry.id);
-	return [...catalogue.values()].filter((track) => owned.includes(track.album));
+/** The other versions of a release, with the plain one among them on the page of a version. */
+export function versionsOf(id: string) {
+	const root = shelf.get(id)?.version ?? id;
+	return albums.filter((entry) => entry.id !== id && (entry.id === root || entry.version === root));
 }
+
+/** Every song of an artist's releases, those of the newest release first. */
+export function songsOf(id: string) {
+	return albumsOf(id).flatMap((entry) => records.get(entry.id) ?? []);
+}
+
+/** An artist's songs, the most played first. */
+export function popularOf(id: string) {
+	const plays = (track: Track) => Number(track.plays.replaceAll(',', ''));
+	return songsOf(id).sort((one, other) => plays(other) - plays(one));
+}
+
+/** The picture of all an artist's songs: four covers in one where enough releases have one. */
+export function songsCover(id: string) {
+	const covered = albumsOf(id);
+	return covered.length >= 4 ? `/mosaic-${id}.webp` : (covered[0]?.cover ?? '');
+}
+
+/** The releases kept in the library. */
+export const libraryAlbums = albums.filter((entry) => entry.release !== 'Single' && !entry.version);
 
 /** The columns of the desktop's track tables, as `Table` lays them out. */
 const INDEX: Spec = {
@@ -257,20 +357,64 @@ export const albumColumns: Spec[] = [
 	{ ...DURATION, fixed: 120 }
 ];
 
+/** The day the visitor kept the album, artist or playlist at a place in the library. */
+export const keptOn = (at: number) =>
+	['Sep 6, 2026', 'Sep 1, 2026', 'Aug 27, 2026', 'Aug 19, 2026', 'Aug 8, 2026', 'Jul 30, 2026'][
+		(at * 5) % 6
+	];
+
+const YEAR: Spec = {
+	key: 'released',
+	label: 'Year',
+	align: 'right',
+	fixed: 64,
+	rank: rank.handy
+};
+const COUNT: Spec = {
+	key: 'tracks',
+	label: 'Tracks',
+	align: 'right',
+	fixed: 72,
+	rank: rank.spare
+};
+
+export const albumsColumns: Spec[] = [
+	INDEX,
+	COVER,
+	{ ...TITLE, label: 'Album', fill: 0.55 },
+	{ key: 'artist', label: 'Artist', fill: 0.45, rank: rank.useful },
+	YEAR,
+	ADDED_AT,
+	COUNT
+];
+
+export const artistsColumns: Spec[] = [
+	INDEX,
+	COVER,
+	{ ...TITLE, label: 'Name', fill: 1 },
+	{ ...ADDED_AT, rank: rank.handy }
+];
+
+export const playlistsColumns: Spec[] = [
+	INDEX,
+	COVER,
+	{ ...TITLE, label: 'Name', fill: 0.55 },
+	{ key: 'owner', label: 'Owner', fill: 0.45, rank: rank.nice },
+	{ key: 'added', label: 'Modified', fixed: 112, rank: rank.handy },
+	COUNT
+];
+
 export { shelf };
 
 /** A playlist folder of the listener's, the desktop's `Folder`, and the playlists it holds. */
-export const folders = [
+export type Folder = { id: string; name: string; playlists: string[] };
+
+export const folders: Folder[] = [
 	{ id: 'study', name: 'Study', playlists: ['evening-studies', 'rainy-windows'] }
 ];
 
-/** The playlists the library shows at its top level, those filed in a folder left out. */
-export const loose = playlists.filter(
-	(list) => !folders.some((folder) => folder.playlists.includes(list.id))
-);
-
 /** What sits in a folder, as its card and page caption it. */
-export const holding = (folder: (typeof folders)[number]) =>
+export const holding = (folder: Folder) =>
 	`${folder.playlists.length} playlist${folder.playlists.length === 1 ? '' : 's'}`;
 
 /** A release an artist has announced, which their page counts down to until it is out. */
@@ -285,3 +429,9 @@ export const announced: Record<string, { title: string; cover: string; at: numbe
 /** Whether playback runs from the album or playlist `name`, the desktop's `engaged`. */
 export const engaged = (name: string, kind: string) =>
 	player.from.name === name && player.from.kind === kind;
+
+/** Starts a list of songs in a random order and leaves shuffle on, as a page's Shuffle button does. */
+export function playShuffled(ids: string[], name: string, kind: string) {
+	if (!player.shuffle) player.toggleShuffle();
+	player.play(ids, name, kind);
+}

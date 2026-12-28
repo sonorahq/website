@@ -6,7 +6,7 @@
 	import Icon from '$lib/components/mock/Icon.svelte';
 	import Scrubber from '$lib/components/mock/Scrubber.svelte';
 	import { pages } from '$lib/data/docs';
-	import { radius } from '$lib/mock/settings.svelte';
+	import { coverRadius, radius } from '$lib/mock/settings.svelte';
 	import { palette } from '$lib/mock/theme';
 	import { ADAPTIVE, scheme } from '$lib/scheme.svelte';
 	import { site } from '$lib/tint.svelte';
@@ -192,7 +192,7 @@
 
 			<div class="bar" style={chrome}>
 				<div class="now">
-					<div class="thumb">{@render mosaic()}</div>
+					<div class="thumb" style:--round="{coverRadius(42)}px">{@render mosaic()}</div>
 					<span class="text">
 						<span class="line">
 							<span class="title">{title}</span>
@@ -211,19 +211,21 @@
 
 				<div class="center">
 					<div class="transport">
-						<Control icon="shuffle" title="Shuffle" small tint="muted" onclick={shuffle} />
-						<Control icon="skip-back" title="Go back" small onclick={back} />
+						<Control icon="shuffle" title="Shuffle" small barred tint="muted" onclick={shuffle} />
+						<Control icon="skip-back" title="Go back" small barred onclick={back} />
 						<Control
 							icon={playing ? 'pause' : 'play'}
 							title={playing ? 'Pause' : 'Play'}
 							small
+							barred
 							onclick={() => (playing = !playing)}
 						/>
-						<Control icon="skip-forward" title="Go home" small onclick={() => goto('/')} />
+						<Control icon="skip-forward" title="Go home" small barred onclick={() => goto('/')} />
 						<Control
 							icon="repeat"
 							title="Try this page again"
 							small
+							barred
 							tint="muted"
 							onclick={() => location.reload()}
 						/>
@@ -235,6 +237,8 @@
 							<Scrubber
 								fraction={elapsed / length}
 								label="Seek"
+								swell="slim"
+								bubble={(at: number) => clock(at * length)}
 								onseek={(to: number) => (elapsed = to * length)}
 							/>
 						</div>
@@ -244,24 +248,31 @@
 
 				<div class="side">
 					<div class="tabs">
-						<Control icon="mic-vocal" title="Lyrics" small selected />
+						<Control icon="mic-vocal" title="Lyrics" small barred selected />
 						<Control
 							icon="list-music"
 							title="Queue"
 							small
+							barred
 							tint="muted"
 							onclick={() => queueing?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
 						/>
 					</div>
 
 					<div class="sound">
-						<Control icon={level} title="Volume" small tint="muted" />
+						<Control icon={level} title="Volume" small barred tint="muted" />
 						<div class="volume">
-							<Scrubber fraction={volume} label="Volume" onseek={(to: number) => (volume = to)} />
+							<Scrubber
+								fraction={volume}
+								label="Volume"
+								swell="slim"
+								level
+								onseek={(to: number) => (volume = to)}
+							/>
 						</div>
 					</div>
 
-					<Control icon="maximize" title="Fullscreen" small />
+					<Control icon="maximize" title="Fullscreen" small barred />
 				</div>
 			</div>
 
@@ -386,7 +397,7 @@
 		gap: 14px;
 		height: 76px;
 		padding: 0 17.5px;
-		background: var(--m-secondary);
+		background: var(--m-sidebar);
 		color: var(--m-foreground);
 		font-size: 14px;
 	}
@@ -404,7 +415,10 @@
 		width: 42px;
 		height: 42px;
 		padding: 5px;
-		border-radius: calc(var(--m-radius) * 0.6);
+		border-radius: calc(var(--round) * var(--m-smooth, 1));
+		corner-shape: var(--m-corner);
+		outline: 1px solid var(--m-cover-outline);
+		outline-offset: -1px;
 		background: var(--m-background);
 	}
 
@@ -422,6 +436,8 @@
 		min-width: 0;
 		flex-direction: column;
 		justify-content: center;
+		gap: 5.25px;
+		line-height: 1.1;
 	}
 
 	.line {
@@ -429,11 +445,15 @@
 		min-width: 0;
 		align-items: center;
 		gap: 3.5px;
+		height: 15.4px;
 	}
 
+	/* the lines are too low for their letters, so the clip reaches past them */
 	.title,
 	.caption {
 		min-width: 0;
+		margin-bottom: -3px;
+		padding-bottom: 3px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
