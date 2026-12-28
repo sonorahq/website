@@ -104,6 +104,9 @@
 							<a class="alternate" href={current.alternate.href}>{current.alternate.label}</a>
 						{/if}
 					</div>
+					{#if current.policy}
+						<p class="fine policy"><a href={current.policy}>Code signing policy</a></p>
+					{/if}
 				</div>
 
 				<ul class="wire options">
@@ -236,6 +239,15 @@
 		margin-top: 10px;
 		font-size: 14px;
 		color: var(--muted-fg);
+	}
+
+	.policy {
+		margin-top: 20px;
+		font-size: 13px;
+	}
+
+	.policy a:hover {
+		color: var(--fg);
 	}
 
 	.dot {

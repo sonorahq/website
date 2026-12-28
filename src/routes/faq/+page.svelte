@@ -6,6 +6,7 @@
 	import MenuPath from '$lib/components/docs/MenuPath.svelte';
 	import Search from '$lib/components/docs/Search.svelte';
 	import Question, { type Accordion } from '$lib/components/faq/Question.svelte';
+	import { signingPolicy } from '$lib/data/links';
 	import '$lib/prose.css';
 
 	const accordion: Accordion = $state({ open: null });
@@ -63,7 +64,8 @@
 					<p>
 						The Windows builds aren't code-signed yet. The SignPath Foundation will sign them once
 						its certificate for Sonora is in place. Until then, click
-						<MenuPath steps={['More info', 'Run anyway']} /> the first time.
+						<MenuPath steps={['More info', 'Run anyway']} /> the first time. See the
+						<a href={signingPolicy}>code signing policy</a> for details.
 					</p>
 				</Question>
 
