@@ -1,23 +1,28 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { menu } from '$lib/mock/menu.svelte';
-	import { albumMenu, artistMenu, trackMenu } from '$lib/mock/menus';
+	import { artistMenu, trackMenu } from '$lib/mock/menus';
 	import {
 		ABOUT_FALLBACK,
 		albumsOf,
 		announced,
 		artistColumns,
 		artists,
-		engaged,
-		popularOf
+		popularOf,
+		songsOf,
+		type Entry
 	} from '$lib/mock/screens';
-	import { albums, clock, records } from '$lib/mock/album';
+	import { albums, clock } from '$lib/mock/album';
 	import { player } from '$lib/mock/player.svelte';
 	import { route } from '$lib/mock/route.svelte';
 	import { library } from '$lib/mock/library.svelte';
+	import { tools } from '$lib/mock/tools.svelte';
 	import About from '../About.svelte';
 	import Card from '../Card.svelte';
 	import Control from '../Control.svelte';
+	import EntryCard from '../EntryCard.svelte';
+	import Heading from '../Heading.svelte';
+	import HeroPlay from '../HeroPlay.svelte';
 	import Modal from '../Modal.svelte';
 	import PageHero from '../PageHero.svelte';
 	import PageScroll from '../PageScroll.svelte';
@@ -26,10 +31,10 @@
 	import TabBar from '../TabBar.svelte';
 	import Table from '../Table.svelte';
 
-	/** How many rows of releases show before Show all, and the popular songs a list shows folded and unfolded. */
+	/** How many rows of releases show before Show all, and how many popular songs a list and a deck show. */
 	const RELEASE_ROWS = 2;
 	const LISTED = 5;
-	const LISTED_MAX = 10;
+	const POPULAR = 10;
 	const DIALOG = 630;
 
 	type Filter = 'All' | 'Singles' | 'Albums' | 'EPs';
@@ -37,12 +42,11 @@
 		{ id: 'All', kind: '' },
 		{ id: 'Singles', kind: 'Single' },
 		{ id: 'Albums', kind: 'Album' },
-		{ id: 'EPs', kind: 'Ep' }
+		{ id: 'EPs', kind: 'EP' }
 	];
 
-	let { id = 'chopin', mode = 'Grid' }: { id?: string; mode?: 'Grid' | 'List' } = $props();
+	let { id = 'chopin' }: { id?: string } = $props();
 
-	let expanded = $state(false);
 	let spread = $state(false);
 	let filter = $state<Filter>('All');
 	let telling = $state(false);
@@ -52,9 +56,7 @@
 	const artist = $derived(artists.find((one) => one.id === id) ?? artists[0]);
 	const popular = $derived(popularOf(artist.id));
 	const releases = $derived(albumsOf(artist.id));
-	const mine = $derived(popular.some((track) => track.id === player.id));
-	const holding = $derived(mine && player.playing);
-	const listed = $derived(popular.slice(0, expanded ? LISTED_MAX : LISTED));
+	const liked = $derived(songsOf(artist.id).filter((track) => player.likes(track.id)).length);
 	const grid = $derived(cardLayout(width - 48));
 
 	/** The desktop's `release_filters`: All, and each kind the artist has released. */
@@ -73,7 +75,13 @@
 			shown.slice(at * grid.columns, (at + 1) * grid.columns)
 		)
 	);
-	const appears = $derived(albums.filter((entry) => entry.artist !== artist.name).slice(0, 6));
+	const appears = $derived(
+		albums
+			.filter(
+				(entry) => entry.artist !== artist.name && entry.release === 'Album' && !entry.version
+			)
+			.map((entry): Entry => ({ kind: 'album', id: entry.id }))
+	);
 
 	const upcoming = $derived(announced[artist.id]);
 	const left = $derived(upcoming ? Math.max(Math.floor((upcoming.at - now) / 1000), 0) : 0);
@@ -104,24 +112,15 @@
 
 	$effect(() => {
 		void artist;
-		expanded = false;
 		spread = false;
 		filter = 'All';
 		telling = false;
 	});
 
-	const playingAlbum = (entry: string) =>
-		player.playing && engaged(albums.find((one) => one.id === entry)?.title ?? '', 'Album');
-	function playAlbum(entry: (typeof albums)[number]) {
-		const tracks = records.get(entry.id) ?? [];
-		if (engaged(entry.title, 'Album')) player.toggle();
-		else
-			player.play(
-				tracks.map((track) => track.id),
-				entry.title,
-				'Album'
-			);
-	}
+	/** Opens the page of every song of the artist, or of the liked ones among them. */
+	const open = (favorites = false) =>
+		route.go({ screen: 'artist-songs', id: artist.id, tab: favorites ? 'Favorites' : undefined });
+
 	function start(place: number) {
 		const track = popular[place];
 		if (!track) return;
@@ -135,6 +134,16 @@
 	}
 </script>
 
+{#snippet favorites()}
+	<Control
+		small
+		icon="heart"
+		label={`${liked} ${liked === 1 ? 'song' : 'songs'} in your Favorites`}
+		trailing="chevron-right"
+		onclick={() => open(true)}
+	/>
+{/snippet}
+
 <div class="frame">
 	<PageScroll side={0}>
 		<PageHero
@@ -147,26 +156,16 @@
 			meta={[`${artist.listeners} monthly listeners`]}
 		>
 			{#snippet actions()}
+				<HeroPlay ids={popular.map((track) => track.id)} name={artist.name} kind="Artist" />
 				<Control
-					variant="filled"
-					icon={holding ? 'pause-filled' : 'play-filled'}
-					label={holding ? 'Pause' : 'Play'}
-					wide
-					onclick={() => {
-						if (holding) player.pause();
-						else if (mine) player.resume();
-						else start(0);
-					}}
-				/>
-				<Control variant="outline" icon="shuffle" title="Shuffle" />
-				<Control
-					variant="outline"
+					variant="secondary"
 					icon={library.saved(artist.id) ? 'heart-filled' : 'heart'}
 					title={library.saved(artist.id) ? 'Remove from Favorites' : 'Add to Favorites'}
 					tint={library.saved(artist.id) ? 'primary' : ''}
 					onclick={() => library.toggle(artist.id)}
 				/>
 				<Control
+					variant="secondary"
 					icon="ellipsis"
 					title="More"
 					selected={menu.owner === `hero-${artist.id}`}
@@ -180,23 +179,25 @@
 
 		<!-- the body measures with its side padding, which the grid takes off again -->
 		<div class="body" bind:clientWidth={width}>
-			{#if mode === 'List'}
-				<h2 class="bold popular">Popular</h2>
-				<div class="listed">
-					<Table framed columns={artistColumns} rows={listed} artist={artist.name} />
-					{#if popular.length > LISTED}
-						<span class="toggle">
-							<Control
-								small
-								label={expanded ? 'Show less' : 'Show all'}
-								trailing={expanded ? 'chevron-up' : 'chevron-down'}
-								onclick={() => (expanded = !expanded)}
-							/>
-						</span>
-					{/if}
+			{#if tools.mode === 'List'}
+				<div class="popular">
+					<Heading title="Popular" />
+					{#if liked}{@render favorites()}{/if}
 				</div>
+				<Table
+					framed
+					columns={artistColumns}
+					rows={popular.slice(0, LISTED)}
+					artist={artist.name}
+				/>
 			{:else}
-				<Picks title="Popular" items={popular} key={(track) => track.id}>
+				<Picks
+					title="Popular"
+					items={popular.slice(0, POPULAR)}
+					key={(track) => track.id}
+					vacancy="Nothing to play from this artist yet"
+					action={liked ? favorites : undefined}
+				>
 					{#snippet row(track, place)}
 						<Card
 							title={track.title}
@@ -212,10 +213,15 @@
 					{/snippet}
 				</Picks>
 			{/if}
+			{#if popular.length}
+				<div class="line all">
+					<Control row small label="Show all" trailing="chevron-right" onclick={() => open()} />
+				</div>
+			{/if}
 
 			{#if upcoming && left > 0}
-				<section class="section">
-					<h2 class="countdown">Release countdown</h2>
+				<section class="countdown">
+					<Heading title="Release countdown" />
 					<Card
 						title={upcoming.title}
 						cover={upcoming.cover}
@@ -226,99 +232,64 @@
 			{/if}
 
 			{#if releases.length}
-				<section class="section releases">
-					<h2 class="bold">Releases</h2>
-					{#if filters.length}
-						<TabBar
-							label="Releases"
-							options={filters.map((one) => ({ id: one.id, label: one.id }))}
-							chosen={filter}
-							onpick={(next) => {
-								filter = next;
-								spread = false;
-							}}
-						/>
-					{/if}
+				<section>
+					<Heading title="Releases" />
+					<TabBar
+						label="Releases"
+						options={filters.map((one) => ({ id: one.id, label: one.id }))}
+						chosen={filter}
+						onpick={(next) => {
+							filter = next;
+							spread = false;
+						}}
+					/>
 					<div class="grid">
 						{#each rows as row, at (at)}
 							<div class="row" style:gap="{grid.gap}px">
 								{#each row as entry (entry.id)}
-									<Card
-										tile={grid.card}
-										flat
-										weight={600}
-										underline
-										title={entry.title}
-										meta="{entry.released} · {entry.artist}"
-										cover={entry.cover}
-										hue={entry.tint}
-										playing={playingAlbum(entry.id)}
-										onplay={() => playAlbum(entry)}
-										onpress={() => route.go({ screen: 'album', id: entry.id })}
-										oncontext={(event: MouseEvent) =>
-											menu.at(event, `album-${entry.id}`, () => albumMenu(entry.id))}
-									/>
+									<EntryCard entry={{ kind: 'album', id: entry.id }} tile={grid.card} />
 								{/each}
 							</div>
 						{/each}
 					</div>
 					{#if matching.length > grid.columns * RELEASE_ROWS}
-						<span class="toggle">
+						<div class="line">
 							<Control
+								row
 								small
 								label={spread ? 'Show less' : 'Show all'}
 								trailing={spread ? 'chevron-up' : 'chevron-down'}
 								onclick={() => (spread = !spread)}
 							/>
-						</span>
+						</div>
 					{/if}
 				</section>
 			{/if}
 
 			{#if appears.length}
-				<div class="section">
+				<div class="rail">
 					<Rail title="Appears on" items={appears} key={(entry) => entry.id}>
-						{#snippet card(entry, tile)}
-							<Card
-								{tile}
-								flat
-								weight={600}
-								underline
-								title={entry.title}
-								meta="{entry.released} · {entry.artist}"
-								cover={entry.cover}
-								hue={entry.tint}
-								playing={playingAlbum(entry.id)}
-								onplay={() => playAlbum(entry)}
-								onpress={() => route.go({ screen: 'album', id: entry.id })}
-								oncontext={(event: MouseEvent) =>
-									menu.at(event, `album-${entry.id}`, () => albumMenu(entry.id))}
-							/>
-						{/snippet}
+						{#snippet card(entry, tile)}<EntryCard {entry} {tile} />{/snippet}
 					</Rail>
 				</div>
 			{/if}
 
-			<div class="section">
+			<section>
+				<Heading title="About" />
 				<About
 					name={artist.name}
 					cover={artist.image}
 					biography={artist.biography}
 					onpress={() => (telling = true)}
 				/>
-			</div>
+			</section>
 		</div>
 	</PageScroll>
 
 	{#if telling}
-		<Modal
-			title="About the artist"
-			detail={artist.name}
-			width={DIALOG}
-			ondismiss={() => (telling = false)}
-		>
+		<Modal title="About" detail={artist.name} width={DIALOG} ondismiss={() => (telling = false)}>
 			{#snippet body()}
-				{artist.biography || ABOUT_FALLBACK}
+				<p>{artist.biography || ABOUT_FALLBACK}</p>
 			{/snippet}
 			{#snippet actions()}
 				<Control variant="filled" label="Dismiss" onclick={() => (telling = false)} />
@@ -343,36 +314,41 @@
 		padding: 0 24px;
 	}
 
-	h2 {
-		margin: 0;
-		font-size: 24px;
-		font-weight: 600;
-		line-height: 1.25;
-		letter-spacing: normal;
-	}
-
-	h2.bold {
-		font-weight: 700;
-	}
-
 	.popular {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 10.5px;
 		padding-bottom: 10.5px;
 	}
 
-	.countdown {
-		padding-bottom: 7px;
+	/* a button as wide as the page, whose fill reaches past its label and its chevron */
+	.line {
+		display: grid;
+		align-self: stretch;
+		margin-inline: -8px;
 	}
 
-	.section {
+	.all {
+		padding-top: 7px;
+	}
+
+	section {
 		display: flex;
 		flex: none;
 		flex-direction: column;
+		align-items: flex-start;
+		gap: 10.5px;
 		padding-top: 21px;
 	}
 
-	.releases {
-		align-items: flex-start;
-		gap: 10.5px;
+	.countdown {
+		align-items: stretch;
+		gap: 7px;
+	}
+
+	.rail {
+		padding-top: 21px;
 	}
 
 	.grid {
@@ -387,14 +363,8 @@
 		width: 100%;
 	}
 
-	.listed {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 7px;
-	}
-
-	.toggle {
-		display: flex;
+	p {
+		margin: 0;
+		line-height: 1.618;
 	}
 </style>

@@ -27,7 +27,9 @@
 	import Modal from '../Modal.svelte';
 	import Picker from '../Picker.svelte';
 	import ResponseSketch, { sketchImage } from '../ResponseSketch.svelte';
+	import Runout from '../Runout.svelte';
 	import Segmented from '../Segmented.svelte';
+	import SettingRow from '../SettingRow.svelte';
 	import SettingsHeader from '../SettingsHeader.svelte';
 	import Switch from '../Switch.svelte';
 
@@ -388,7 +390,7 @@
 							}}
 						>
 							<ResponseSketch />
-							<span class="sound-name">{equalizer.sound}</span>
+							<span class="sound-name"><Runout text={equalizer.sound} /></span>
 							<Icon name="chevron-down" />
 						</button>
 						<Switch
@@ -462,6 +464,16 @@
 								</span>
 							</div>
 						</div>
+						<SettingRow
+							title="Limiter"
+							detail="Turns peaks over full scale down instead of letting them clip, so a boost plays without lowering the preamp. Works while the equalizer is on."
+						>
+							<Switch
+								checked={equalizer.limiter}
+								label="Limiter"
+								onchange={(on) => equalizer.setLimiter(on)}
+							/>
+						</SettingRow>
 					{:else}
 						<div class="tones">
 							{@render toneRow('bass', 'Bass')}
@@ -659,7 +671,19 @@
 		flex-direction: column;
 		align-items: center;
 		overflow-y: auto;
-		mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--m-top) + 48px));
+		--fade: calc(var(--m-top) + 48px);
+		mask-image: linear-gradient(
+			to bottom,
+			transparent 0,
+			rgb(0 0 0 / 0.04) calc(var(--fade) * 0.125),
+			rgb(0 0 0 / 0.16) calc(var(--fade) * 0.25),
+			rgb(0 0 0 / 0.32) calc(var(--fade) * 0.375),
+			rgb(0 0 0 / 0.5) calc(var(--fade) * 0.5),
+			rgb(0 0 0 / 0.68) calc(var(--fade) * 0.625),
+			rgb(0 0 0 / 0.84) calc(var(--fade) * 0.75),
+			rgb(0 0 0 / 0.96) calc(var(--fade) * 0.875),
+			#000 var(--fade)
+		);
 	}
 
 	.column {
@@ -733,10 +757,11 @@
 		align-items: center;
 		gap: 6px;
 		height: 32px;
-		padding: 0 12px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: transparent;
+		padding: 0 14px;
+		border: 0;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-wide);
 		color: var(--m-foreground);
 		font: inherit;
 		cursor: pointer;
@@ -744,12 +769,12 @@
 	}
 
 	.sound-picker:hover {
-		background: var(--m-secondary-hover);
+		background: var(--m-control-rest);
 		transition-duration: 0s;
 	}
 
 	.sound-picker.open {
-		background: var(--m-secondary-active);
+		background: var(--m-control-active);
 	}
 
 	.sound-picker.fixed {
@@ -762,12 +787,9 @@
 	}
 
 	.sound-name {
+		display: flex;
 		flex: 1;
 		min-width: 0;
-		overflow: hidden;
-		text-align: left;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.group {
@@ -889,7 +911,8 @@
 		gap: 7px;
 		margin: 0 -10.5px;
 		padding: 7px 10.5px;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
 
@@ -947,7 +970,8 @@
 		margin: 0;
 		padding: 16px;
 		border: 1px dashed var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		font-size: 13px;
 		text-align: center;
 		color: var(--m-muted-foreground);
@@ -1006,10 +1030,11 @@
 
 	.name {
 		height: 36px;
-		padding: 0 10.5px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: color-mix(in srgb, var(--m-foreground) 4.5%, transparent);
+		padding: 0 10.5px 0 14px;
+		border: 1px solid transparent;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-wide);
 		color: var(--m-foreground);
 		font: inherit;
 		outline: none;
@@ -1019,7 +1044,7 @@
 	}
 
 	.name:focus {
-		border-color: color-mix(in srgb, var(--m-primary) 60%, var(--m-border));
+		border-color: color-mix(in srgb, var(--m-primary) 60%, transparent);
 		box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-primary) 25%, transparent);
 	}
 </style>

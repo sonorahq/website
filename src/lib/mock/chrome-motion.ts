@@ -5,7 +5,7 @@
  * `crates/views/src/shells/workspace.rs`, and stands still under reduced motion.
  */
 import type { TransitionConfig } from 'svelte/transition';
-import { curve, pace, sampler, springs, still, type Spring } from './motion';
+import { pace, sampler, springs, Sprung, still, type Spring } from './motion';
 
 /** How small a swapped icon starts as it pops in, the desktop's `POP_FROM`. */
 const POP_FROM = 0.6;
@@ -16,7 +16,15 @@ const BELT: Spring = { duration: 0.4, bounce: 0 };
 /** How far a slot opens before its control starts to show, the desktop's `CLEAR`. */
 const CLEAR = 0.4;
 /** The spring a sidebar slides out and back on, quick and without overshoot. */
-export const SLIDE: Spring = { duration: 0.2, bounce: 0 };
+const SLIDE: Spring = { duration: 0.2, bounce: 0 };
+/** How close a sliding sidebar has to come to its width to count as landed, in pixels. */
+const SLIDE_REST = 0.05;
+/** How wide the left sidebar stands folded to its rail of icons and covers. */
+export const RAIL = 59;
+/** The least width the left sidebar takes unfolded. */
+export const SIDEBAR_MIN = 160;
+/** The width below which the left sidebar draws as the rail, halfway between the two. */
+export const FOLD = (RAIL + SIDEBAR_MIN) / 2;
 /** The fullscreen player zooming in, `Springs::shell` at the listener's pace. */
 export const shell = (): Spring => ({ duration: 0.3 * pace(), bounce: 0 });
 /** How much smaller the fullscreen player starts as it zooms in, the desktop's `SHELL_ZOOM`. */
@@ -118,13 +126,61 @@ export function unfoldSlot(
 	};
 }
 
-/** A spring as a CSS `transition` timing for the sidebars' slide, or none under reduced motion. */
-export function slideTiming(...properties: string[]): string {
-	if (still()) return 'none';
-	const made = curve(SLIDE);
-	return properties
-		.map((name) => `${name} ${Math.round(made.duration)}ms ${made.easing}`)
-		.join(', ');
+/**
+ * The width a dragged grip gives a sidebar: closed, folded to `rail`, or anything from `least` up,
+ * whichever of them `width` is nearer to. A sidebar without a rail passes 0 for it.
+ */
+export function snapWidth(width: number, rail: number, least: number): number {
+	if (width < rail / 2) return 0;
+	if (width < (rail + least) / 2) return rail;
+	return Math.max(width, least);
+}
+
+/**
+ * How wide a sidebar beside the page shows. It springs when it opens, closes or snaps, turning
+ * back mid-flight when that is reversed, and follows any other change of its width at once.
+ */
+export class Slide {
+	private spring: Sprung;
+	private frame = 0;
+
+	/** `least` is the width it takes on past its last snap, and `onmove` hears every width it shows. */
+	constructor(
+		private target: number,
+		private least: number,
+		private onmove: (shown: number) => void
+	) {
+		this.spring = new Sprung(target);
+	}
+
+	/** Whether the sidebar is still on its way. */
+	get moving() {
+		return this.frame !== 0;
+	}
+
+	/** Sends the sidebar to `width`. */
+	to(width: number) {
+		const glides = Math.min(this.target, this.least) !== Math.min(width, this.least);
+		this.target = width;
+		if (this.frame) return;
+		if (glides && !still()) {
+			this.frame = requestAnimationFrame(this.step);
+			return;
+		}
+		this.spring.jump(width);
+		this.onmove(width);
+	}
+
+	stop() {
+		if (this.frame) cancelAnimationFrame(this.frame);
+		this.frame = 0;
+	}
+
+	private step = (now: number) => {
+		const shown = this.spring.follow(this.target, SLIDE, SLIDE_REST, now);
+		this.frame = this.spring.resting ? 0 : requestAnimationFrame(this.step);
+		this.onmove(Math.max(shown, 0));
+	};
 }
 
 /** How long one turn of the refresh icon takes, quicker than a spinner's. */

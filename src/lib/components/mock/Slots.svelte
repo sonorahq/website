@@ -1,4 +1,8 @@
 <script lang="ts">
+	/**
+	 * A short code with a slot for each of its characters, parted by a dash between two groups. The
+	 * `active` slot is ringed and holds the caret while it is empty.
+	 */
 	let {
 		value = '',
 		length = 6,
@@ -20,7 +24,7 @@
 			{#each places as place (place)}
 				<span class="slot" class:active={place === active}>
 					{value[place] ?? ''}
-					{#if place === active}<span class="caret"></span>{/if}
+					{#if place === active && !value[place]}<span class="caret"></span>{/if}
 				</span>
 			{/each}
 		</span>
@@ -31,7 +35,7 @@
 	.slots {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 7px;
 	}
 
 	.group {
@@ -43,8 +47,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 52px;
-		height: 52px;
+		width: 47px;
+		height: 47px;
 		border: 1px solid var(--m-border);
 		border-left: 0;
 		background: var(--m-secondary);
@@ -55,34 +59,39 @@
 
 	.slot:first-child {
 		border-left: 1px solid var(--m-border);
-		border-radius: var(--m-radius) 0 0 var(--m-radius);
+		border-radius: var(--m-round) 0 0 var(--m-round);
+		corner-shape: var(--m-corner);
 	}
 
 	.slot:last-child {
-		border-radius: 0 var(--m-radius) var(--m-radius) 0;
+		border-radius: 0 var(--m-round) var(--m-round) 0;
+		corner-shape: var(--m-corner);
 	}
 
-	.slot.active {
-		box-shadow: inset 0 0 0 2px var(--m-muted-foreground);
+	/* the ring covers the edge the slot before drew on this one's left */
+	.slot.active::after {
+		content: '';
+		position: absolute;
+		inset: -1px -1px -1px -2px;
+		border: 2px solid var(--m-muted-foreground);
+		border-radius: inherit;
+		corner-shape: inherit;
+	}
+
+	.slot.active:first-child::after {
+		left: -1px;
 	}
 
 	.caret {
 		width: 1.5px;
-		height: 20px;
+		height: 19px;
 		background: var(--m-foreground);
-		animation: blink 1s steps(1) infinite;
 	}
 
 	.dash {
 		width: 8px;
 		height: 2px;
 		border-radius: 1px;
-		background: var(--m-border);
-	}
-
-	@keyframes blink {
-		50% {
-			opacity: 0;
-		}
+		background: var(--m-muted-foreground);
 	}
 </style>

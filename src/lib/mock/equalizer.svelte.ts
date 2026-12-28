@@ -256,6 +256,7 @@ let stored = $state<Profile[]>([
 ]);
 let playing = $state(0);
 let enabled = $state(true);
+let limiter = $state(false);
 let advanced = $state(true);
 let bass = $state(0);
 let treble = $state(0);
@@ -426,6 +427,13 @@ export const equalizer = {
 	},
 	toggle() {
 		enabled = !enabled;
+	},
+	/** Whether peaks over full scale are turned down instead of clipping, which only happens while the equalizer is on. */
+	get limiter() {
+		return limiter;
+	},
+	setLimiter(on: boolean) {
+		limiter = on;
 	},
 	setEnabled(on: boolean) {
 		enabled = on;

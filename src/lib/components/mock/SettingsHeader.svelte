@@ -3,8 +3,10 @@
 	import { accounts } from '$lib/mock/accounts.svelte';
 	import { fade, rise } from '$lib/mock/motion';
 	import { route } from '$lib/mock/route.svelte';
-	import { holds, settingsLayout, settingsSearch } from '$lib/mock/settings.svelte';
+	import { coverRadius, holds, settingsLayout, settingsSearch } from '$lib/mock/settings.svelte';
+	import Control from './Control.svelte';
 	import Icon from './Icon.svelte';
+	import Runout from './Runout.svelte';
 	import Segmented from './Segmented.svelte';
 
 	/**
@@ -113,16 +115,11 @@
 					onkeydown={keydown}
 				/>
 				{#if settingsSearch.typed}
-					<button
-						type="button"
-						class="clear"
-						aria-label="Clear"
-						title="Clear"
-						onpointerdown={(event) => event.preventDefault()}
-						onclick={clear}><Icon name="x" size={16} /></button
-					>
+					<span class="clear" role="presentation" onpointerdown={(event) => event.preventDefault()}>
+						<Control small icon="x" title="Clear" onclick={clear} />
+					</span>
 				{:else}
-					<kbd>/</kbd>
+					<kbd><span>/</span></kbd>
 				{/if}
 			</label>
 			{#if open}
@@ -138,10 +135,12 @@
 							onpointerdown={(event) => event.preventDefault()}
 							onclick={() => choose(hit)}
 						>
-							<span class="tile"><Icon name={iconOf(hit.tab)} size={16} /></span>
+							<span class="tile" style:--tile="{coverRadius(36)}px"
+								><Icon name={iconOf(hit.tab)} size={16} /></span
+							>
 							<span class="words">
-								<span class="name">{hit.row.title}</span>
-								<span class="place">{hit.place}</span>
+								<span class="name"><Runout text={hit.row.title} /></span>
+								<span class="place"><Runout text={hit.place} /></span>
 							</span>
 						</button>
 					{:else}
@@ -176,17 +175,19 @@
 		pointer-events: none;
 	}
 
-	/* the rows passing under the header dissolve into a light blur that fades out downwards */
+	/* the rows passing under the header blur a little, on the desktop's steep ramp */
 	.haze {
 		position: absolute;
 		inset: 0;
 		backdrop-filter: blur(1px);
-		mask-image: linear-gradient(to bottom, #000 40%, transparent);
-		background: linear-gradient(
-			to bottom,
-			var(--m-background),
-			color-mix(in srgb, var(--m-background) 60%, transparent) 50%,
-			transparent
+		mask-image: linear-gradient(
+			to top,
+			transparent,
+			rgb(0 0 0 / 0.23) 10%,
+			rgb(0 0 0 / 0.43) 20%,
+			rgb(0 0 0 / 0.72) 40%,
+			rgb(0 0 0 / 0.9) 60%,
+			#000
 		);
 	}
 
@@ -212,7 +213,8 @@
 		height: 36px;
 		padding: 0 10.5px;
 		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
 		background: color-mix(in srgb, var(--m-popover) 20%, transparent);
 		backdrop-filter: blur(8px);
 		box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
@@ -234,6 +236,7 @@
 		flex: 1;
 		min-width: 0;
 		height: 100%;
+		padding: 0 0 2px;
 		border: 0;
 		background: none;
 		color: var(--m-foreground);
@@ -245,49 +248,37 @@
 		color: var(--m-muted-foreground);
 	}
 
+	/* a key cap, its face over the deeper side that makes it read as a key */
 	kbd {
-		display: inline-flex;
+		--cap: min(max(var(--m-radius) - 4.5px, 0px), 9px);
+		display: flex;
 		flex: none;
-		align-items: center;
-		justify-content: center;
 		min-width: 18px;
 		height: 18px;
-		padding: 0 4px 2px;
-		border-radius: max(calc(var(--m-radius) - 5px), 2px);
-		background: color-mix(in srgb, var(--m-border) 60%, var(--m-background));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-border) 60%, var(--m-background));
+		padding: 1px 1px 2px;
+		border-radius: calc(var(--cap) * var(--m-smooth));
+		corner-shape: var(--m-corner);
+		background: linear-gradient(var(--m-border), var(--m-border)) var(--m-background);
 		color: var(--m-muted-foreground);
 		font: inherit;
 		font-size: 11px;
 		font-weight: 500;
-		position: relative;
 	}
 
-	kbd::before {
-		position: absolute;
-		inset: 1px 1px 2px;
-		z-index: -1;
-		border-radius: inherit;
+	kbd span {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+		border-radius: calc(max(var(--cap) - 1px, 0px) * var(--m-smooth));
+		corner-shape: var(--m-corner);
 		background: var(--m-secondary);
-		content: '';
 	}
 
 	.clear {
 		display: flex;
 		flex: none;
-		align-items: center;
-		justify-content: center;
-		height: 26px;
-		padding: 0 4px;
-		border: 0;
-		border-radius: var(--m-radius);
-		background: none;
 		color: var(--m-foreground);
-		cursor: pointer;
-	}
-
-	.clear:hover {
-		background: var(--m-secondary-hover);
 	}
 
 	.panel {
@@ -301,7 +292,8 @@
 		gap: 1px;
 		padding: 3.5px;
 		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round-panel);
+		corner-shape: var(--m-corner);
 		background: color-mix(in srgb, var(--m-popover) 82%, transparent);
 		backdrop-filter: blur(8px);
 		box-shadow:
@@ -313,10 +305,12 @@
 	.offer {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 6px 8px;
+		gap: 10.5px;
+		height: 52px;
+		padding: 0 8px;
 		border: 0;
-		border-radius: max(calc(var(--m-radius) - 5px), 0px);
+		border-radius: var(--m-round-tucked);
+		corner-shape: var(--m-corner);
 		background: transparent;
 		color: inherit;
 		font: inherit;
@@ -333,12 +327,14 @@
 
 	.tile {
 		display: flex;
-		width: 34px;
-		height: 34px;
+		width: 36px;
+		height: 36px;
 		flex: none;
 		align-items: center;
 		justify-content: center;
-		border-radius: max(calc(var(--m-radius) - 4px), 2px);
+		border-radius: calc(var(--tile) * var(--m-smooth));
+		corner-shape: var(--m-corner);
+		box-shadow: inset 0 0 0 1px var(--m-cover-outline);
 		background: var(--m-secondary);
 		color: var(--m-muted-foreground);
 	}
@@ -347,14 +343,14 @@
 		display: flex;
 		min-width: 0;
 		flex-direction: column;
-		gap: 2px;
+		gap: 1px;
+		line-height: 1.4;
 	}
 
 	.name,
 	.place {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		display: flex;
+		min-width: 0;
 	}
 
 	.place {

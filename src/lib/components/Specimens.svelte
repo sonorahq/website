@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { radius } from '$lib/mock/settings.svelte';
+
 	/**
 	 * The parts of Sonora the mock's first screen does not show, painted with the theme being
 	 * made: a menu, toasts and a tooltip, a dialog over the dim layer, rows and fields in every
@@ -31,9 +33,10 @@
 	];
 
 	const style = $derived(
-		Object.entries(colors)
-			.map(([name, value]) => `--m-${name.replaceAll('_', '-')}:${value}`)
-			.join(';')
+		[
+			...Object.entries(colors).map(([name, value]) => `--m-${name.replaceAll('_', '-')}:${value}`),
+			`--m-radius:${radius()}px`
+		].join(';')
 	);
 </script>
 
@@ -80,6 +83,7 @@
 						></span
 					>
 					<span class="tooltip">Like</span>
+					<span class="key"><kbd>L</kbd></span>
 				</div>
 			</div>
 		</div>
@@ -116,10 +120,11 @@
 	<section class="card">
 		<div class="row">
 			<div class="rows">
-				<span class="track">1 · The Water Is Wide</span>
-				<span class="track hover">2 · Wild Mountain Thyme</span>
-				<span class="track selected">3 · Loch Lomond</span>
-				<span class="track playing">4 · The Lark in the Clear Air</span>
+				<span class="track head">Title</span>
+				<span class="track"><span>The Water Is Wide</span></span>
+				<span class="track hover"><span>Wild Mountain Thyme</span></span>
+				<span class="track selected"><span>Loch Lomond</span></span>
+				<span class="track playing"><span>The Lark in the Clear Air</span></span>
 			</div>
 		</div>
 	</section>
@@ -130,6 +135,7 @@
 				<span class="field">Search <mark>songs</mark></span>
 				<span class="switch"><span></span></span>
 				<span class="switch off"><span></span></span>
+				<span class="badge">EP</span>
 				<span class="side">
 					<span class="nav">Home</span>
 				</span>
@@ -176,7 +182,6 @@
 		margin-top: 16px;
 		font-size: 13px;
 		line-height: 1.3;
-		--m-radius: 10px;
 	}
 
 	.card {
@@ -196,7 +201,8 @@
 		width: 220px;
 		height: 130px;
 		overflow: hidden;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		background: linear-gradient(135deg, #2f6f73, #9fc9b8 45%, #e2c58f 70%, #6b4a7a);
 	}
 
@@ -241,7 +247,7 @@
 		height: 130px;
 		overflow: hidden;
 		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: 12px;
 		background: var(--m-background);
 	}
 
@@ -287,19 +293,21 @@
 	.menu {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		width: 180px;
-		padding: 4px;
-		border-radius: var(--m-radius);
+		gap: 3.5px;
+		width: 190px;
+		padding: 3.5px;
+		border-radius: var(--m-round-panel);
+		corner-shape: var(--m-corner);
 	}
 
 	.item {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		height: 30px;
-		padding: 0 9px;
-		border-radius: 6px;
+		height: 29px;
+		padding: 0 10.5px;
+		border-radius: var(--m-round-tucked);
+		corner-shape: var(--m-corner-row);
 	}
 
 	.item.hover {
@@ -332,7 +340,8 @@
 		gap: 9px;
 		width: 200px;
 		padding: 9px 12px;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round-panel);
+		corner-shape: var(--m-corner);
 	}
 
 	.toast svg {
@@ -351,14 +360,33 @@
 		place-items: center;
 		width: 28px;
 		height: 28px;
-		border-radius: 6px;
-		background: var(--m-secondary-hover);
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-hover);
 		color: var(--m-primary);
 	}
 
 	.tooltip {
-		padding: 4px 8px;
+		padding: 3.5px 7px;
+		border-radius: var(--m-round-row);
+		corner-shape: var(--m-corner-row);
+		font-size: 12px;
+	}
+
+	/* the side of a key shows under its cap */
+	.key {
+		display: inline-flex;
+		padding: 1px 1px 3px;
+		border-radius: 7px;
+		background: linear-gradient(var(--m-border), var(--m-border)) var(--m-background);
+	}
+
+	kbd {
+		padding: 2px 7px;
 		border-radius: 6px;
+		background: var(--m-secondary);
+		color: var(--m-foreground);
+		font: inherit;
 		font-size: 12px;
 	}
 
@@ -367,7 +395,8 @@
 		width: 220px;
 		height: 130px;
 		overflow: hidden;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		border: 1px solid var(--m-sidebar-border);
 	}
 
@@ -405,7 +434,8 @@
 		flex-direction: column;
 		justify-content: space-between;
 		padding: 12px;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round-dialog);
+		corner-shape: var(--m-corner);
 	}
 
 	.buttons {
@@ -417,15 +447,15 @@
 	.button {
 		display: inline-flex;
 		align-items: center;
-		height: 28px;
-		padding: 0 12px;
-		border-radius: 6px;
+		height: 32px;
+		padding: 0 14px;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
 		font-weight: 500;
 	}
 
 	.button.secondary {
-		border: 1px solid var(--m-border);
-		background: var(--m-secondary);
+		background: var(--m-control-rest);
 		color: var(--m-foreground);
 	}
 
@@ -458,7 +488,22 @@
 		align-items: center;
 		height: 32px;
 		padding: 0 10px;
+		border-radius: var(--m-round-row);
+		corner-shape: var(--m-corner-row);
+	}
+
+	/* the rule under a row spans its text, not its padding */
+	.track span {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		align-self: stretch;
 		border-bottom: 1px solid var(--m-table-row-border);
+	}
+
+	.track.head {
+		color: var(--m-table-head-foreground);
+		font-size: 12px;
 	}
 
 	.track.hover {
@@ -485,11 +530,13 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		height: 30px;
-		padding: 0 10px;
-		border: 1px solid color-mix(in srgb, var(--m-primary) 60%, var(--m-border));
-		border-radius: 6px;
-		box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-primary) 25%, transparent);
+		height: 36px;
+		padding: 0 12px;
+		border: 1px solid color-mix(in srgb, var(--m-primary) 60%, transparent);
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-wide);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-primary) 25%, transparent);
 	}
 
 	mark {
@@ -499,9 +546,10 @@
 
 	.switch {
 		position: relative;
-		width: 32px;
-		height: 18px;
-		border-radius: 9px;
+		width: 39px;
+		height: 22px;
+		border: 1px solid var(--m-primary);
+		border-radius: 11px;
 		background: var(--m-primary);
 	}
 
@@ -509,35 +557,46 @@
 		position: absolute;
 		top: 2px;
 		right: 2px;
-		width: 14px;
-		height: 14px;
+		width: 16px;
+		height: 16px;
 		border-radius: 50%;
 		background: var(--m-primary-foreground);
 	}
 
 	.switch.off {
-		background: var(--m-muted);
+		border-color: var(--m-border);
+		background: var(--m-control-wide);
 	}
 
 	.switch.off span {
 		right: auto;
 		left: 2px;
-		background: var(--m-foreground);
+		background: var(--m-muted-foreground);
+	}
+
+	.badge {
+		padding: 1px 6px;
+		border-radius: 6px;
+		background: var(--m-muted);
+		color: var(--m-muted-foreground);
+		font-size: 11px;
 	}
 
 	.nav {
 		display: inline-flex;
 		align-items: center;
-		height: 28px;
-		padding: 0 10px;
-		border-radius: 6px;
+		height: 32px;
+		padding: 0 12px;
+		border-radius: var(--m-round-row);
+		corner-shape: var(--m-corner-row);
 		background: var(--m-sidebar-accent);
 	}
 
 	.side {
 		display: inline-flex;
-		padding: 5px;
-		border-radius: 9px;
+		padding: 6px;
+		border-radius: calc(var(--m-round-row) + 6px);
+		corner-shape: var(--m-corner-row);
 		background: var(--m-sidebar);
 	}
 </style>

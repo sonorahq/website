@@ -205,7 +205,8 @@
 		gap: 7px;
 		height: 42px;
 		padding: 0 7px;
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round-row);
+		corner-shape: var(--m-corner-row);
 		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
 

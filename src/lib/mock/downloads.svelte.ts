@@ -77,9 +77,9 @@ export const downloads = {
 		if (jobs.some((job) => job.left.includes(id))) return 0;
 		return undefined;
 	},
-	/** Whether every song of a set is saved, or `null` while some are still coming. */
+	/** Whether every song of a set is saved, or `null` while some are still coming. An empty set holds nothing. */
 	holds(ids: string[]) {
-		if (ids.every((id) => landed.has(id))) return true;
+		if (ids.length && ids.every((id) => landed.has(id))) return true;
 		if (ids.some((id) => this.of(id) !== undefined && !landed.has(id))) return null;
 		return false;
 	},
@@ -119,7 +119,9 @@ export const downloads = {
 		jobs = [];
 		total = 0;
 	},
+	/** Stops what is still coming as the window goes, and keeps what is saved. */
 	release() {
+		this.cancelAll();
 		if (ticker) clearInterval(ticker);
 		ticker = 0;
 	}

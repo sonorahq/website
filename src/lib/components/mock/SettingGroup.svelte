@@ -74,6 +74,7 @@
 		margin: 0;
 		font-size: 12px;
 		font-weight: 600;
+		line-height: 1.618;
 		color: var(--m-muted-foreground);
 	}
 </style>

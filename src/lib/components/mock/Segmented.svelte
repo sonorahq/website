@@ -1,10 +1,13 @@
 <script lang="ts" generics="T extends string">
 	import { press } from '$lib/mock/motion';
+	import { settings } from '$lib/mock/settings.svelte';
+	import { tip } from '$lib/mock/tip';
 	import Icon from './Icon.svelte';
 
 	/**
-	 * The desktop's `TabBar`: small ghost buttons in one bordered pill, the chosen one filled.
-	 * `blurred` is the bar floating over the settings pages, frosted and shadowed. The button
+	 * The desktop's `TabBar`: small ghost buttons in one pill of the quiet control grey, the chosen
+	 * one filled.
+	 * `blurred` is a bar that floats over a page, frosted and shadowed. The button
 	 * clicked last keeps its hover fill off until the pointer leaves it, so the change of
 	 * selection never flashes.
 	 */
@@ -30,17 +33,25 @@
 	let calm = $state<T | null>(null);
 </script>
 
-<div class="bar" class:blurred class:disabled role="tablist" aria-label={name}>
+<div
+	class="bar"
+	class:blurred
+	class:clear={blurred && settings.blur}
+	class:disabled
+	role="tablist"
+	aria-label={name}
+>
 	{#each options as option (option.id)}
 		<button
 			type="button"
 			role="tab"
 			class="item"
 			class:on={option.id === value}
+			class:quiet={!named && !!option.icon && option.id !== value}
 			class:calm={calm === option.id}
 			aria-selected={option.id === value}
 			aria-label={option.label}
-			title={named ? undefined : option.label}
+			use:tip={named ? undefined : option.label}
 			{disabled}
 			use:press
 			onpointerleave={() => calm === option.id && (calm = null)}
@@ -63,15 +74,22 @@
 		align-items: center;
 		gap: 3.5px;
 		padding: 3.5px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: var(--m-secondary);
+		border: 1px solid transparent;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-wide);
+		background-clip: border-box;
 	}
 
 	.bar.blurred {
+		border-color: var(--m-border);
+		background: var(--m-popover);
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+	}
+
+	.bar.clear {
 		background: color-mix(in srgb, var(--m-popover) 20%, transparent);
 		backdrop-filter: blur(8px);
-		box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 	}
 
 	.bar.disabled {
@@ -87,7 +105,8 @@
 		height: 26px;
 		padding: 0 8px;
 		border: 0;
-		border-radius: max(calc(var(--m-radius) - 3.5px), 0px);
+		/* the bar's own corners less its padding and edge */
+		border-radius: calc(max(var(--m-radius) - 4.5px, 0px) + max(0px, var(--m-radius) - 9px) * 999);
 		background: transparent;
 		color: var(--m-foreground);
 		font: inherit;
@@ -102,9 +121,20 @@
 		transition-duration: 0s;
 	}
 
+	/* a bar of bare icons mutes the ones not chosen */
+	.item.quiet {
+		color: var(--m-muted-foreground);
+	}
+
 	.item.on,
 	.item.on:hover:not(:disabled) {
 		background: var(--m-secondary-active);
+	}
+
+	/* on the flat bar the chosen button takes the quiet grey a second time */
+	.bar:not(.blurred) .item.on,
+	.bar:not(.blurred) .item.on:hover:not(:disabled) {
+		background: var(--m-control-wide);
 	}
 
 	.item:disabled {

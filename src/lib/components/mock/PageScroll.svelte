@@ -1,8 +1,15 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { curve, pace } from '$lib/mock/motion';
+	import { curve, pace, still } from '$lib/mock/motion';
 	import { glide } from '$lib/mock/glide';
+	import { settings } from '$lib/mock/settings.svelte';
+	import { Page, providePage } from './page.svelte';
+	import Shade from './Shade.svelte';
 
+	/**
+	 * A page that scrolls between the sidebars. A `PageHero` in it folds into a compact header that
+	 * stays at the top, a `Table` keeps its head under that, and what passes under both is shaded.
+	 */
 	let {
 		children,
 		lead = 24,
@@ -45,6 +52,19 @@
 	const TICK_HIT = 20;
 	/** A page shorter than this many screens shows no tick. */
 	const TICK_SCREENS = 3;
+	/** How long the page stands still inside the hero's fold before it glides on to one of its ends. */
+	const SETTLE = 90;
+	/** How close to an end of the fold the page counts as resting there. */
+	const SNAP_SLACK = 1;
+
+	const page = new Page();
+	providePage(page);
+
+	$effect.pre(() => {
+		page.lead = lead;
+		void settings.motion;
+		page.still = still();
+	});
 
 	let viewport = $state(0);
 	let content = $state(0);
@@ -54,10 +74,21 @@
 	let column = $state<HTMLDivElement>();
 	/** Where in the content the middle of the row playing now sits, a table row marked `data-current`. */
 	let tick = $state<number | null>(null);
+	/** How far the player bar floats over the foot of the page. */
+	let floor = $state(0);
+	/** The room kept under the last child so a page that reaches the hero's fold can scroll through it. */
+	let slack = $state(0);
+	let spacer = $state<HTMLDivElement>();
 	let sleep = 0;
+	let settling = 0;
+	let down = true;
 
 	const hidden = $derived(Math.max(content - viewport, 0));
-	const track = $derived(Math.max(viewport - TRACK_INSET * 2 - corner() * 2, 0));
+	/** The bar starts below the compact hero and the table's head, the same at every step of the fold. */
+	const start = $derived(TRACK_INSET + Math.max(page.stick + page.head, corner()));
+	const track = $derived(
+		Math.max(viewport - start - TRACK_INSET - (floor > 0 ? floor : corner()), 0)
+	);
 	const thumb = $derived(
 		hidden > 0 ? Math.min(Math.max(track * (viewport / content), MIN_THUMB), track) : 0
 	);
@@ -71,7 +102,8 @@
 	/** The tick sits where the thumb's middle would be with the row centred, and only while the row is out of view. */
 	const marker = $derived.by(() => {
 		if (tick === null || hidden <= 0 || content < viewport * TICK_SCREENS) return null;
-		if (tick >= scrolled && tick <= scrolled + viewport) return null;
+		const top = page.hero ? page.covered + page.head : page.head;
+		if (tick >= scrolled + top && tick <= scrolled + viewport - floor) return null;
 		const centred = Math.min(Math.max((tick - viewport / 2) / hidden, 0), 1);
 		return Math.min(
 			Math.max(travel * centred + thumb / 2 - TICK_HIT / 2, 0),
@@ -98,13 +130,42 @@
 		if (!region || !column) return;
 		viewport = region.clientHeight;
 		content = region.scrollHeight;
+		floor = parseFloat(getComputedStyle(region).getPropertyValue('--m-bottom')) || 0;
 		width = Math.max(column.clientWidth - side * 2, 0);
+		page.width = region.clientWidth;
 		const row = region.querySelector<HTMLElement>('[data-current]');
-		if (!row) tick = null;
-		else {
-			const box = row.getBoundingClientRect();
-			tick = box.top - region.getBoundingClientRect().top + region.scrollTop + box.height / 2;
-		}
+		const at = row ? place(row) : null;
+		tick = at && (at.top + at.bottom) / 2;
+		page.rows = page.table ? place(page.table) : null;
+
+		const natural = content - viewport - (spacer?.offsetHeight ?? 0);
+		const band = page.band;
+		slack =
+			band && natural > band.start + SNAP_SLACK && natural < band.end
+				? Math.ceil(band.end - natural)
+				: 0;
+	}
+
+	/** Where `node` starts and ends in the page's content, whatever the window is scaled to. */
+	function place(node: HTMLElement) {
+		const frame = region!.getBoundingClientRect();
+		const scale = frame.width / region!.offsetWidth || 1;
+		const box = node.getBoundingClientRect();
+		const top = (box.top - frame.top) / scale + region!.scrollTop;
+		return { top, bottom: top + box.height / scale };
+	}
+
+	/**
+	 * Carries a page left standing inside the hero's fold on to the end it was scrolling to, so the
+	 * hero never rests half folded.
+	 */
+	function settle() {
+		const band = page.band;
+		if (!region || !band || dragging) return;
+		const at = region.scrollTop;
+		const end = Math.min(band.end, region.scrollHeight - region.clientHeight);
+		if (at <= band.start + SNAP_SLACK || at >= end - SNAP_SLACK) return;
+		glide(region, 'y', down ? Math.ceil(end) : Math.floor(band.start));
 	}
 
 	$effect(() => {
@@ -119,7 +180,14 @@
 			watch.disconnect();
 			rows.disconnect();
 			clearTimeout(sleep);
+			clearTimeout(settling);
 		};
+	});
+
+	$effect(() => {
+		void page.hero;
+		void page.table;
+		measure();
 	});
 
 	function jump(event: PointerEvent) {
@@ -145,6 +213,7 @@
 		};
 		const done = () => {
 			dragging = false;
+			settle();
 			handle.removeEventListener('pointermove', move);
 			handle.removeEventListener('pointerup', done);
 			handle.removeEventListener('pointercancel', done);
@@ -159,6 +228,7 @@
 	function seek() {
 		if (!region || tick === null) return;
 		glide(region, 'y', tick - viewport / 2);
+		down = tick - viewport / 2 > region.scrollTop;
 		rouse();
 	}
 </script>
@@ -169,25 +239,46 @@
 		bind:this={region}
 		onscroll={() => {
 			if (!region) return;
+			if (region.scrollTop !== scrolled) down = region.scrollTop > scrolled;
 			scrolled = region.scrollTop;
+			page.scrolled = scrolled;
 			measure();
 			rouse();
+			clearTimeout(settling);
+			settling = window.setTimeout(settle, SETTLE);
 		}}
 	>
 		<div
 			class="column"
 			bind:this={column}
 			style:max-width="{PAGE}px"
-			style:padding="{lead}px {side}px {trail}px"
+			style:padding="{lead}px {side}px calc({trail}px + var(--m-bottom, 0px))"
+			style:--lead="{lead}px"
+			style:--side="{side}px"
 		>
+			{#if page.passed > 0}
+				<div class="over"><Shade {page} /></div>
+			{/if}
+			{#if page.hero}
+				<div
+					class="pin"
+					class:loose={page.still && page.progress < 1}
+					style:--start="{page.hero.start}px"
+				>
+					{@render page.hero.draw()}
+				</div>
+			{/if}
 			{@render children()}
+			{#if page.hero}
+				<div class="spacer" bind:this={spacer} style:height="{slack}px"></div>
+			{/if}
 		</div>
 	</div>
 	{#if hidden > 0}
 		<div
 			class="bar"
 			class:shown={awake || hovered || dragging}
-			style:top="{TRACK_INSET + corner()}px"
+			style:top="{start}px"
 			style:height="{track}px"
 			style:--fade={fade.easing}
 			style:--fade-span="{fade.duration}ms"
@@ -266,11 +357,40 @@
 		box-sizing: border-box;
 	}
 
+	/* what is pinned takes no room of its own, so it never moves the content under it */
+	.over,
+	.pin {
+		position: sticky;
+		top: 0;
+		flex: none;
+		height: 0;
+		margin-inline: calc(var(--side) * -1);
+	}
+
+	.over {
+		z-index: 2;
+		margin-block: calc(var(--lead) * -1) var(--lead);
+	}
+
+	/* the hero starts where it rests and stays at the top once the page has scrolled that far */
+	.pin {
+		z-index: 4;
+		margin-block: calc(var(--start) - var(--lead)) calc(var(--lead) - var(--start));
+	}
+
+	.pin.loose {
+		position: relative;
+	}
+
+	.spacer {
+		flex: none;
+	}
+
 	.bar {
 		position: absolute;
 		right: 0;
-		z-index: 3;
-		width: 14px;
+		z-index: 5;
+		width: 12px;
 		opacity: 0;
 		pointer-events: none;
 		transition: opacity var(--fade-span) var(--fade);

@@ -2,6 +2,12 @@
 	import type { Snippet } from 'svelte';
 	import type { TransitionConfig } from 'svelte/transition';
 	import { entranceSpan, expoOut, rise, still } from '$lib/mock/motion';
+	import Answers from './Answers.svelte';
+
+	/**
+	 * The desktop's dialog. The buttons in `actions` draw as its answers, tall and filled, whatever
+	 * they ask for themselves. Escape dismisses it, as a click beside the panel does.
+	 */
 
 	let {
 		title = '',
@@ -21,6 +27,16 @@
 	} = $props();
 
 	/**
+	 * Lifts a dialog that a page opens out of the page, so it covers the whole window. Svelte looks
+	 * for it where it mounted it, so it has to be taken away here.
+	 */
+	function hoist(node: HTMLElement) {
+		const app = node.closest<HTMLElement>('.app');
+		if (app && node.parentElement !== app) app.append(node);
+		return { destroy: () => node.remove() };
+	}
+
+	/**
 	 * The scrim comes on at once and fades where it stands on the way out, apart from the panel,
 	 * which shrinks as it fades and would bare the window's edges if the scrim shrank with it.
 	 */
@@ -30,7 +46,9 @@
 	}
 </script>
 
-<div class="frame">
+<svelte:window onkeydown={(event) => event.key === 'Escape' && ondismiss?.()} />
+
+<div class="frame" use:hoist>
 	<button type="button" class="shield" aria-label="Dismiss" onclick={() => ondismiss?.()} out:linger
 	></button>
 	<div class="panel" role="dialog" aria-label={title} style:width="{width}px" in:rise out:rise>
@@ -42,7 +60,7 @@
 			<div class="body" class:tail={!!actions}>{@render body()}</div>
 		{/if}
 		{#if actions}
-			<div class="actions">{@render actions()}</div>
+			<div class="actions"><Answers>{@render actions()}</Answers></div>
 		{/if}
 	</div>
 </div>
@@ -78,7 +96,8 @@
 		max-height: 100%;
 		flex-direction: column;
 		border: 1px solid var(--m-border);
-		border-radius: min(calc(var(--m-radius) * 2), 20px);
+		border-radius: var(--m-round-dialog);
+		corner-shape: var(--m-corner);
 		background: var(--m-popover);
 		box-shadow:
 			0 10px 15px -3px rgb(0 0 0 / 0.1),
@@ -96,9 +115,9 @@
 	}
 
 	.title {
-		font-size: 16.1px;
+		font-size: 16px;
 		font-weight: 600;
-		line-height: 16.1px;
+		line-height: 16px;
 	}
 
 	.detail {

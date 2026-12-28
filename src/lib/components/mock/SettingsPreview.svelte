@@ -5,17 +5,22 @@
 	import { menu } from '$lib/mock/menu.svelte';
 	import { player } from '$lib/mock/player.svelte';
 	import { settings } from '$lib/mock/settings.svelte';
+	import { sight } from '$lib/mock/sight.svelte';
 	import { palette } from '$lib/mock/theme';
+	import { tip } from '$lib/mock/tip';
 	import Logo from '../Logo.svelte';
 	import Ambient from './Ambient.svelte';
+	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
+	import Runout from './Runout.svelte';
 	import Visualizer from './Visualizer.svelte';
 
 	/**
 	 * The previews of the settings pages where seeing a setting beats reading it, as the
 	 * desktop's `preview` module: a miniature of Now playing, the lyrics sheet, the signal path
-	 * of the sound and the status Discord shows. Each follows the settings it pictures, and the
-	 * Discord card is also where its name, badge and buttons change.
+	 * of the sound and the status Discord shows in a profile and in its member list. Each follows
+	 * the settings it pictures, and the Discord cards are also where their names, the badge and the
+	 * buttons change.
 	 */
 	let {
 		kind,
@@ -45,6 +50,13 @@
 		'The fifth line'
 	];
 	const ROMANIZED = 'koko ni omoshiroi bunshou o irete kudasai';
+
+	/** The sung line's two texts, the main one and the smaller one under it, if any. */
+	const sung = $derived.by(() => {
+		const [original, reading] = [SAMPLE[2], ROMANIZED];
+		if (!settings.romanized || !settings.scripts.includes('Japanese')) return [original];
+		return settings.romanizedFirst ? [reading, original] : [original, reading];
+	});
 
 	const tint = $derived(shelf.get(player.track.album)?.tint);
 	/** The visualizer's colour, the accent Now playing takes from the cover. */
@@ -97,8 +109,21 @@
 	];
 	const BADGES = ['Provider', 'Artist picture', 'Sonora', 'None'];
 
+	/** What the member list can show under a name, and the setting each one stands for. */
+	const DISPLAYS: Record<string, string> = {
+		'Status name': 'Name',
+		Artist: 'Artist',
+		Title: 'Title'
+	};
+	const display = $derived(
+		Object.keys(DISPLAYS).find((name) => DISPLAYS[name] === settings.discordDisplay) ??
+			'Status name'
+	);
+
+	/** The status name that goes out. One that would name the song gives way while details are hidden. */
 	const status = $derived.by(() => {
 		const name = settings.discordName;
+		if (settings.discordAnonymous && !['Provider', 'Music'].includes(name)) return 'Sonora';
 		if (name === 'Title') return player.track.title;
 		if (name === 'Artist' || name === 'Album artist') return player.track.artist;
 		if (name === 'Artist - Title') return `${player.track.artist} - ${player.track.title}`;
@@ -107,11 +132,30 @@
 		return 'Sonora';
 	});
 
-	/** The buttons under the status: the track on its service, and Sonora's own. */
-	const buttons = $derived([
-		{ id: 'Provider', label: `Listen on ${provider?.name ?? 'Sonora'}`, shown: !!provider },
-		{ id: 'Sonora', label: 'Get Sonora', shown: true }
-	]);
+	const listed = $derived.by(() => {
+		if (settings.discordAnonymous) return status;
+		if (settings.discordDisplay === 'Artist') return player.track.artist;
+		if (settings.discordDisplay === 'Title') return player.track.title;
+		return status;
+	});
+
+	/** Whether the service's songs have a page friends can open, which one's own server lacks. */
+	const linked = $derived(!['jellyfin', 'plex', 'subsonic'].includes(provider?.glyph ?? ''));
+
+	/** The buttons under the status: the track on its service, and Sonora's own. A status that is off shows only what would go out. */
+	const buttons = $derived(
+		[
+			{
+				id: 'Provider',
+				label: `Listen on ${provider?.name}`,
+				shown: !!provider && !settings.discordAnonymous && (linked || settings.discord),
+				note: linked
+					? ''
+					: 'Only appears for songs with a public page, not local files or songs from your own server'
+			},
+			{ id: 'Sonora', label: 'Get Sonora', shown: true, note: '' }
+		].filter((one) => one.shown && (settings.discord || settings.discordShown.includes(one.id)))
+	);
 
 	/** Time the way Discord counts it, minutes and seconds both padded. */
 	function discordClock(seconds: number) {
@@ -194,8 +238,8 @@
 				<span class="glyph" style:color={step.tint || undefined}
 					><Icon name={step.icon} size={16} /></span
 				>
-				<span class="label">{step.label}</span>
-				{#if step.detail}<span class="detail">{step.detail}</span>{/if}
+				<span class="label"><Runout text={step.label} /></span>
+				{#if step.detail}<span class="detail"><Runout text={step.detail} /></span>{/if}
 			</div>
 		{/each}
 	</div>
@@ -216,12 +260,12 @@
 					)}
 			>
 				<span>Listening to {status}</span>
-				<Icon name="chevron-down" size={14} />
+				{#if settings.discord}<Icon name="chevron-down" size={14} />{/if}
 			</button>
 			<div class="activity">
 				<span class="art">
 					{#if settings.discordAnonymous}
-						<span class="app"><Logo size={68} /></span>
+						<span class="emblem"><Logo size={68} /></span>
 					{:else}
 						<img src={player.track.cover} alt="" />
 					{/if}
@@ -274,24 +318,50 @@
 				</span>
 			</div>
 			<div class="buttons">
-				{#each buttons.filter((one) => one.shown) as one (one.id)}
+				{#each buttons as one (one.id)}
 					{@const on = settings.discordShown.includes(one.id)}
 					<button
 						type="button"
 						class="button"
 						class:ghost={!on}
+						class:noted={!!one.note}
 						aria-pressed={on}
+						aria-label={one.note ? `${one.label}. ${one.note}` : undefined}
 						disabled={!settings.discord}
+						use:tip={one.note ? { text: one.note, delay: 0 } : undefined}
 						onclick={() => flipButton(one.id)}
 					>
 						{#if !on}<Icon name="plus" size={14} />{/if}
 						{one.label}
-						{#if on}<span class="cross"><Icon name="x" size={12} /></span>{/if}
+						{#if on && settings.discord}<span class="cross"><Icon name="x" size={12} /></span>{/if}
 					</button>
 				{/each}
 			</div>
 		</div>
-		<p class="hint">Click the name, the badge or a button to change it</p>
+		<div class="discord member" role="group" aria-label="Discord member list preview">
+			<span class="disc sonora avatar"><Logo size={20} /></span>
+			<button
+				type="button"
+				class="header"
+				aria-label="Member list"
+				disabled={!settings.discord}
+				onclick={(event) =>
+					choose(
+						event.currentTarget,
+						'discord-display',
+						Object.keys(DISPLAYS),
+						display,
+						(value) => (settings.discordDisplay = DISPLAYS[value])
+					)}
+			>
+				<Icon name="music-filled" size={14} />
+				<span class="listed">{listed}</span>
+				{#if settings.discord}<Icon name="chevron-down" size={14} />{/if}
+			</button>
+		</div>
+		{#if settings.discord}
+			<p class="hint">Click a name, the badge or a button to change it</p>
+		{/if}
 	</div>
 {:else}
 	<div class="frame" aria-hidden="true">
@@ -304,20 +374,21 @@
 				style:height="{height}px"
 				bind:this={stage}
 			>
-				{#if settings.ambient}<Ambient {tint} moving={settings.ambientMotion} />{/if}
+				{#if settings.ambient}<Ambient
+						{tint}
+						moving={settings.ambientMotion}
+						paused={!sight.seen}
+					/>{/if}
 				{#if settings.visualizer !== 'Off'}
 					<Visualizer color={accent} style={String(settings.visualizer)} wander max={reach} />
 				{/if}
 				<div class="center">
-					<img
-						class="cover"
-						src={player.track.cover}
-						alt=""
-						style:width="{Math.round(height * 0.46)}px"
-					/>
+					<span class="cover">
+						<Cover src={player.track.cover} size={Math.round(height * 0.46)} />
+					</span>
 					<div class="words" bind:this={meta} style:max-width="{width * 0.6}px">
-						<span class="title">{player.track.title}</span>
-						<span class="artist">{player.track.artist}</span>
+						<span class="title"><Runout text={player.track.title} /></span>
+						<span class="artist"><Runout text={player.track.artist} /></span>
 					</div>
 				</div>
 			</div>
@@ -328,10 +399,15 @@
 				class:off={!settings.lyrics}
 				style:height="{height}px"
 				style:--verse="{verse}px"
+				style:--sung={SUNG}
 				style:--lane="{lane}px"
 				style:--gap="{verse * 0.6}px"
 			>
-				{#if settings.ambient}<Ambient {tint} moving={settings.ambientMotion} />{/if}
+				{#if settings.ambient}<Ambient
+						{tint}
+						moving={settings.ambientMotion}
+						paused={!sight.seen}
+					/>{/if}
 				<div class="verses before" style:bottom="{height * (1 - ANCHOR)}px">
 					{#each [0, 1] as at (at)}
 						<p
@@ -345,13 +421,13 @@
 				</div>
 				<div class="verses after" style:top="{height * ANCHOR}px">
 					<div class="sung">
-						<p class="verse now" class:swept={settings.karaoke}>
-							<span class="base">{SAMPLE[2]}</span>
-							{#if settings.karaoke}<span class="lit" style:--sung={SUNG}>{SAMPLE[2]}</span>{/if}
-						</p>
-						{#if settings.romanized && settings.scripts.includes('Japanese')}
-							<p class="roman">{ROMANIZED}</p>
-						{/if}
+						{#each sung as text, at (text)}
+							<p class={at ? 'lane' : 'verse now'} class:swept={settings.karaoke}>
+								<span class="words">
+									{text}{#if settings.karaoke}<span class="lit">{text}</span>{/if}
+								</span>
+							</p>
+						{/each}
 					</div>
 					{#each [3, 4] as at (at)}
 						<p
@@ -375,7 +451,8 @@
 		width: 100%;
 		overflow: hidden;
 		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		background: var(--m-background);
 	}
 
@@ -405,12 +482,10 @@
 
 	.cover {
 		position: relative;
-		aspect-ratio: 1;
-		border-radius: var(--m-radius);
-		object-fit: cover;
+		display: flex;
 	}
 
-	.words {
+	.center .words {
 		position: relative;
 		display: flex;
 		flex-direction: column;
@@ -419,14 +494,12 @@
 		margin-top: 7px;
 	}
 
-	.words span {
+	.center .words > span {
+		display: flex;
 		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
-	.words .title {
+	.center .words .title {
 		font-size: 14px;
 		font-weight: 600;
 	}
@@ -438,6 +511,11 @@
 
 	.stage.plain .artist {
 		color: var(--m-muted-foreground);
+	}
+
+	.sheet.plain {
+		--lit: var(--m-foreground);
+		--quiet: var(--m-muted-foreground);
 	}
 
 	.sheet.off {
@@ -460,6 +538,8 @@
 	}
 
 	.sheet {
+		--lit: #fafafa;
+		--quiet: rgb(250 250 250 / 0.55);
 		mask-image: linear-gradient(
 			to bottom,
 			transparent,
@@ -470,45 +550,59 @@
 	}
 
 	.verse,
-	.roman {
-		position: relative;
+	.lane {
 		margin: 0;
-		font-size: var(--verse);
-		font-weight: 700;
-		line-height: 1.2;
-		white-space: nowrap;
 		overflow: hidden;
+		font-size: var(--verse);
+		font-weight: 600;
+		line-height: calc((var(--verse) + 2px) * 1.25);
 		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.verses > .verse,
+	.sung {
+		padding: calc(var(--verse) * 0.15) calc(var(--verse) * 0.45);
 	}
 
 	.verse {
-		color: color-mix(in srgb, currentColor 40%, transparent);
+		color: color-mix(in srgb, var(--quiet) 60%, transparent);
 	}
 
-	.now {
-		color: currentColor;
-	}
-
-	.now.swept .base {
-		color: color-mix(in srgb, currentColor 45%, transparent);
-	}
-
-	.lit {
-		position: absolute;
-		inset: 0;
-		clip-path: inset(0 calc((1 - var(--sung)) * 100%) 0 0);
+	.before .verse {
+		color: color-mix(in srgb, var(--quiet) 40%, transparent);
 	}
 
 	.sung {
 		display: flex;
 		flex-direction: column;
-		gap: calc(var(--lane) * 0.25);
+		gap: 3.5px;
 	}
 
-	.roman {
+	.sung .now {
+		font-size: calc(var(--verse) + 2px);
+		color: inherit;
+	}
+
+	.lane {
 		font-size: var(--lane);
-		font-weight: 600;
-		color: color-mix(in srgb, currentColor 70%, transparent);
+		line-height: 1.25;
+	}
+
+	.lane,
+	.sung .swept {
+		color: var(--quiet);
+	}
+
+	.sung .words {
+		position: relative;
+	}
+
+	.lit {
+		position: absolute;
+		inset: 0;
+		color: var(--lit);
+		clip-path: inset(-20% calc((1 - var(--sung)) * 100%) -20% 0);
 	}
 
 	.path {
@@ -535,7 +629,8 @@
 		gap: 3.5px;
 		padding: 10.5px 7px;
 		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
+		border-radius: var(--m-round);
+		corner-shape: var(--m-corner);
 		background: var(--m-background);
 	}
 
@@ -546,10 +641,8 @@
 
 	.node .label,
 	.node .detail {
+		display: flex;
 		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.node .label {
@@ -586,11 +679,12 @@
 		border-radius: 8px;
 		background: #2b2d31;
 		font-family: 'Inter', sans-serif;
-		line-height: 1.3;
+		line-height: 1.618;
 	}
 
 	.discord button {
-		font: inherit;
+		font-family: inherit;
+		line-height: inherit;
 	}
 
 	.header {
@@ -602,7 +696,7 @@
 		margin: -2px -4px;
 		padding: 2px 4px;
 		border: 0;
-		border-radius: 4px;
+		border-radius: 8px;
 		background: transparent;
 		color: #dbdee1;
 		font-size: 14px;
@@ -613,6 +707,33 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.header:disabled,
+	.badge:disabled,
+	.button:disabled {
+		cursor: default;
+	}
+
+	/* the line Discord's member list draws under a name, beside its green note */
+	.member {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.member .header {
+		align-self: center;
+		min-width: 0;
+		font-size: 13px;
+	}
+
+	.member .header > :global(svg:first-child) {
+		flex: none;
+		color: #23a55a;
+	}
+
+	.avatar {
+		flex: none;
 	}
 
 	.header:hover:not(:disabled) {
@@ -639,15 +760,21 @@
 		object-fit: cover;
 	}
 
-	.app {
+	/* Sonora's icon as the Discord app wears it, without the mark's own frame */
+	.emblem {
 		display: flex;
 		width: 100%;
 		height: 100%;
 		align-items: center;
 		justify-content: center;
-		overflow: hidden;
 		border-radius: 8px;
 		background: #fff;
+	}
+
+	.emblem :global(svg),
+	.disc.sonora :global(svg) {
+		border-radius: 0;
+		box-shadow: none;
 	}
 
 	.badge {
@@ -798,7 +925,17 @@
 	}
 
 	.button.ghost:hover:not(:disabled) {
-		background: #ffffff14;
+		background: #4e5058;
+	}
+
+	.button.noted {
+		outline: 1px solid var(--m-status-warning);
+		outline-offset: -1px;
+	}
+
+	.button.ghost.noted {
+		outline-style: dashed;
+		color: var(--m-status-warning);
 	}
 
 	.cross {

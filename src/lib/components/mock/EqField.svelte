@@ -60,10 +60,11 @@
 		height: 26px;
 		align-items: center;
 		gap: 7px;
-		padding: 0 10.5px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: color-mix(in srgb, var(--m-foreground) 4.5%, transparent);
+		padding: 0 10.5px 0 14px;
+		border: 1px solid transparent;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-wide);
 		box-shadow: 0 0 0 0 transparent;
 		cursor: text;
 		transition:
@@ -72,7 +73,7 @@
 	}
 
 	.field:focus-within {
-		border-color: color-mix(in srgb, var(--m-primary) 60%, var(--m-border));
+		border-color: color-mix(in srgb, var(--m-primary) 60%, transparent);
 		box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-primary) 25%, transparent);
 	}
 
@@ -80,7 +81,7 @@
 		flex: 1;
 		min-width: 0;
 		height: 100%;
-		padding: 0;
+		padding: 0 0 2px;
 		border: 0;
 		background: none;
 		color: var(--m-foreground);

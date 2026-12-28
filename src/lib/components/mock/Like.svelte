@@ -2,7 +2,12 @@
 	import { player } from '$lib/mock/player.svelte';
 	import Control from './Control.svelte';
 
-	let { id, small = false }: { id: string; small?: boolean } = $props();
+	/** The heart of a song. In the player's bar it is `barred`, as its neighbours are. */
+	let {
+		id,
+		small = false,
+		barred = false
+	}: { id: string; small?: boolean; barred?: boolean } = $props();
 
 	const on = $derived(player.likes(id));
 </script>
@@ -12,6 +17,7 @@
 	icon={on ? 'heart-filled' : 'heart'}
 	title={on ? 'Remove from Favorites' : 'Add to Favorites'}
 	{small}
+	{barred}
 	bare
 	tint={on ? 'primary' : 'muted'}
 	onclick={(event: MouseEvent) => {

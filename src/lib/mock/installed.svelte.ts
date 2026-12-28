@@ -63,6 +63,12 @@ export const installed = {
 	confirmDelete(id: string | null) {
 		doomed = families.find((family) => family.id === id) ?? null;
 	},
+	/** Closes the gallery and both questions, with nothing installed or deleted. */
+	dismiss() {
+		browsing = false;
+		offer = null;
+		doomed = null;
+	},
 	/** Deletes the family asked about. When it was the theme in use the mock falls back to Dark. */
 	remove() {
 		const family = doomed;

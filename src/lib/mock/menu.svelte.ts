@@ -10,10 +10,22 @@ export type Tile = {
 	onclick?: () => void;
 };
 
+/** A slider with two thumbs that a menu row holds, over `stops` alone when there are any. */
+export type Range = {
+	bounds: [number, number];
+	value: [number, number];
+	stops?: number[];
+	/** How a value reads. */
+	say: (value: number) => string;
+	onchange: (value: [number, number]) => void;
+};
+
 export type Item = {
 	id: string;
 	label?: string;
 	icon?: string;
+	/** Draws a download ring in place of the icon, this far round, or turning while `null`. */
+	ring?: number | null;
 	cover?: string;
 	round?: boolean;
 	detail?: string;
@@ -26,6 +38,8 @@ export type Item = {
 	stays?: boolean;
 	submenu?: Item[];
 	width?: number;
+	/** What an info mark at the end of the row says in its tooltip. */
+	hint?: string;
 	/** A small button at the end of the row, such as the cross that cancels one download. */
 	action?: { icon: string; title: string; onclick: () => void };
 	/** Draws a search field that narrows the `filtered` rows below it by their label. */
@@ -33,6 +47,8 @@ export type Item = {
 	/** A row the search narrows, and one it hides while anything is typed. */
 	filtered?: boolean;
 	lead?: boolean;
+	/** Draws the row as its label over a slider that narrows a range. */
+	range?: Range;
 	/** Draws the row as a quiet heading over the rows under it. */
 	heading?: boolean;
 	onclick?: () => void;

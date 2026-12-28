@@ -1,8 +1,14 @@
 <script lang="ts">
 	import { downloads, type Job } from '$lib/mock/downloads.svelte';
+	import { press } from '$lib/mock/motion';
+	import { tip } from '$lib/mock/tip';
 	import Icon from './Icon.svelte';
 	import Ring from './Ring.svelte';
 
+	/**
+	 * The download button of a hero, which fills a ring in place of its icon while the tracks come in.
+	 * It stands with the hero's other round buttons and wears their fills.
+	 */
 	let { job, ids }: { job: Omit<Job, 'left'>; ids: string[] } = $props();
 
 	const state = $derived(downloads.holds(ids));
@@ -17,9 +23,10 @@
 <button
 	type="button"
 	class="download"
-	{title}
 	aria-label={title}
 	onclick={() => downloads.toggle(job, ids)}
+	use:press
+	use:tip={title}
 >
 	{#if state === false}
 		<Icon name="download" />
@@ -34,16 +41,25 @@
 		flex: none;
 		align-items: center;
 		justify-content: center;
-		width: 40px;
+		width: 32px;
 		height: 32px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: none;
+		padding: 0;
+		border: 0;
+		border-radius: var(--m-capsule);
+		corner-shape: var(--m-corner-capsule);
+		background: var(--m-control-rest);
 		color: var(--m-foreground);
 		cursor: pointer;
+		/* the hover fill comes on at once and fades out once the pointer leaves */
+		transition: background-color var(--m-dim) var(--m-ease-out-quad);
 	}
 
 	.download:hover {
-		background: var(--m-secondary-hover);
+		background: var(--m-control-hover);
+		transition-duration: 0s;
+	}
+
+	.download:active {
+		background: var(--m-control-active);
 	}
 </style>

@@ -1,10 +1,32 @@
-export const albums = [
+/** One hue and saturation of a cover, as the window's adaptive colours take them. */
+type Tone = { hue: number; saturation: number };
+
+/** A release of the mock's catalogue, all of it public domain music under public domain paintings. */
+export type Album = {
+	id: string;
+	title: string;
+	artist: string;
+	/** The year it came out. */
+	released: string;
+	/** The day it came out as its page words it, where more than the year is known. */
+	date?: string;
+	cover: string;
+	/** What its page and the home page call it. */
+	release: 'Album' | 'Single' | 'EP';
+	/** The label under its songs. */
+	label?: string;
+	/** The release this is another version of, whose artist lists only that one. */
+	version?: string;
+	tint: Tone & { second: Tone };
+};
+
+export const albums: Album[] = [
 	{
 		id: 'airs',
 		title: 'Airs and Ballads',
 		artist: 'Traditional',
 		released: '1912',
-		eyebrow: 'Album',
+		date: 'Sep 14, 1912',
 		cover: '/cover-airs.webp',
 		release: 'Album',
 		label: 'Field Recordings',
@@ -62,6 +84,156 @@ export const albums = [
 		released: '1874',
 		cover: '/cover-pictures.webp',
 		release: 'Album',
+		tint: { hue: 9.28, saturation: 0.622, second: { hue: 205, saturation: 0.55 } }
+	},
+	{
+		id: 'airs-harp',
+		title: 'Airs and Ballads (Solo Harp)',
+		artist: 'Traditional',
+		released: '1913',
+		cover: '/cover-airs-harp.webp',
+		release: 'Album',
+		label: 'Field Recordings',
+		version: 'airs',
+		tint: { hue: 171.89, saturation: 0.371, second: { hue: 32, saturation: 0.45 } }
+	},
+	{
+		id: 'greensleeves',
+		title: 'Greensleeves',
+		artist: 'Traditional',
+		released: '1909',
+		cover: '/cover-greensleeves.webp',
+		release: 'Single',
+		label: 'Field Recordings',
+		tint: { hue: 171.89, saturation: 0.371, second: { hue: 32, saturation: 0.45 } }
+	},
+	{
+		id: 'fantaisie',
+		title: 'Fantaisie-Impromptu',
+		artist: 'Frédéric Chopin',
+		released: '1855',
+		cover: '/cover-fantaisie.webp',
+		release: 'Single',
+		tint: { hue: 218.72, saturation: 0.368, second: { hue: 48, saturation: 0.75 } }
+	},
+	{
+		id: 'waltz',
+		title: 'Minute Waltz',
+		artist: 'Frédéric Chopin',
+		released: '1847',
+		cover: '/cover-waltz.webp',
+		release: 'Single',
+		tint: { hue: 218.72, saturation: 0.368, second: { hue: 48, saturation: 0.75 } }
+	},
+	{
+		id: 'preludes',
+		title: 'Préludes, Op. 28',
+		artist: 'Frédéric Chopin',
+		released: '1839',
+		cover: '/cover-preludes.webp',
+		release: 'Album',
+		tint: { hue: 218.72, saturation: 0.368, second: { hue: 48, saturation: 0.75 } }
+	},
+	{
+		id: 'mazurkas',
+		title: 'Mazurkas, Op. 17',
+		artist: 'Frédéric Chopin',
+		released: '1834',
+		cover: '/cover-mazurkas.webp',
+		release: 'EP',
+		tint: { hue: 218.72, saturation: 0.368, second: { hue: 48, saturation: 0.75 } }
+	},
+	{
+		id: 'nocturnes-rolls',
+		title: 'Nocturnes (Piano Rolls)',
+		artist: 'Frédéric Chopin',
+		released: '1905',
+		cover: '/cover-nocturnes-rolls.webp',
+		release: 'Album',
+		version: 'nocturnes',
+		tint: { hue: 218.72, saturation: 0.368, second: { hue: 48, saturation: 0.75 } }
+	},
+	{
+		id: 'childrens-corner',
+		title: "Children's Corner",
+		artist: 'Claude Debussy',
+		released: '1908',
+		date: 'Dec 18, 1908',
+		cover: '/cover-childrens-corner.webp',
+		release: 'EP',
+		tint: { hue: 202.07, saturation: 0.299, second: { hue: 120, saturation: 0.35 } }
+	},
+	{
+		id: 'la-mer',
+		title: 'La mer',
+		artist: 'Claude Debussy',
+		released: '1905',
+		date: 'Oct 15, 1905',
+		cover: '/cover-la-mer.webp',
+		release: 'Album',
+		tint: { hue: 202.07, saturation: 0.299, second: { hue: 120, saturation: 0.35 } }
+	},
+	{
+		id: 'arabesques',
+		title: 'Deux arabesques',
+		artist: 'Claude Debussy',
+		released: '1891',
+		cover: '/cover-arabesques.webp',
+		release: 'Single',
+		tint: { hue: 202.07, saturation: 0.299, second: { hue: 120, saturation: 0.35 } }
+	},
+	{
+		id: 'gnossiennes',
+		title: 'Gnossiennes',
+		artist: 'Erik Satie',
+		released: '1893',
+		cover: '/cover-gnossiennes.webp',
+		release: 'EP',
+		tint: { hue: 94.64, saturation: 0.307, second: { hue: 330, saturation: 0.4 } }
+	},
+	{
+		id: 'je-te-veux',
+		title: 'Je te veux',
+		artist: 'Erik Satie',
+		released: '1903',
+		cover: '/cover-je-te-veux.webp',
+		release: 'Single',
+		tint: { hue: 94.64, saturation: 0.307, second: { hue: 330, saturation: 0.4 } }
+	},
+	{
+		id: 'gloria',
+		title: 'Gloria in D major',
+		artist: 'Antonio Vivaldi',
+		released: '1715',
+		cover: '/cover-gloria.webp',
+		release: 'Album',
+		tint: { hue: 48.64, saturation: 0.722, second: { hue: 160, saturation: 0.45 } }
+	},
+	{
+		id: 'holberg',
+		title: 'Holberg Suite',
+		artist: 'Edvard Grieg',
+		released: '1884',
+		cover: '/cover-holberg.webp',
+		release: 'EP',
+		tint: { hue: 22.62, saturation: 0.368, second: { hue: 215, saturation: 0.5 } }
+	},
+	{
+		id: 'troldhaugen',
+		title: 'Wedding Day at Troldhaugen',
+		artist: 'Edvard Grieg',
+		released: '1897',
+		cover: '/cover-troldhaugen.webp',
+		release: 'Single',
+		tint: { hue: 22.62, saturation: 0.368, second: { hue: 215, saturation: 0.5 } }
+	},
+	{
+		id: 'bald-mountain',
+		title: 'Night on Bald Mountain',
+		artist: 'Modest Mussorgsky',
+		released: '1867',
+		cover: '/cover-bald-mountain.webp',
+		release: 'Single',
 		tint: { hue: 9.28, saturation: 0.622, second: { hue: 205, saturation: 0.55 } }
 	}
 ];
@@ -181,7 +353,109 @@ export const records = new Map([
 			['x9', "The Hut on Fowl's Legs", 208, '18,447,905'],
 			['x10', 'The Great Gate of Kiev', 341, '41,392,678']
 		])
-	]
+	],
+	[
+		'airs-harp',
+		listing('airs-harp', [
+			['h1', 'Loch Lomond (Solo Harp)', 211, '3,118,402'],
+			['h2', 'The Ash Grove (Solo Harp)', 196, '2,740,866'],
+			['h3', 'Scarborough Fair (Solo Harp)', 243, '9,204,517'],
+			['h4', 'Shenandoah (Solo Harp)', 228, '4,015,093']
+		])
+	],
+	['greensleeves', listing('greensleeves', [['w1', 'Greensleeves', 217, '72,391,845']])],
+	[
+		'fantaisie',
+		listing('fantaisie', [
+			['f1', 'Fantaisie-Impromptu in C-sharp minor, Op. 66', 301, '141,206,338']
+		])
+	],
+	['waltz', listing('waltz', [['m1', 'Waltz in D-flat major, Op. 64 No. 1', 112, '118,530,274']])],
+	[
+		'preludes',
+		listing('preludes', [
+			['c1', 'Prélude in E minor, Op. 28 No. 4', 134, '87,412,650'],
+			['c2', 'Prélude in A major, Op. 28 No. 7', 52, '24,370,911'],
+			['c3', 'Prélude in D-flat major, Op. 28 No. 15', 327, '102,944,186'],
+			['c4', 'Prélude in C minor, Op. 28 No. 20', 101, '16,208,733']
+		])
+	],
+	[
+		'mazurkas',
+		listing('mazurkas', [
+			['z1', 'Mazurka in B-flat major, Op. 17 No. 1', 141, '6,804,229'],
+			['z2', 'Mazurka in E minor, Op. 17 No. 2', 118, '5,917,360'],
+			['z3', 'Mazurka in A-flat major, Op. 17 No. 3', 256, '4,330,718'],
+			['z4', 'Mazurka in A minor, Op. 17 No. 4', 263, '29,615,402']
+		])
+	],
+	[
+		'nocturnes-rolls',
+		listing('nocturnes-rolls', [
+			['r1', 'Nocturne in E-flat major, Op. 9 No. 2 (Piano Roll)', 258, '5,612,047'],
+			['r2', 'Nocturne in F-sharp major, Op. 15 No. 2 (Piano Roll)', 224, '2,905,381'],
+			['r3', 'Nocturne in D-flat major, Op. 27 No. 2 (Piano Roll)', 329, '3,477,215']
+		])
+	],
+	[
+		'childrens-corner',
+		listing('childrens-corner', [
+			['k1', 'Doctor Gradus ad Parnassum', 138, '21,860,417'],
+			['k2', "Jimbo's Lullaby", 196, '7,335,902'],
+			['k3', 'Serenade for the Doll', 171, '8,120,664'],
+			['k4', 'The Snow Is Dancing', 163, '11,749,038'],
+			['k5', 'The Little Shepherd', 149, '9,662,351'],
+			['k6', "Golliwogg's Cakewalk", 184, '34,281,790']
+		])
+	],
+	[
+		'la-mer',
+		listing('la-mer', [
+			['l1', 'From Dawn to Noon on the Sea', 527, '12,704,633'],
+			['l2', 'Play of the Waves', 412, '9,381,250'],
+			['l3', 'Dialogue of the Wind and the Sea', 489, '14,066,918']
+		])
+	],
+	[
+		'arabesques',
+		listing('arabesques', [
+			['q1', 'Arabesque No. 1', 274, '158,903,427'],
+			['q2', 'Arabesque No. 2', 221, '19,470,358']
+		])
+	],
+	[
+		'gnossiennes',
+		listing('gnossiennes', [
+			['o1', 'Gnossienne No. 1', 212, '173,058,294'],
+			['o2', 'Gnossienne No. 2', 136, '31,604,872'],
+			['o3', 'Gnossienne No. 3', 168, '47,290,615']
+		])
+	],
+	['je-te-veux', listing('je-te-veux', [['j1', 'Je te veux', 316, '39,817,206']])],
+	[
+		'gloria',
+		listing('gloria', [
+			['a1', 'Gloria in excelsis Deo', 146, '28,440,973'],
+			['a2', 'Et in terra pax', 318, '10,275,816'],
+			['a3', 'Laudamus te', 139, '8,904,122'],
+			['a4', 'Domine Deus', 254, '13,518,640']
+		])
+	],
+	[
+		'holberg',
+		listing('holberg', [
+			['e1', 'Praeludium', 164, '22,093,581'],
+			['e2', 'Sarabande', 231, '6,740,219'],
+			['e3', 'Gavotte', 209, '5,381,907'],
+			['e4', 'Air', 342, '9,028,456'],
+			['e5', 'Rigaudon', 238, '4,617,330']
+		])
+	],
+	[
+		'troldhaugen',
+		listing('troldhaugen', [['d1', 'Wedding Day at Troldhaugen', 372, '18,362,094']])
+	],
+	['bald-mountain', listing('bald-mountain', [['y1', 'Night on Bald Mountain', 691, '44,705,183']])]
 ]);
 
 export const catalogue = new Map([...records.values()].flat().map((track) => [track.id, track]));

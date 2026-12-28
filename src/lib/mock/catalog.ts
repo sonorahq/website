@@ -1,5 +1,5 @@
 /** The version the mock reports when GitHub cannot be reached at build time. */
-export const version = '0.47.0';
+export const version = '0.55.2';
 
 /** Every streaming service in the order the desktop lists them, with the colour of its mark. */
 export const providers = [
@@ -49,13 +49,77 @@ export const providers = [
 	}
 ];
 
-/** The scrobbling services, each with the colour of its mark and what its card says once linked. */
-export const scrobblers = [
-	{ id: 'lastfm', name: 'Last.fm', brand: '#d51007', status: 'Scrobbling as makakashan' },
+/** A scrobbling service with the colour of its mark and what its card says once linked. */
+export type Scrobbler = {
+	id: string;
+	name: string;
+	brand: string;
+	status: string;
+	/** What the service's dialog asks for. A service without it links in the browser. */
+	form?: ScrobblerForm;
+	/** The dialog behind the key button of a service that also links in the browser. */
+	keys?: ScrobblerForm;
+};
+
+/** A link dialog: the line under its title, its two fields and the button to the service's site. */
+export type ScrobblerForm = {
+	detail: string;
+	fields: { label: string; secret?: boolean }[];
+	request?: string;
+	href?: string;
+};
+
+export const scrobblers: Scrobbler[] = [
+	{
+		id: 'lastfm',
+		name: 'Last.fm',
+		brand: '#d51007',
+		status: 'Scrobbling as makakashan',
+		keys: {
+			detail:
+				'Connecting works without a key of your own. If you would rather use one, note that Last.fm only gives new keys to Last.fm Pro accounts.',
+			fields: [{ label: 'API key' }, { label: 'API secret', secret: true }],
+			request: 'Get an API key',
+			href: 'https://www.last.fm/api/account/create'
+		}
+	},
 	{ id: 'librefm', name: 'Libre.fm', brand: '#f57900', status: 'Connected' },
-	{ id: 'listenbrainz', name: 'ListenBrainz', brand: '#eb743b', status: 'Connected' },
-	{ id: 'maloja', name: 'Maloja', brand: '#dec329', status: 'Connected' },
-	{ id: 'tealfm', name: 'teal.fm', brand: '#14b8a6', status: 'Connected' }
+	{
+		id: 'listenbrainz',
+		name: 'ListenBrainz',
+		brand: '#eb743b',
+		status: 'Connected',
+		form: {
+			detail:
+				'Paste a user token from your ListenBrainz settings page. Leave the server address empty unless you run your own ListenBrainz or a tool such as multi-scrobbler.',
+			fields: [{ label: 'User token', secret: true }, { label: 'Server address (optional)' }],
+			request: 'Get a token',
+			href: 'https://listenbrainz.org/settings/'
+		}
+	},
+	{
+		id: 'maloja',
+		name: 'Maloja',
+		brand: '#dec329',
+		status: 'Connected',
+		form: {
+			detail: 'Point Sonora at your Maloja server and paste one of its API keys.',
+			fields: [{ label: 'Server address' }, { label: 'API key', secret: true }]
+		}
+	},
+	{
+		id: 'tealfm',
+		name: 'teal.fm',
+		brand: '#14b8a6',
+		status: 'Connected',
+		form: {
+			detail:
+				'Sign in with your Bluesky handle, or one from any other ATProto server, and an app password rather than your account password. Each listen is saved publicly to your account, where teal.fm picks it up.',
+			fields: [{ label: 'Handle' }, { label: 'App password', secret: true }],
+			request: 'Create an app password',
+			href: 'https://bsky.app/settings/app-passwords'
+		}
+	}
 ];
 
 export const team = [
@@ -99,6 +163,7 @@ export type Row = {
 		| 'keybind'
 		| 'field'
 		| 'scripts'
+		| 'background'
 		| 'block';
 	options?: string[];
 	/** How wide a picker's menu opens. */
@@ -126,6 +191,7 @@ export type Block =
 	| 'icons'
 	| 'corners'
 	| 'layout'
+	| 'seek'
 	| 'quality'
 	| 'accounts'
 	| 'scrobbles'
@@ -133,6 +199,26 @@ export type Block =
 	| 'priority'
 	| 'folders'
 	| 'stations';
+
+/** What a search reads for a group's cards, which reveals them by their block's name. */
+const cardWords: Partial<Record<Block, { title: string; detail: string }>> = {
+	theme: { title: 'Theme', detail: 'Choose the application colour palette' },
+	icons: { title: 'Icon pack', detail: 'Choose the icon set the interface draws from' },
+	corners: { title: 'Corners', detail: 'How rounded surfaces and controls are' },
+	layout: {
+		title: 'Layout',
+		detail: 'Arrange the track information, playback controls and progress bar'
+	},
+	seek: {
+		title: 'Seek bar style',
+		detail: "Pick how the song's progress and the volume slider look"
+	},
+	quality: {
+		title: 'Streaming quality',
+		detail:
+			'Higher levels sound better and use more data. When your plan or a track has less, the next level down plays'
+	}
+};
 
 /** One group of a section: its name in a column of its own beside it, an optional block of
  *  cards, then its rows. `needs` keeps the whole group on the page only while it holds. */
@@ -169,8 +255,12 @@ export const lyricsSources = [
 	'Apple Music',
 	'YouTube Music',
 	'NetEase',
-	'Kugou'
+	'Kugou',
+	'Genius'
 ];
+/** What the account button in the title bar shows. */
+export const accountIcons = ['Default', 'Provider logo', 'Profile picture'];
+export const seekStyles = ['Fluid', 'Classic'];
 export const writingSystems = [
 	'Japanese',
 	'Chinese',
@@ -365,6 +455,11 @@ const appearanceSection: Section = {
 					'Adaptive theme',
 					'Tint the palette with the artwork of the playing album'
 				),
+				switchRow(
+					'systemAccent',
+					'System accent colour',
+					'Use the accent colour set in your system, if it has one'
+				),
 				{
 					key: 'community',
 					title: 'Explore community themes',
@@ -379,6 +474,13 @@ const appearanceSection: Section = {
 		{
 			title: 'Interface',
 			rows: [
+				{
+					key: 'interfaceScale',
+					title: 'Interface scale',
+					detail:
+						"Make everything larger or smaller, icons and spacing included, the way the display's own scaling does",
+					control: 'stepper'
+				},
 				{
 					key: 'font',
 					title: 'Font',
@@ -408,6 +510,14 @@ const appearanceSection: Section = {
 					options: ['Slow', 'Standard', 'Quick']
 				},
 				{
+					key: 'accountIcon',
+					title: 'Account icon',
+					detail: 'What the account button in the title bar shows',
+					hint: true,
+					control: 'segmented',
+					options: accountIcons
+				},
+				{
 					key: 'panels',
 					title: 'Customize panels',
 					detail: 'Arrange the title bar, the sidebar and the player bar',
@@ -419,6 +529,13 @@ const appearanceSection: Section = {
 		{
 			title: 'Window',
 			rows: [
+				{
+					key: 'backgroundImage',
+					title: 'Background image',
+					detail: 'Show a picture or a GIF behind the whole app. Opacity sets how much of it shows',
+					control: 'background',
+					label: 'Choose image'
+				},
 				{
 					key: 'opacity',
 					title: 'Opacity',
@@ -491,7 +608,13 @@ const playerBarSection: Section = {
 					'Transparent player bar',
 					'Let pages and sidebars scroll underneath a frosted player bar',
 					{ hint: true }
-				),
+				)
+			]
+		},
+		{
+			title: 'Seek bar style',
+			cards: 'seek',
+			rows: [
 				switchRow(
 					'playerBarTimeLeft',
 					'Show time left',
@@ -613,6 +736,12 @@ const lyricsSection: Section = {
 					detail: 'Show locally generated pronunciation for selected writing systems',
 					control: 'scripts'
 				},
+				switchRow(
+					'romanizedFirst',
+					'Romanization above the original',
+					'Make the romanized text the main line and show the original below it',
+					{ needs: 'romanized' }
+				),
 				{
 					key: 'panelLyrics',
 					title: 'Text size in the panel',
@@ -853,7 +982,7 @@ const discordSection: Section = {
 					key: 'discordCard',
 					title: 'Show on Discord',
 					detail:
-						'Put the track you are playing on your Discord profile. Status name. Badge. Buttons',
+						'Put the track you are playing on your Discord profile. Status name. Member list. What friends see under your name in the member list: the status name, the artist or the title. Badge. Buttons',
 					control: 'block',
 					value: 'discord'
 				},
@@ -963,7 +1092,14 @@ const keybindsSection: Section = {
 			rows: [
 				keybind('navigate-back', 'Go back', 'alt-left'),
 				keybind('navigate-forward', 'Go forward', 'alt-right'),
+				keybind('open-home', 'Go to Home', 'ctrl-`'),
 				keybind('open-search', 'Search', 'ctrl-f'),
+				keybind('open-history', 'Go to Recents', 'ctrl-h'),
+				keybind('open-songs', 'Go to Songs', 'ctrl-1'),
+				keybind('open-albums', 'Go to Albums', 'ctrl-2'),
+				keybind('open-artists', 'Go to Artists', 'ctrl-3'),
+				keybind('open-playlists', 'Go to Playlists', 'ctrl-4'),
+				keybind('open-radio', 'Go to Radio', 'ctrl-5'),
 				keybind('toggle-powerbar', 'Quick search', 'ctrl-k'),
 				keybind('open-filter', 'Filter the page', '/'),
 				keybind('open-settings', 'Open settings', 'ctrl-,'),
@@ -976,6 +1112,7 @@ const keybindsSection: Section = {
 				keybind('toggle-fullscreen', 'Now playing', 'f'),
 				keybind('toggle-queue', 'Show the queue', 'q'),
 				keybind('toggle-lyrics', 'Show lyrics', 'l'),
+				keybind('toggle-sidebar', 'Show or hide the sidebar', 'ctrl-b'),
 				keybind('toggle-window-fullscreen', 'Full screen window', 'f11'),
 				keybind('increase-font-size', 'Larger text', 'ctrl-='),
 				keybind('decrease-font-size', 'Smaller text', 'ctrl--'),
@@ -1090,7 +1227,12 @@ export function search(query: string, shown: (row: Row) => boolean = () => true)
 	const scored: (Hit & { score: number })[] = [];
 	const visit = (section: Section, tab: string, drill: string | null) => {
 		for (const group of section.groups) {
-			for (const row of group.rows) {
+			const words = group.cards && cardWords[group.cards];
+			const cards: Row[] =
+				group.cards && words
+					? [{ key: group.cards, ...words, control: 'block', needs: group.needs }]
+					: [];
+			for (const row of [...cards, ...group.rows]) {
 				if (row.key === 'discordCard' || row.key === 'lyricsPriority') continue;
 				if (!shown(row)) continue;
 				const whole = fuzzy(`${row.title} ${row.detail ?? ''}`, needle);

@@ -32,8 +32,8 @@ export function readings(colors: Record<string, string>): Reading[] {
 			const ground = pairing.over ? over(color(pairing.on), flat(pairing.over)) : flat(pairing.on);
 			const ratio = contrast(over(color(pairing.front), ground), ground);
 			const need = pairing.kind === 'text' ? TEXT : UNREADABLE;
-			const level =
-				ratio >= need ? 'good' : ratio >= UNREADABLE || pairing.kind === 'graphic' ? 'low' : 'bad';
+			const spared = pairing.kind === 'graphic' || pairing.warns;
+			const level = ratio >= need ? 'good' : ratio >= UNREADABLE || spared ? 'low' : 'bad';
 			return { ...pairing, ratio, level };
 		})
 		.toSorted((a, b) => a.ratio - b.ratio);

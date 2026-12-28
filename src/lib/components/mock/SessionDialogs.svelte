@@ -11,7 +11,6 @@
 
 	function key(event: KeyboardEvent) {
 		if (!together.joining) return;
-		if (event.key === 'Escape') return together.ask(false);
 		if (event.key === 'Backspace') typed = typed.slice(0, -1);
 		else if (event.key === 'Enter' && typed.length === LENGTH) join();
 		else if (/^\d$/.test(event.key) && typed.length < LENGTH) typed += event.key;

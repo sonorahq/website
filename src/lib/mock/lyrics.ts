@@ -152,7 +152,7 @@ export function lyricsFor(id: string): Sheet {
 export type Verse = Sheet['lines'][number];
 export type Word = Verse['words'][number];
 
-/** A gap before a line at least this long, in seconds, is drawn as a row of notes. */
+/** A gap before a line at least this long, in seconds, shows the dots of an instrumental break. */
 export const INSTRUMENTAL_BREAK = 5;
 /** How long a word takes at the least to rise, in seconds. */
 const RISE_LEAST = 1.1;
@@ -160,11 +160,11 @@ const GLOW_SHORT = 0.6;
 const GLOW_LONG = 1.2;
 const GLOW = 0.25;
 const GLOW_LONGEST = 2.2;
-const GLOW_MOST = 0.35;
+export const GLOW_MOST = 0.35;
 const GLOW_FADE = 0.4;
 const SWELL_SHORT = 1.5;
 const SWELL_LONG = 2.5;
-const SWELL = 0.1;
+export const SWELL = 0.1;
 const SWELL_SETTLE = 0.7;
 const SWELL_GROW = 0.5;
 const PACE_HEADROOM = 2;
@@ -206,10 +206,10 @@ export function sungLine(lines: Verse[], at: number): number | null {
 	return index < 0 ? null : index;
 }
 
-/** A row of the sheet: a line, or the notes of the break before it. */
+/** A row of the sheet: a line, or the dots of the break before it. */
 export type Row = { kind: 'verse' | 'break'; line: number };
 
-/** Every row of a sheet, each line after the notes of a long break before it. */
+/** Every row of a sheet, each line after the dots of a long break before it. */
 export function rowsOf(lines: Verse[]): Row[] {
 	return lines.flatMap((_, line) =>
 		gapBefore(lines, line) >= INSTRUMENTAL_BREAK
@@ -221,7 +221,7 @@ export function rowsOf(lines: Verse[]): Row[] {
 	);
 }
 
-/** The row the sheet follows at `at`: the sung line, or the notes of a break playing. */
+/** The row the sheet follows at `at`: the sung line, or the dots of a break playing. */
 export function activeRow(rows: Row[], lines: Verse[], at: number): number | null {
 	const sung = sungLine(lines, at);
 	if (sung !== null) return rows.findIndex((row) => row.kind === 'verse' && row.line === sung);

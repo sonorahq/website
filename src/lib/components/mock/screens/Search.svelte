@@ -1,357 +1,318 @@
-<script module lang="ts">
-	let recent = $state(['Debussy', 'nocturne', 'Four Seasons', 'Gymnopédie']);
-</script>
-
 <script lang="ts">
-	import type { Hit } from '$lib/mock/screens';
-	import { albums, catalogue, shelf } from '$lib/mock/album';
-	import { artists, genres, playlists } from '$lib/mock/screens';
+	import { onMount, tick } from 'svelte';
+	import { glide, goal } from '$lib/mock/glide';
+	import { panels } from '$lib/mock/panels.svelte';
 	import { player } from '$lib/mock/player.svelte';
 	import { route } from '$lib/mock/route.svelte';
+	import type { Hit } from '$lib/mock/screens';
+	import {
+		hitMenu as context,
+		openHit as open,
+		playHit as play,
+		queueHit,
+		running,
+		search
+	} from '$lib/mock/searching.svelte';
+	import { settings } from '$lib/mock/settings.svelte';
+	import { find, kinds } from '$lib/mock/song';
 	import Card from '../Card.svelte';
+	import Heading from '../Heading.svelte';
 	import HitRow from '../HitRow.svelte';
-	import Icon from './../Icon.svelte';
+	import Icon from '../Icon.svelte';
+	import { smoothstep } from '../page.svelte';
+	import PageScroll from '../PageScroll.svelte';
+	import Picks from '../Picks.svelte';
+	import Plate from '../Plate.svelte';
+	import Rail, { cardLayout } from '../Rail.svelte';
+	import SearchField from '../SearchField.svelte';
 
-	const LANES = 2;
-	const WIDE = 740;
+	/** A part of the results in the order they stand, and how many of its hits stand under one another. */
+	type Part = { title: string; kind: string; deep: number; hits: Hit[] };
+	/** Where the content starts under the field, and the room over it without one and over the player bar. */
+	const FIELD = 24 * 2 + 36;
+	const INSET = 24;
+	/** How far the page scrolls until the field is glass. */
+	const SHADED = 30;
+	const ROWS = 5;
+	/** The cover of the best match. */
+	const BEST_ART = 76;
+	let screen = $state<HTMLDivElement>();
+	let region = $state<HTMLDivElement>();
+	let width = $state(0);
+	let scrolled = $state(0);
+	/** Where the arrow keys stand in the results, and the hit each part was left on. */
+	let at = $state<{ part: number; hit: number } | null>(null);
+	let left: number[] = [];
 
-	const COLUMNS = [
-		{ title: 'Songs', kinds: ['Song'] },
-		{ title: 'Artists', kinds: ['Artist'] },
-		{ title: 'Albums & playlists', kinds: ['Album', 'Playlist'] }
-	];
-
-	let { room = 729 }: { room?: number } = $props();
-
-	const PAST = 8;
-	const SUGGESTED = 6;
-
-	let query = $state('');
-	let typed = $state('');
-	let focused = $state(false);
-	let dismissed = $state(false);
-	let pick = $state(-1);
-
-	const wide = $derived(room >= WIDE);
-
-	const asked = $derived(query.trim().length > 0);
-
-	function find(text: string): Hit[] {
-		const needle = text.trim().toLowerCase();
-		if (!needle) return [];
-		const holds = (value: string) => value.toLowerCase().includes(needle);
-		const songs: Hit[] = [...catalogue.values()]
-			.filter((track) => holds(track.title))
-			.map((track) => ({
-				kind: 'Song',
-				id: `song-${track.id}`,
-				title: track.title,
-				meta: shelf.get(track.album)?.artist ?? track.artist,
-				cover: track.cover,
-				fallback: 'music',
-				circle: false,
-				track
-			}));
-		const people: Hit[] = artists
-			.filter((artist) => holds(artist.name))
-			.map((artist) => ({
-				kind: 'Artist',
-				id: `artist-${artist.id}`,
-				title: artist.name,
-				meta: `${artist.listeners} monthly listeners`,
-				cover: artist.image,
-				fallback: 'user-round',
-				circle: true,
-				to: { screen: 'artist', id: artist.id }
-			}));
-		const records: Hit[] = albums
-			.filter((entry) => holds(entry.title))
-			.map((entry) => ({
-				kind: 'Album',
-				id: `album-${entry.id}`,
-				title: entry.title,
-				meta: entry.artist,
-				cover: entry.cover,
-				fallback: 'music',
-				circle: false,
-				to: { screen: 'album', id: entry.id }
-			}));
-		const lists: Hit[] = playlists
-			.filter((list) => holds(list.name))
-			.map((list) => ({
-				kind: 'Playlist',
-				id: `playlist-${list.id}`,
-				title: list.name,
-				meta: list.owner,
-				cover: '',
-				fallback: 'list-music',
-				circle: false,
-				to: { screen: 'playlist', id: list.id }
-			}));
-		const score = (hit: Hit) => {
-			const title = hit.title.toLowerCase();
-			if (title.startsWith(needle)) return 0;
-			if (title.split(/[\s,.(]+/).some((word) => word.startsWith(needle))) return 1;
-			return 2;
-		};
-		return [...songs, ...people, ...records, ...lists].sort(
-			(one, other) => score(one) - score(other)
-		);
-	}
-
-	const hits = $derived(find(query));
+	const asked = $derived(search.query.trim().length > 0);
+	const hits = $derived(find(search.query));
 	const best = $derived(hits[0]);
-	const rest = $derived(hits.slice(1));
-
-	/** What the panel under the field offers: past searches while it is empty, else the best hits. */
-	const offers = $derived.by(() => {
-		if (!typed.trim()) return recent.slice(0, PAST).map((past) => ({ past, hit: undefined }));
-		return find(typed)
-			.slice(0, SUGGESTED)
-			.map((hit) => ({ past: '', hit }));
-	});
-	const panel = $derived(focused && !dismissed && offers.length > 0);
+	const parts = $derived(
+		(
+			[
+				['Best match', '', 1],
+				['Songs', 'Song', ROWS],
+				['Artists', 'Artist', 1],
+				['Albums', 'Album', 1],
+				['Playlists', 'Playlist', 1]
+			] as const
+		)
+			.map(([title, kind, deep]): Part => {
+				const own = kind ? hits.slice(1).filter((hit) => hit.kind === kind) : hits.slice(0, 1);
+				return { title, kind, deep, hits: own };
+			})
+			.filter((part) => part.hits.length)
+	);
+	/** The field stands in the title bar instead when the listener keeps it there. */
+	const bare = $derived(panels.searches);
+	const top = $derived(bare ? INSET : FIELD);
+	const shade = $derived(smoothstep(scrolled / SHADED));
+	const grid = $derived(cardLayout(width, 'plates'));
 
 	$effect(() => {
-		void typed;
-		pick = -1;
+		void search.query;
+		leave();
+		if (region) region.scrollTop = 0;
 	});
 
-	function remember(text: string) {
-		const clean = text.trim();
-		if (!clean) return;
-		recent = [clean, ...recent.filter((past) => past.toLowerCase() !== clean.toLowerCase())];
+	$effect(() => {
+		search.walk = asked && parts.length ? () => step('ArrowDown') : null;
+		return () => (search.walk = null);
+	});
+
+	/** The page opens ready to type, unless that would call up a phone's keyboard or pull a page the visitor only scrolls past to the mock. */
+	onMount(() => {
+		const app = screen?.closest('.app');
+		if (!app?.contains(document.activeElement) || !matchMedia('(pointer: fine)').matches) return;
+		search.field?.focus({ preventScroll: true });
+	});
+
+	function leave() {
+		at = null;
+		left = [];
 	}
 
-	function run(text: string) {
-		const clean = text.trim();
-		if (!clean) return;
-		remember(clean);
-		typed = clean;
-		query = clean;
-		dismissed = true;
+	/** Enters a part in the column it was left on, at its foot when coming from below. */
+	function enter(part: number, below = false) {
+		const { deep, hits } = parts[part];
+		const column = Math.floor(Math.min(left[part] ?? 0, hits.length - 1) / deep) * deep;
+		stand(part, below ? Math.min(column + deep, hits.length) - 1 : column);
 	}
 
-	function take(offer: { past: string; hit?: Hit }) {
-		if (offer.hit) {
-			remember(typed);
-			dismissed = true;
-			open(offer.hit);
-			return;
+	function stand(part: number, hit: number) {
+		left[part] = hit;
+		at = { part, hit };
+	}
+
+	/**
+	 * Takes the arrow keys a step through the results: up and down a column and on to the next part,
+	 * left and right by a column. Up from the first part goes back to the field.
+	 */
+	async function step(way: string) {
+		if (!parts.length) return;
+		if (!at) {
+			if (way !== 'ArrowDown') return;
+			enter(0);
+		} else {
+			const { part, hit } = at;
+			const { deep, hits } = parts[part];
+			const count = hits.length;
+			if (way === 'ArrowDown') {
+				if ((hit + 1) % deep !== 0 && hit + 1 < count) stand(part, hit + 1);
+				else if (part + 1 < parts.length) enter(part + 1);
+			} else if (way === 'ArrowUp') {
+				if (hit % deep !== 0) stand(part, hit - 1);
+				else if (part > 0) enter(part - 1, true);
+				else return back();
+			} else if (way === 'ArrowLeft') {
+				if (hit >= deep) stand(part, hit - deep);
+			} else if ((Math.floor(hit / deep) + 1) * deep < count)
+				stand(part, Math.min(hit + deep, count - 1));
 		}
-		run(offer.past);
+		await tick();
+		reveal();
 	}
 
-	function key(event: KeyboardEvent) {
-		if (event.key === 'ArrowDown') {
+	function back() {
+		at = null;
+		search.field?.focus({ preventScroll: true });
+		if (region) glide(region, 'y', 0);
+	}
+
+	const cardsOf = (part: Element) => [...part.querySelectorAll<HTMLElement>('.card')];
+
+	/**
+	 * Hands the keyboard to the card the arrow keys stand on and scrolls until it shows between the
+	 * field and the player bar. The heading comes along when it is the first under that.
+	 */
+	function reveal() {
+		if (!at || !region) return;
+		const part = region.querySelectorAll('[data-part]')[at.part];
+		const card = part && cardsOf(part)[at.hit];
+		if (!card) return;
+		card.focus({ preventScroll: true });
+
+		const frame = region.getBoundingClientRect();
+		const scale = frame.width / region.offsetWidth || 1;
+		const inside = (edge: number) => (edge - frame.top) / scale + region!.scrollTop - top;
+		const { deep } = parts[at.part];
+		const box = part.getBoundingClientRect();
+		const spot = card.getBoundingClientRect();
+		const from = inside(at.hit % deep === 0 ? box.top : spot.top);
+		const to = inside(deep === 1 ? box.bottom : spot.bottom);
+		const foot = parseFloat(getComputedStyle(region).getPropertyValue('--m-bottom')) || 0;
+		const now = goal(region, 'y');
+		const aim = Math.min(Math.max(now, to + top + INSET + foot - region.clientHeight), from);
+		if (aim !== now) glide(region, 'y', aim);
+
+		const shelf = card.closest<HTMLElement>('.scroller');
+		if (!shelf) return;
+		const lane = shelf.getBoundingClientRect();
+		const along = (spot.left - lane.left) / scale + shelf.scrollLeft;
+		const wide = spot.width / scale;
+		const there = goal(shelf, 'x');
+		const side = parseFloat(getComputedStyle(shelf).paddingLeft);
+		const slide = Math.min(Math.max(there, along + wide + side - shelf.clientWidth), along - side);
+		if (slide !== there) glide(shelf, 'x', slide);
+	}
+
+	/** The keys over the results. A walk that starts on a card the Tab key or a press reached goes on from there. */
+	function walking(event: KeyboardEvent) {
+		if (!asked) return;
+		if (event.key.startsWith('Arrow')) {
+			const held = [...(region?.querySelectorAll('[data-part]') ?? [])];
+			const part = held.findIndex((one) => one.contains(event.target as Node));
+			const hit = part < 0 ? -1 : cardsOf(held[part]).indexOf(event.target as HTMLElement);
+			if (hit < 0) return;
 			event.preventDefault();
-			if (!panel) dismissed = false;
-			else pick = Math.min(pick + 1, offers.length - 1);
-		} else if (event.key === 'ArrowUp') {
-			event.preventDefault();
-			pick = Math.max(pick - 1, -1);
-		} else if (event.key === 'Enter') {
-			event.preventDefault();
-			if (panel && pick >= 0) take(offers[pick]);
-			else run(typed);
-		} else if (event.key === 'Escape') {
+			stand(part, hit);
+			step(event.key);
+		} else if (event.key === 'Escape' && at) {
 			event.stopPropagation();
-			if (panel) dismissed = true;
-			else (event.currentTarget as HTMLInputElement).blur();
+			back();
+		} else if (event.key === 'Enter' && event.shiftKey && at) {
+			event.preventDefault();
+			event.stopPropagation();
+			queueHit(parts[at.part].hits[at.hit]);
 		}
 	}
 
-	function open(hit: Hit) {
-		if (hit.track) player.select(hit.track.id);
-		else if (hit.to) route.go(hit.to);
-	}
-
-	const plates = (lane: number) => genres.filter((_, at) => at % LANES === lane);
+	const stands = (part: number, hit: number) => at?.part === part && at.hit === hit;
 </script>
 
-{#snippet spotlight()}
-	<div class="best">
-		<span class="eyebrow pad">Best match</span>
-		<Card
-			filled
-			flat
-			art={63}
-			size={24}
-			weight={700}
-			circle={best.circle}
-			eyebrow={best.kind}
-			title={best.title}
-			meta={best.meta}
-			cover={best.cover}
-			fallback={best.fallback}
-			onpress={() => open(best)}
-		/>
-	</div>
+{#snippet spotlight(hit: Hit, part: number)}
+	<Card
+		filled
+		flat
+		art={BEST_ART}
+		size={19.3}
+		weight={600}
+		circle={hit.circle}
+		title={hit.title}
+		tint={hit.track && running(hit) ? 'var(--m-primary)' : ''}
+		meta={[hit.kind, hit.meta].filter(Boolean).join(' · ')}
+		cover={hit.cover}
+		fallback={hit.fallback}
+		chosen={stands(part, 0)}
+		playing={running(hit) && player.playing}
+		onplay={() => play(hit)}
+		onpress={() => open(hit)}
+		oncontext={(event) => context(event, hit)}
+	/>
 {/snippet}
 
-<div class="screen">
-	<div class="gutter">
-		<div class="line">
-			<div class="drop">
-				<div class="field" class:open={panel}>
-					<Icon name="search" />
-					<input
-						type="text"
-						bind:value={typed}
-						placeholder="What do you want to listen to?"
-						aria-label="Search"
-						role="combobox"
-						aria-controls="search-offers"
-						aria-expanded={panel}
-						aria-autocomplete="list"
-						onfocus={() => {
-							focused = true;
-							dismissed = false;
-						}}
-						onblur={() => (focused = false)}
-						oninput={() => (dismissed = false)}
-						onkeydown={key}
-					/>
-					{#if typed}
-						<button
-							type="button"
-							class="clear"
-							aria-label="Clear"
-							onmousedown={(event) => event.preventDefault()}
-							onclick={() => {
-								typed = '';
-								query = '';
-								dismissed = false;
-							}}
-						>
-							<Icon name="x" size={14} />
-						</button>
-					{/if}
-				</div>
-				{#if panel}
-					<div
-						class="offers"
-						id="search-offers"
-						role="listbox"
-						aria-label={typed.trim() ? 'Results' : 'Recent searches'}
-						tabindex="-1"
-						onmousedown={(event) => event.preventDefault()}
-					>
-						{#each offers as offer, at (offer.hit?.id ?? `past-${offer.past}`)}
-							<div
-								class="offer"
-								class:chosen={at === pick}
-								role="option"
-								tabindex="-1"
-								aria-selected={at === pick}
-								onmouseenter={() => (pick = at)}
-								onclick={() => take(offer)}
-								onkeydown={() => {}}
-							>
-								{#if offer.hit}
-									<span class="thumb" class:round={offer.hit.circle}>
-										{#if offer.hit.cover}
-											<img src={offer.hit.cover} alt="" />
-										{:else}
-											<Icon name={offer.hit.fallback} size={14} />
-										{/if}
-									</span>
-									<span class="words">
-										<span class="title">{offer.hit.title}</span>
-										<span class="tag">{offer.hit.kind} · {offer.hit.meta}</span>
-									</span>
-								{:else}
-									<span class="thumb plain"><Icon name="rotate-ccw-clock" size={14} /></span>
-									<span class="words"><span class="title">{offer.past}</span></span>
-									<button
-										type="button"
-										class="forget"
-										title="Remove from history"
-										aria-label="Remove from history"
-										onclick={(event) => {
-											event.stopPropagation();
-											recent = recent.filter((past) => past !== offer.past);
-										}}><Icon name="x" size={14} /></button
-									>
-								{/if}
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</div>
-			<button
-				type="button"
-				class="submit"
-				disabled={!typed.trim()}
-				onmousedown={(event) => event.preventDefault()}
-				onclick={() => run(typed)}
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="screen" bind:this={screen} onkeydowncapture={walking}>
+	{#snippet page()}
+		{#if !asked}
+			<Heading title="Browse" />
+			<div
+				class="grid"
+				style:grid-template-columns="repeat({grid.columns}, {grid.card}px)"
+				style:column-gap="{grid.gap}px"
 			>
-				<Icon name="search" />
-				<span>Search</span>
-			</button>
-		</div>
-	</div>
-
-	{#if !asked}
-		<div class="browse">
-			<span class="gutter eyebrow">Browse</span>
-			<div class="scroll">
-				<div class="lanes">
-					{#each { length: LANES } as _, lane (lane)}
-						<div class="lane">
-							{#each plates(lane) as genre (genre.id)}
-								<Card
-									title={genre.name}
-									cover={genre.cover}
-									weight={600}
-									surface
-									onpress={() => run(genre.name)}
-								/>
-							{/each}
-						</div>
-					{/each}
-				</div>
+				{#each width ? kinds : [] as kind (kind.id)}
+					<Plate
+						name={kind.name}
+						width={grid.card}
+						onpress={() => route.go({ screen: 'genre', id: kind.id })}
+					/>
+				{/each}
 			</div>
-		</div>
-	{:else if wide}
-		{#if best}
-			<div class="gutter">{@render spotlight()}</div>
+		{:else if best}
+			<div class="results">
+				{#each parts as { title, kind, hits }, part (title)}
+					<section data-part aria-label={title}>
+						{#if !kind}
+							<Heading {title} />
+							{@render spotlight(hits[0], part)}
+						{:else if kind === 'Song'}
+							<Picks {title} items={hits} key={(hit) => hit.id} rows={ROWS}>
+								{#snippet row(hit, place)}
+									<HitRow
+										{hit}
+										chosen={stands(part, place)}
+										onopen={() => open(hit)}
+										onplay={() => open(hit)}
+										oncontext={(event) => context(event, hit)}
+									/>
+								{/snippet}
+							</Picks>
+						{:else}
+							<Rail
+								{title}
+								items={hits}
+								key={(hit) => hit.id}
+								tiles={kind === 'Artist' ? 'faces' : 'covers'}
+							>
+								{#snippet card(hit, tile)}
+									<Card
+										flat
+										{tile}
+										circle={hit.circle}
+										centered={hit.circle}
+										weight={hit.circle ? 400 : 500}
+										title={hit.title}
+										meta={hit.meta}
+										cover={hit.cover}
+										fallback={hit.fallback}
+										chosen={at?.part === part && hits[at.hit] === hit}
+										playing={running(hit) && player.playing}
+										onplay={() => play(hit)}
+										onpress={() => open(hit)}
+										oncontext={(event) => context(event, hit)}
+									/>
+								{/snippet}
+							</Rail>
+						{/if}
+					</section>
+				{/each}
+			</div>
 		{/if}
-		<div class="columns">
-			{#each COLUMNS as column, at (column.title)}
-				{#if at > 0}
-					<span class="split"></span>
-				{/if}
-				<div class="shell">
-					<span class="head"><span class="eyebrow pad">{column.title}</span></span>
-					<div class="scroll rail">
-						<div class="rows">
-							{#each rest.filter((hit) => column.kinds.includes(hit.kind)) as hit (hit.id)}
-								<HitRow {hit} compact={column.kinds.length > 1} onopen={open} />
-							{/each}
-							{#if !rest.some((hit) => column.kinds.includes(hit.kind))}
-								<span class="vacant">No matches</span>
-							{/if}
-						</div>
-					</div>
-				</div>
-			{/each}
+	{/snippet}
+
+	{#if asked && !best}
+		<div class="none" class:bare role="status">
+			<Icon name="search" size={70} />
+			<span>No matches</span>
 		</div>
 	{:else}
-		<div class="scroll results">
-			{#if best}
-				<div class="prelude">
-					{@render spotlight()}
-					<span class="eyebrow pad">Results</span>
-				</div>
-			{/if}
-			<div class="rows">
-				{#each rest as hit (hit.id)}
-					<HitRow {hit} compact onopen={open} />
-				{/each}
-				{#if !hits.length}
-					<span class="vacant">No matches</span>
-				{/if}
+		<PageScroll
+			lead={top}
+			trail={asked ? 0 : INSET}
+			children={page}
+			bind:region
+			bind:width
+			bind:scrolled
+		/>
+	{/if}
+
+	{#if !bare}
+		<div class="bar" style:--shade={asked && !best ? 0 : shade}>
+			{#if settings.blur}<span class="frost" aria-hidden="true"></span>{/if}
+			<span class="haze" aria-hidden="true"></span>
+			<div class="line">
+				<SearchField {shade} onenter={() => (at = null)} />
 			</div>
 		</div>
 	{/if}
@@ -359,327 +320,94 @@
 
 <style>
 	.screen {
-		display: flex;
-		flex: 1;
-		min-width: 0;
-		flex-direction: column;
-		gap: 21px;
-		padding-top: 24px;
-		overflow: hidden;
-		background: var(--m-background);
-	}
-
-	.gutter {
-		padding: 0 24px;
-	}
-
-	.line {
-		display: flex;
-		align-items: center;
-		gap: 7px;
-	}
-
-	.drop {
 		position: relative;
+		display: flex;
 		flex: 1;
 		min-width: 0;
-	}
-
-	.submit {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		gap: 6px;
-		height: 36px;
-		padding: 0 12px;
-		border: 0;
-		border-radius: var(--m-radius);
-		background: var(--m-primary);
-		color: var(--m-primary-foreground);
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.submit:hover:not(:disabled) {
-		background: var(--m-primary-hover);
-	}
-
-	/* a disabled primary button goes muted rather than faded, as the desktop draws it */
-	.submit:disabled {
-		background: var(--m-muted);
-		color: var(--m-muted-foreground);
-		cursor: default;
-	}
-
-	.offers {
-		position: absolute;
-		top: calc(100% + 4px);
-		left: 0;
-		right: 0;
-		z-index: 6;
-		display: flex;
-		flex-direction: column;
-		gap: 1px;
-		padding: 3.5px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: var(--m-popover);
-		color: var(--m-popover-foreground);
-		box-shadow:
-			0 4px 6px -1px rgb(0 0 0 / 0.1),
-			0 2px 4px -2px rgb(0 0 0 / 0.1);
-		animation: rise 250ms cubic-bezier(0.16, 1, 0.3, 1);
-	}
-
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: scale(0.99);
-			filter: blur(1.5px);
-		}
-	}
-
-	.offer {
-		display: flex;
-		align-items: center;
-		gap: 10.5px;
-		height: 44px;
-		padding: 0 7px;
-		border-radius: max(calc(var(--m-radius) - 3.5px), 0px);
-		cursor: pointer;
-	}
-
-	.offer.chosen {
-		background: var(--m-secondary-hover);
-	}
-
-	.thumb {
-		display: flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		width: 32px;
-		height: 32px;
-		overflow: hidden;
-		border-radius: min(var(--m-radius), 4px);
-		background: var(--m-secondary);
-		color: var(--m-muted-foreground);
-	}
-
-	.thumb.round {
-		border-radius: 50%;
-	}
-
-	.thumb.plain {
-		background: none;
-	}
-
-	.thumb img {
-		width: 100%;
+		min-height: 0;
 		height: 100%;
-		object-fit: cover;
 	}
 
-	.words {
-		display: flex;
-		flex: 1;
-		min-width: 0;
-		flex-direction: column;
-		line-height: 1.3;
+	.grid {
+		display: grid;
+		flex: none;
+		row-gap: 12px;
+		margin-top: 10.5px;
 	}
 
-	.title,
-	.tag {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.tag {
-		font-size: 12px;
-		color: var(--m-muted-foreground);
-	}
-
-	.forget {
+	.results,
+	section {
 		display: flex;
 		flex: none;
-		align-items: center;
-		justify-content: center;
-		width: 26px;
-		height: 26px;
-		border: 0;
-		border-radius: var(--m-radius);
-		background: none;
-		color: var(--m-muted-foreground);
-		cursor: pointer;
-	}
-
-	.forget:hover {
-		background: var(--m-secondary-active);
-		color: var(--m-foreground);
-	}
-
-	.field {
-		display: flex;
-		align-items: center;
-		gap: 7px;
-		height: 36px;
-		box-sizing: border-box;
-		padding: 0 10.5px;
-		border: 1px solid var(--m-border);
-		border-radius: var(--m-radius);
-		background: color-mix(in srgb, var(--m-foreground) 4.5%, transparent);
-		color: var(--m-muted-foreground);
-		transition:
-			border-color var(--m-quick) var(--m-ease-out-quint),
-			box-shadow var(--m-quick) var(--m-ease-out-quint);
-	}
-
-	/* the focused field edges toward the accent and wears a soft ring outside it */
-	.field:focus-within {
-		border-color: color-mix(in srgb, var(--m-primary) 60%, var(--m-border));
-		box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-primary) 25%, transparent);
-	}
-
-	.field input {
-		flex: 1;
+		flex-direction: column;
 		min-width: 0;
-		border: 0;
-		background: none;
-		color: var(--m-foreground);
-		font: inherit;
+	}
+
+	section {
+		gap: 10.5px;
+		padding-bottom: 32px;
+	}
+
+	/* the card the arrow keys stand on wears its own mark */
+	.results :global(.card.chosen:focus-visible) {
 		outline: none;
 	}
 
-	.field input::placeholder {
+	.none {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 84px 0 var(--m-bottom, 0px);
 		color: var(--m-muted-foreground);
 	}
 
-	.clear {
-		display: flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		width: 24px;
-		height: 26px;
-		border: 0;
-		border-radius: var(--m-radius);
-		background: none;
-		color: inherit;
-		cursor: pointer;
+	.none.bare {
+		padding-top: 0;
 	}
 
-	.browse {
-		display: flex;
-		flex: 1;
-		min-height: 0;
-		flex-direction: column;
-		gap: 10.5px;
+	.none > :global(:first-child) {
+		opacity: 0.35;
 	}
 
-	.eyebrow {
-		flex: none;
-		font-size: 12px;
-		font-weight: 600;
-		color: var(--m-muted-foreground);
-	}
-
-	.eyebrow.pad {
-		padding-bottom: 3.5px;
-	}
-
-	.scroll {
-		flex: 1;
-		min-height: 0;
-		margin-top: -12px;
-		padding: 12px 24px 24px;
-		mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
-
-		overflow-y: auto;
-		scrollbar-width: thin;
-		scrollbar-color: color-mix(in srgb, var(--m-muted-foreground) 45%, transparent) transparent;
-	}
-
-	.lanes {
-		display: flex;
-		gap: 7px;
-		flex: none;
-	}
-
-	.lane {
-		display: flex;
-		flex: 1;
-		min-width: 0;
-		flex-direction: column;
-		gap: 8px;
-	}
-
-	.columns {
-		display: flex;
-		width: 100%;
-		flex: 1;
-		min-height: 0;
-		padding: 0 24px;
-	}
-
-	.split {
-		flex: none;
-		width: 1px;
-		background: var(--m-border);
-	}
-
-	.shell {
-		display: flex;
-		flex: 1;
-		min-width: 0;
-		min-height: 0;
-		flex-direction: column;
-		gap: 3.5px;
-	}
-
-	.head {
-		display: flex;
-		flex: none;
-		padding-left: 12px;
-	}
-
-	.scroll.rail {
-		padding: 12px 12px 24px;
-	}
-
-	.results {
-		display: flex;
-		flex-direction: column;
-		gap: 3.5px;
-	}
-
-	.prelude {
-		display: flex;
-		flex-direction: column;
-		gap: 21px;
-		flex: none;
-	}
-
-	.best {
-		display: flex;
-		flex: none;
-		flex-direction: column;
-		gap: 7px;
-	}
-
-	.rows {
-		display: flex;
-		flex-direction: column;
-		gap: 3.5px;
-		flex: none;
-	}
-
-	.vacant {
-		display: flex;
-		width: 100%;
-		align-items: center;
-		justify-content: center;
+	.none span {
 		padding: 16px;
-		color: var(--m-muted-foreground);
+		font-size: 13px;
+	}
+
+	/* the field floats over the page, whose colour comes up behind it as things pass under it */
+	.bar {
+		position: absolute;
+		top: 0;
+		right: 0;
+		left: 0;
+		z-index: 6;
+		height: 84px;
+		pointer-events: none;
+	}
+
+	.frost,
+	.haze {
+		position: absolute;
+		inset: 0;
+		opacity: var(--shade);
+	}
+
+	.frost {
+		backdrop-filter: blur(1px);
+		mask-image: linear-gradient(180deg, #000, transparent);
+	}
+
+	.haze {
+		background: linear-gradient(180deg, var(--m-background) 35%, transparent);
+	}
+
+	.line {
+		position: relative;
+		max-width: 1280px;
+		box-sizing: border-box;
+		margin: 0 auto;
+		padding: 24px 24px 0;
 	}
 </style>
