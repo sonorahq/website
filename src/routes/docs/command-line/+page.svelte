@@ -132,6 +132,11 @@ sonora completions fish > ~/.config/fish/completions/sonora.fish`;
 </p>
 <Code text={watch} />
 <p>
+	<code>audio</code> in <code>current</code> and <code>watch</code> has the codec, sample rate, bit
+	depth, bitrate and output device, and whether your server transcoded the song. It is
+	<code>null</code> while another device plays.
+</p>
+<p>
 	A command exits with 0 when done, 1 when Sonora refused it, 2 when the command line is wrong and 3
 	when Sonora isn't running.
 </p>

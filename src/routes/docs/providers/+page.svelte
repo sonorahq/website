@@ -140,7 +140,8 @@ const exampleMusicFolder = `Artist name
 <h2 id="jellyfin">Jellyfin</h2>
 <p>
 	Sign in with your password or with Quick Connect, which has to be turned on in the server's
-	settings.
+	settings. The pencil on the server's card changes its address, sign-in or name, as with
+	<a href="#subsonic">Subsonic</a>.
 </p>
 
 <h2 id="plex">Plex</h2>
@@ -175,7 +176,9 @@ const exampleMusicFolder = `Artist name
 	<li>
 		In the Create playlist dialog, <strong>Import playlist…</strong> opens an M3U or M3U8 file and
 		<strong>Playlist from folder…</strong> turns a folder of music, subfolders included, into a
-		playlist. <strong>Export playlist…</strong> in a local playlist's menu saves it as M3U8.
+		playlist. <strong>Export playlist…</strong> in a local playlist's menu saves it as M3U8. On
+		Windows, songs on a network share are imported only if your music folders have music on that
+		share.
 	</li>
 	<li>
 		Opening an <code>.m3u</code> or <code>.m3u8</code> file plays the songs it lists. Drop one, or a folder,

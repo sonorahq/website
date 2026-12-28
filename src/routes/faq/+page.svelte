@@ -147,12 +147,11 @@
 				<Question id="lastfm" question="Why won't Last.fm link?">
 					<p>
 						Sonora waits five minutes for Last.fm on <code>127.0.0.1:8990</code>. Make sure that
-						port is free, then approve Sonora in the browser before the time runs out. Last.fm also
-						needs your own API key and secret; see <a href="/docs/scrobbling">Scrobbling</a>.
+						port is free, then approve Sonora in the browser before the time runs out.
 					</p>
 					<p>
-						Since December 1, 2026, Last.fm refuses API keys whose account has no Last.fm Pro.
-						Settings then shows <strong>Key refused, needs Last.fm Pro</strong>.
+						If Settings shows <strong>API key refused</strong>, Last.fm doesn't accept the key you
+						linked with. Connect again without a key of your own.
 					</p>
 				</Question>
 
@@ -186,6 +185,15 @@
 					<p>
 						Still silent? The <a href="/docs/logs">log</a> has the reason on the line with
 						<code>cannot open audio output</code>.
+					</p>
+				</Question>
+
+				<Question id="spotify-playback-keys" question="Why does Spotify say Playback key error?">
+					<p>
+						Spotify doesn't give some accounts the keys Sonora's built-in player needs. Set up
+						<a href="/docs/providers#soloist">Soloist</a>, which plays on those accounts too. It
+						doesn't run on Intel Macs or Windows on ARM, so Spotify can't play there on such an
+						account.
 					</p>
 				</Question>
 

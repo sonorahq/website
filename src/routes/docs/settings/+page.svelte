@@ -55,7 +55,8 @@ folders = ["/home/me/Music"]`;
 </table>
 <p>
 	Equalizer profiles are JSON files in the <code>equalizer</code> folder next to it, and
-	<a href="/docs/themes">themes</a> are in <code>themes</code>.
+	<a href="/docs/themes">themes</a> are in <code>themes</code>. Changes to either apply as soon as
+	you save.
 </p>
 
 <h2 id="editing">Editing by hand</h2>

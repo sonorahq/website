@@ -467,6 +467,11 @@ export const tables: Table[] = [
 				about: 'Shows how lyrics in other writing systems are pronounced.'
 			},
 			{
+				key: 'romanized_first',
+				value: 'false',
+				about: 'Puts the romanized text above the original.'
+			},
+			{
 				key: 'romanization',
 				value: 'japanese, chinese and korean',
 				about:
@@ -527,6 +532,12 @@ export const tables: Table[] = [
 				value: '"sonora"',
 				about: 'What the status says you are listening to.',
 				options: ['sonora', 'provider', 'music', 'title', 'artist', 'album-artist', 'artist-title']
+			},
+			{
+				key: 'display',
+				value: '"name"',
+				about: 'What the member list shows under your name. "name" is the status name above.',
+				options: ['name', 'artist', 'title']
 			},
 			{ key: 'show_paused', value: 'false', about: 'Keeps the status while paused.' },
 			{
