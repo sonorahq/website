@@ -117,10 +117,7 @@ export class Submissions extends DurableObject {
 }
 
 async function parse(request: Request): Promise<Submission> {
-	const length = Number(request.headers.get('content-length') ?? 0);
-	if (length > BODY_LIMIT) throw new Refusal('The theme is too large.', 413);
-	const text = await request.text();
-	if (text.length > BODY_LIMIT) throw new Refusal('The theme is too large.', 413);
+	const text = await contents(request);
 	let body: Partial<Submission>;
 	try {
 		body = JSON.parse(text);
@@ -145,6 +142,27 @@ async function parse(request: Request): Promise<Submission> {
 		rights: body.rights === true,
 		token: typeof body.token === 'string' ? body.token : ''
 	};
+}
+
+/** The body of `request` as text. Reading stops at `BODY_LIMIT`, since a chunked body announces no length. */
+async function contents(request: Request): Promise<string> {
+	const large = () => new Refusal('The theme is too large.', 413);
+	if (Number(request.headers.get('content-length') ?? 0) > BODY_LIMIT) throw large();
+	const reader = request.body?.getReader();
+	if (!reader) return '';
+	const decoder = new TextDecoder();
+	let text = '';
+	let size = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) return text + decoder.decode();
+		size += value.length;
+		if (size > BODY_LIMIT) {
+			await reader.cancel();
+			throw large();
+		}
+		text += decoder.decode(value, { stream: true });
+	}
 }
 
 /** Checks the theme the way the gallery build will, and returns its files as they are saved. */
@@ -185,9 +203,10 @@ function draft(submission: Submission, files: [string | null, Canonical][]): Pul
 		id,
 		files.map(([, file]) => file.name)
 	);
+	const name = plain(named.name) || id;
 	const title = single
-		? `feat: add the ${named.name.toLowerCase()} theme`
-		: `feat: add the ${named.name.toLowerCase()} theme with ${list(named.variants.map((name) => name.toLowerCase()))} variants`;
+		? `feat: add the ${name} theme`
+		: `feat: add the ${name} theme with ${list(named.variants.map((name, index) => plain(name) || files[index][0]!))} variants`;
 	const by = submission.github
 		? `[${submission.github}](https://github.com/${submission.github})`
 		: 'someone who left no GitHub username';
@@ -434,6 +453,19 @@ function base64url(data: Uint8Array): string {
 	let binary = '';
 	for (const byte of data) binary += String.fromCharCode(byte);
 	return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * A theme's name as a commit title carries it, in lowercase. GitHub acts on titles that say
+ * `[skip ci]` or `fixes #1`, so the characters such words need are left out. May come out empty.
+ */
+function plain(name: string): string {
+	return name
+		.toLowerCase()
+		.replace(/[^\p{L}\p{M}\p{N} '’.&+-]+/gu, ' ')
+		.replace(/\bgh-(?=\d)/g, 'gh ')
+		.replace(/ +/g, ' ')
+		.trim();
 }
 
 /** Items as "a", "a and b" or "a, b and c". */
