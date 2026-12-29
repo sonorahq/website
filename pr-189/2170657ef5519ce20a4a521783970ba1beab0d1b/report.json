@@ -1,0 +1,77 @@
+{
+  "themes": [
+    {
+      "id": "psycho-red",
+      "variants": [
+        {
+          "title": "Psycho Red",
+          "dir": "psycho-red/psycho-red",
+          "shots": {
+            "album": "psycho-red/psycho-red/album.png",
+            "menu": "psycho-red/psycho-red/menu.png",
+            "home": "psycho-red/psycho-red/home.png",
+            "queue": "psycho-red/psycho-red/queue.png",
+            "settings": "psycho-red/psycho-red/settings.png"
+          },
+          "zooms": {
+            "table": "psycho-red/psycho-red/zoom-table.png",
+            "hero": "psycho-red/psycho-red/zoom-hero.png",
+            "player": "psycho-red/psycho-red/zoom-player.png",
+            "lyrics": "psycho-red/psycho-red/zoom-lyrics.png",
+            "menu": "psycho-red/psycho-red/zoom-menu.png",
+            "sidebar": "psycho-red/psycho-red/zoom-sidebar.png",
+            "queue": "psycho-red/psycho-red/zoom-queue.png",
+            "settings": "psycho-red/psycho-red/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 3,
+          "spots": [
+            {
+              "text": "Play next",
+              "ratio": 4.26,
+              "fg": "#ff0000",
+              "bg": "#420000",
+              "box": {
+                "x": 551,
+                "y": 570.5,
+                "width": 61,
+                "height": 17
+              },
+              "scene": "menu",
+              "zoom": "psycho-red/psycho-red/zoom-worst-1.png"
+            },
+            {
+              "text": "Home",
+              "ratio": 4.26,
+              "fg": "#ff0000",
+              "bg": "#420000",
+              "box": {
+                "x": 102.25,
+                "y": 131.671875,
+                "width": 38,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "psycho-red/psycho-red/zoom-worst-2.png"
+            },
+            {
+              "text": "Appearance",
+              "ratio": 4.26,
+              "fg": "#ff0000",
+              "bg": "#420000",
+              "box": {
+                "x": 438.75,
+                "y": 192.984375,
+                "width": 75,
+                "height": 16
+              },
+              "scene": "settings",
+              "zoom": "psycho-red/psycho-red/zoom-worst-3.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
