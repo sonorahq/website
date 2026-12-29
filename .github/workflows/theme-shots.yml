@@ -3,32 +3,36 @@ name: Theme preview
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
+    branches: [main]
     paths: ['src/lib/themes/**']
 
 concurrency:
   group: theme-shots-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# The site, the screenshot script and their dependencies come from the base branch. The pull
-# request contributes only its theme files, which are read as data and checked before use, so
-# the write token never meets code from the pull request.
-permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+# The site, the screenshot script and their dependencies come from main, whatever base the pull
+# request picks. The pull request contributes only its theme files, which are read as data and
+# checked before use. The job that renders them can only read, and the job that publishes the
+# result takes nothing from it but screenshots and the report.
+permissions: {}
 
 env:
   MARKER: '<!-- sonora-theme-shots -->'
   SHOTS_BRANCH: theme-shots
 
 jobs:
-  shots:
+  note:
     if: ${{ github.repository == 'sonorahq/website' }}
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    outputs:
+      id: ${{ steps.note.outputs.id }}
     steps:
       - name: Say the screenshots are on their way
         id: note
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -53,13 +57,20 @@ jobs:
               : (await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body })).data;
             core.setOutput('id', comment.id);
 
-      - uses: actions/checkout@v5
+  render:
+    needs: note
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.ref }}
+          ref: main
           persist-credentials: false
 
       - name: Fetch the themes the pull request changes
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const fs = require('fs');
@@ -125,8 +136,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
+          no-cache: true
 
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --ignore-scripts
 
       - run: bunx playwright install --with-deps --only-shell chromium
 
@@ -138,6 +150,43 @@ jobs:
             sleep 2
           done
           xargs node scripts/theme-shots.mjs shoot --url http://localhost:4173 --out shots < pr-themes/paths
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shots
+          path: shots
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [note, render]
+    if: ${{ !cancelled() && needs.note.outputs.id }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Stop when there are no screenshots
+        if: ${{ needs.render.result != 'success' }}
+        run: exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shots
+          path: rendered
+
+      - name: Keep only the screenshots and the report
+        run: |
+          mkdir shots
+          cd rendered
+          find . -type f \( -path ./report.json -o -regextype posix-extended -regex '\./[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+\.png' \) \
+            -exec cp --parents -t ../shots {} +
 
       - name: Publish the screenshots
         env:
@@ -178,24 +227,24 @@ jobs:
             --head "${SHA:0:7}" > comment.md
 
       - name: Show the screenshots
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             await github.rest.issues.updateComment({
               ...context.repo,
-              comment_id: Number('${{ steps.note.outputs.id }}'),
+              comment_id: Number('${{ needs.note.outputs.id }}'),
               body: require('fs').readFileSync('comment.md', 'utf8')
             });
 
       - name: Say the screenshots failed
-        if: ${{ failure() && steps.note.outputs.id }}
-        uses: actions/github-script@v8
+        if: ${{ failure() }}
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             await github.rest.issues.updateComment({
               ...context.repo,
-              comment_id: Number('${{ steps.note.outputs.id }}'),
+              comment_id: Number('${{ needs.note.outputs.id }}'),
               body: [
                 process.env.MARKER,
                 '## Theme preview',

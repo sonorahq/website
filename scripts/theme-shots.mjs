@@ -410,8 +410,10 @@ async function markdown(args) {
 			head: { type: 'string', default: '' }
 		}
 	});
+	// the report comes from the job that rendered a stranger's theme, so none of it is taken as Markdown
 	const report = JSON.parse(await readFile(values.report, 'utf8'));
-	const url = (path) => `${values.base.replace(/\/+$/, '')}/${path}`;
+	const url = (path) =>
+		`${values.base.replace(/\/+$/, '')}/${String(path).split('/').map(encodeURIComponent).join('/')}`;
 	const image = (path, alt) => `<img src="${url(path)}" alt="${literal(alt)}">`;
 	const lines = [values.marker, '## Theme preview', ''];
 	lines.push(
@@ -421,7 +423,7 @@ async function markdown(args) {
 	for (const theme of report.themes) {
 		if (theme.error) {
 			lines.push(
-				`### \`${theme.id}\``,
+				`### ${code(theme.id)}`,
 				'',
 				`The theme could not be loaded: ${code(theme.error)}`,
 				''
@@ -429,10 +431,11 @@ async function markdown(args) {
 			continue;
 		}
 		for (const variant of theme.variants) {
-			const verdict = variant.unreadable
-				? `🔴 ${variant.unreadable} unreadable ${variant.unreadable === 1 ? 'spot' : 'spots'} under ${UNREADABLE}:1`
-				: variant.low
-					? `🟡 ${variant.low} low-contrast ${variant.low === 1 ? 'spot' : 'spots'} under ${LOW}:1`
+			const [unreadable, low] = [Number(variant.unreadable), Number(variant.low)];
+			const verdict = unreadable
+				? `🔴 ${unreadable} unreadable ${unreadable === 1 ? 'spot' : 'spots'} under ${UNREADABLE}:1`
+				: low
+					? `🟡 ${low} low-contrast ${low === 1 ? 'spot' : 'spots'} under ${LOW}:1`
 					: `🟢 all text measured at ${LOW}:1 or better`;
 			lines.push(
 				`### ${code(variant.title)}`,
@@ -444,12 +447,12 @@ async function markdown(args) {
 			);
 			const zooms = [
 				...Object.entries(variant.zooms).map(([name, path]) => {
-					const label = LABELS[name] ?? name;
+					const label = LABELS[name] ?? literal(name);
 					return [label, label, path];
 				}),
 				...variant.spots
 					.filter((spot) => spot.zoom)
-					.map((spot) => [`${code(spot.text)} ${spot.ratio}:1`, spot.text, spot.zoom])
+					.map((spot) => [`${code(spot.text)} ${Number(spot.ratio)}:1`, spot.text, spot.zoom])
 			];
 			lines.push('<table><tr>');
 			zooms.forEach(([label, alt, path], at) => {
@@ -466,7 +469,7 @@ async function markdown(args) {
 				);
 				for (const spot of variant.spots.slice(0, 25)) {
 					lines.push(
-						`| ${code(spot.text)} | ${spot.scene} | ${spot.ratio}:1 | \`${spot.fg}\` | \`${spot.bg}\` |`
+						`| ${code(spot.text)} | ${literal(spot.scene)} | ${Number(spot.ratio)}:1 | ${code(spot.fg)} | ${code(spot.bg)} |`
 					);
 				}
 				if (variant.spots.length > 25)
