@@ -1,0 +1,49 @@
+{
+  "themes": [
+    {
+      "id": "apple-music-liquid-glass",
+      "variants": [
+        {
+          "title": "Apple Music – Liquid Glass",
+          "dir": "apple-music-liquid-glass/apple-music-liquid-glass",
+          "shots": {
+            "album": "apple-music-liquid-glass/apple-music-liquid-glass/album.png",
+            "menu": "apple-music-liquid-glass/apple-music-liquid-glass/menu.png",
+            "home": "apple-music-liquid-glass/apple-music-liquid-glass/home.png",
+            "queue": "apple-music-liquid-glass/apple-music-liquid-glass/queue.png",
+            "settings": "apple-music-liquid-glass/apple-music-liquid-glass/settings.png"
+          },
+          "zooms": {
+            "table": "apple-music-liquid-glass/apple-music-liquid-glass/zoom-table.png",
+            "hero": "apple-music-liquid-glass/apple-music-liquid-glass/zoom-hero.png",
+            "player": "apple-music-liquid-glass/apple-music-liquid-glass/zoom-player.png",
+            "lyrics": "apple-music-liquid-glass/apple-music-liquid-glass/zoom-lyrics.png",
+            "menu": "apple-music-liquid-glass/apple-music-liquid-glass/zoom-menu.png",
+            "sidebar": "apple-music-liquid-glass/apple-music-liquid-glass/zoom-sidebar.png",
+            "queue": "apple-music-liquid-glass/apple-music-liquid-glass/zoom-queue.png",
+            "settings": "apple-music-liquid-glass/apple-music-liquid-glass/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Play",
+              "ratio": 3.77,
+              "fg": "#ffffff",
+              "bg": "#fa2d55",
+              "box": {
+                "x": 513.5,
+                "y": 360.25,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "apple-music-liquid-glass/apple-music-liquid-glass/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
