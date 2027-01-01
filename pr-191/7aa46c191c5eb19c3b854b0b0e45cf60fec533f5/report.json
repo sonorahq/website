@@ -1,0 +1,49 @@
+{
+  "themes": [
+    {
+      "id": "apple-music-liquid-glass-oled",
+      "variants": [
+        {
+          "title": "Apple Music – Liquid Glass OLED",
+          "dir": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled",
+          "shots": {
+            "album": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/album.png",
+            "menu": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/menu.png",
+            "home": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/home.png",
+            "queue": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/queue.png",
+            "settings": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/settings.png"
+          },
+          "zooms": {
+            "table": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/zoom-table.png",
+            "hero": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/zoom-hero.png",
+            "player": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/zoom-player.png",
+            "lyrics": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/zoom-lyrics.png",
+            "menu": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/zoom-menu.png",
+            "sidebar": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/zoom-sidebar.png",
+            "queue": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/zoom-queue.png",
+            "settings": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Play",
+              "ratio": 3.77,
+              "fg": "#ffffff",
+              "bg": "#fa2d55",
+              "box": {
+                "x": 513.5,
+                "y": 360.25,
+                "width": 28,
+                "height": 17
+              },
+              "scene": "album",
+              "zoom": "apple-music-liquid-glass-oled/apple-music-liquid-glass-oled/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
