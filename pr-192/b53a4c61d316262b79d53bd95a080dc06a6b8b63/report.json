@@ -1,0 +1,49 @@
+{
+  "themes": [
+    {
+      "id": "test",
+      "variants": [
+        {
+          "title": "Catppuccin Espresso (Sapphire)",
+          "dir": "test/test",
+          "shots": {
+            "album": "test/test/album.png",
+            "menu": "test/test/menu.png",
+            "home": "test/test/home.png",
+            "queue": "test/test/queue.png",
+            "settings": "test/test/settings.png"
+          },
+          "zooms": {
+            "table": "test/test/zoom-table.png",
+            "hero": "test/test/zoom-hero.png",
+            "player": "test/test/zoom-player.png",
+            "lyrics": "test/test/zoom-lyrics.png",
+            "menu": "test/test/zoom-menu.png",
+            "sidebar": "test/test/zoom-sidebar.png",
+            "queue": "test/test/zoom-queue.png",
+            "settings": "test/test/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 4.32,
+              "fg": "#a5adcb",
+              "bg": "#43454e",
+              "box": {
+                "x": 102.25,
+                "y": 167.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "test/test/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
