@@ -1,0 +1,322 @@
+{
+  "themes": [
+    {
+      "id": "catppuccin-espresso",
+      "variants": [
+        {
+          "title": "Catppuccin Espresso Blue",
+          "dir": "catppuccin-espresso/blue",
+          "shots": {
+            "album": "catppuccin-espresso/blue/album.png",
+            "menu": "catppuccin-espresso/blue/menu.png",
+            "home": "catppuccin-espresso/blue/home.png",
+            "queue": "catppuccin-espresso/blue/queue.png",
+            "settings": "catppuccin-espresso/blue/settings.png"
+          },
+          "zooms": {
+            "table": "catppuccin-espresso/blue/zoom-table.png",
+            "hero": "catppuccin-espresso/blue/zoom-hero.png",
+            "player": "catppuccin-espresso/blue/zoom-player.png",
+            "lyrics": "catppuccin-espresso/blue/zoom-lyrics.png",
+            "menu": "catppuccin-espresso/blue/zoom-menu.png",
+            "sidebar": "catppuccin-espresso/blue/zoom-sidebar.png",
+            "queue": "catppuccin-espresso/blue/zoom-queue.png",
+            "settings": "catppuccin-espresso/blue/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 4.32,
+              "fg": "#a5adcb",
+              "bg": "#43454e",
+              "box": {
+                "x": 102.25,
+                "y": 167.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "catppuccin-espresso/blue/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Catppuccin Espresso Flamingo",
+          "dir": "catppuccin-espresso/flamingo",
+          "shots": {
+            "album": "catppuccin-espresso/flamingo/album.png",
+            "menu": "catppuccin-espresso/flamingo/menu.png",
+            "home": "catppuccin-espresso/flamingo/home.png",
+            "queue": "catppuccin-espresso/flamingo/queue.png",
+            "settings": "catppuccin-espresso/flamingo/settings.png"
+          },
+          "zooms": {
+            "table": "catppuccin-espresso/flamingo/zoom-table.png",
+            "hero": "catppuccin-espresso/flamingo/zoom-hero.png",
+            "player": "catppuccin-espresso/flamingo/zoom-player.png",
+            "lyrics": "catppuccin-espresso/flamingo/zoom-lyrics.png",
+            "menu": "catppuccin-espresso/flamingo/zoom-menu.png",
+            "sidebar": "catppuccin-espresso/flamingo/zoom-sidebar.png",
+            "queue": "catppuccin-espresso/flamingo/zoom-queue.png",
+            "settings": "catppuccin-espresso/flamingo/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 4.32,
+              "fg": "#a5adcb",
+              "bg": "#43454e",
+              "box": {
+                "x": 102.25,
+                "y": 167.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "catppuccin-espresso/flamingo/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Catppuccin Espresso Green",
+          "dir": "catppuccin-espresso/green",
+          "shots": {
+            "album": "catppuccin-espresso/green/album.png",
+            "menu": "catppuccin-espresso/green/menu.png",
+            "home": "catppuccin-espresso/green/home.png",
+            "queue": "catppuccin-espresso/green/queue.png",
+            "settings": "catppuccin-espresso/green/settings.png"
+          },
+          "zooms": {
+            "table": "catppuccin-espresso/green/zoom-table.png",
+            "hero": "catppuccin-espresso/green/zoom-hero.png",
+            "player": "catppuccin-espresso/green/zoom-player.png",
+            "lyrics": "catppuccin-espresso/green/zoom-lyrics.png",
+            "menu": "catppuccin-espresso/green/zoom-menu.png",
+            "sidebar": "catppuccin-espresso/green/zoom-sidebar.png",
+            "queue": "catppuccin-espresso/green/zoom-queue.png",
+            "settings": "catppuccin-espresso/green/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 4.32,
+              "fg": "#a5adcb",
+              "bg": "#43454e",
+              "box": {
+                "x": 102.25,
+                "y": 167.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "catppuccin-espresso/green/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Catppuccin Espresso Lavender",
+          "dir": "catppuccin-espresso/lavender",
+          "shots": {
+            "album": "catppuccin-espresso/lavender/album.png",
+            "menu": "catppuccin-espresso/lavender/menu.png",
+            "home": "catppuccin-espresso/lavender/home.png",
+            "queue": "catppuccin-espresso/lavender/queue.png",
+            "settings": "catppuccin-espresso/lavender/settings.png"
+          },
+          "zooms": {
+            "table": "catppuccin-espresso/lavender/zoom-table.png",
+            "hero": "catppuccin-espresso/lavender/zoom-hero.png",
+            "player": "catppuccin-espresso/lavender/zoom-player.png",
+            "lyrics": "catppuccin-espresso/lavender/zoom-lyrics.png",
+            "menu": "catppuccin-espresso/lavender/zoom-menu.png",
+            "sidebar": "catppuccin-espresso/lavender/zoom-sidebar.png",
+            "queue": "catppuccin-espresso/lavender/zoom-queue.png",
+            "settings": "catppuccin-espresso/lavender/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 4.32,
+              "fg": "#a5adcb",
+              "bg": "#43454e",
+              "box": {
+                "x": 102.25,
+                "y": 167.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "catppuccin-espresso/lavender/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Catppuccin Espresso Mauve",
+          "dir": "catppuccin-espresso/mauve",
+          "shots": {
+            "album": "catppuccin-espresso/mauve/album.png",
+            "menu": "catppuccin-espresso/mauve/menu.png",
+            "home": "catppuccin-espresso/mauve/home.png",
+            "queue": "catppuccin-espresso/mauve/queue.png",
+            "settings": "catppuccin-espresso/mauve/settings.png"
+          },
+          "zooms": {
+            "table": "catppuccin-espresso/mauve/zoom-table.png",
+            "hero": "catppuccin-espresso/mauve/zoom-hero.png",
+            "player": "catppuccin-espresso/mauve/zoom-player.png",
+            "lyrics": "catppuccin-espresso/mauve/zoom-lyrics.png",
+            "menu": "catppuccin-espresso/mauve/zoom-menu.png",
+            "sidebar": "catppuccin-espresso/mauve/zoom-sidebar.png",
+            "queue": "catppuccin-espresso/mauve/zoom-queue.png",
+            "settings": "catppuccin-espresso/mauve/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 4.32,
+              "fg": "#a5adcb",
+              "bg": "#43454e",
+              "box": {
+                "x": 102.25,
+                "y": 167.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "catppuccin-espresso/mauve/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Catppuccin Espresso Pink",
+          "dir": "catppuccin-espresso/pink",
+          "shots": {
+            "album": "catppuccin-espresso/pink/album.png",
+            "menu": "catppuccin-espresso/pink/menu.png",
+            "home": "catppuccin-espresso/pink/home.png",
+            "queue": "catppuccin-espresso/pink/queue.png",
+            "settings": "catppuccin-espresso/pink/settings.png"
+          },
+          "zooms": {
+            "table": "catppuccin-espresso/pink/zoom-table.png",
+            "hero": "catppuccin-espresso/pink/zoom-hero.png",
+            "player": "catppuccin-espresso/pink/zoom-player.png",
+            "lyrics": "catppuccin-espresso/pink/zoom-lyrics.png",
+            "menu": "catppuccin-espresso/pink/zoom-menu.png",
+            "sidebar": "catppuccin-espresso/pink/zoom-sidebar.png",
+            "queue": "catppuccin-espresso/pink/zoom-queue.png",
+            "settings": "catppuccin-espresso/pink/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 4.32,
+              "fg": "#a5adcb",
+              "bg": "#43454e",
+              "box": {
+                "x": 102.25,
+                "y": 167.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "catppuccin-espresso/pink/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Catppuccin Espresso Sapphire",
+          "dir": "catppuccin-espresso/sapphire",
+          "shots": {
+            "album": "catppuccin-espresso/sapphire/album.png",
+            "menu": "catppuccin-espresso/sapphire/menu.png",
+            "home": "catppuccin-espresso/sapphire/home.png",
+            "queue": "catppuccin-espresso/sapphire/queue.png",
+            "settings": "catppuccin-espresso/sapphire/settings.png"
+          },
+          "zooms": {
+            "table": "catppuccin-espresso/sapphire/zoom-table.png",
+            "hero": "catppuccin-espresso/sapphire/zoom-hero.png",
+            "player": "catppuccin-espresso/sapphire/zoom-player.png",
+            "lyrics": "catppuccin-espresso/sapphire/zoom-lyrics.png",
+            "menu": "catppuccin-espresso/sapphire/zoom-menu.png",
+            "sidebar": "catppuccin-espresso/sapphire/zoom-sidebar.png",
+            "queue": "catppuccin-espresso/sapphire/zoom-queue.png",
+            "settings": "catppuccin-espresso/sapphire/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 4.32,
+              "fg": "#a5adcb",
+              "bg": "#43454e",
+              "box": {
+                "x": 102.25,
+                "y": 167.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "catppuccin-espresso/sapphire/zoom-worst-1.png"
+            }
+          ]
+        },
+        {
+          "title": "Catppuccin Espresso Teal",
+          "dir": "catppuccin-espresso/teal",
+          "shots": {
+            "album": "catppuccin-espresso/teal/album.png",
+            "menu": "catppuccin-espresso/teal/menu.png",
+            "home": "catppuccin-espresso/teal/home.png",
+            "queue": "catppuccin-espresso/teal/queue.png",
+            "settings": "catppuccin-espresso/teal/settings.png"
+          },
+          "zooms": {
+            "table": "catppuccin-espresso/teal/zoom-table.png",
+            "hero": "catppuccin-espresso/teal/zoom-hero.png",
+            "player": "catppuccin-espresso/teal/zoom-player.png",
+            "lyrics": "catppuccin-espresso/teal/zoom-lyrics.png",
+            "menu": "catppuccin-espresso/teal/zoom-menu.png",
+            "sidebar": "catppuccin-espresso/teal/zoom-sidebar.png",
+            "queue": "catppuccin-espresso/teal/zoom-queue.png",
+            "settings": "catppuccin-espresso/teal/zoom-settings.png"
+          },
+          "unreadable": 0,
+          "low": 1,
+          "spots": [
+            {
+              "text": "Search",
+              "ratio": 4.32,
+              "fg": "#a5adcb",
+              "bg": "#43454e",
+              "box": {
+                "x": 102.25,
+                "y": 167.171875,
+                "width": 46,
+                "height": 17
+              },
+              "scene": "home",
+              "zoom": "catppuccin-espresso/teal/zoom-worst-1.png"
+            }
+          ]
+        }
+      ],
+      "error": null
+    }
+  ]
+}
