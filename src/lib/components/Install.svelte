@@ -1,21 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { detectPlatform, platforms, type Platform } from '$lib/data/platforms';
+	import { platforms, type Versions } from '$lib/data/platforms';
+	import { install } from '$lib/install.svelte';
 	import { reveal } from '$lib/reveal';
 	import CopyButton from './CopyButton.svelte';
 	import Mark from './Mark.svelte';
 
-	let { version = null }: { version?: string | null } = $props();
+	let { versions }: { versions: Versions } = $props();
 
-	const all = $derived(platforms(version));
+	const all = $derived(platforms(versions));
 
-	let chosen = $state<Platform['id']>('windows');
+	const current = $derived(all.find((entry) => entry.id === install.chosen) ?? all[0]);
 
-	const current = $derived(all.find((entry) => entry.id === chosen) ?? all[0]);
-
-	onMount(() => {
-		chosen = detectPlatform();
-	});
+	onMount(() => install.detect());
 
 	/** Whether the link downloads a release asset rather than opening a page. A page opens in a new tab. */
 	function isFile(href: string) {
@@ -57,10 +54,10 @@
 						type="button"
 						role="tab"
 						class="tab"
-						class:on={chosen === entry.id}
-						aria-selected={chosen === entry.id}
+						class:on={install.chosen === entry.id}
+						aria-selected={install.chosen === entry.id}
 						aria-controls="install-{entry.id}"
-						onclick={() => (chosen = entry.id)}
+						onclick={() => install.choose(entry.id)}
 					>
 						<Mark name={entry.mark} size={16} />
 						{entry.label}
@@ -74,11 +71,11 @@
 				<div class="main">
 					<span class="logo"><Mark name={current.mark} size={44} /></span>
 					<h3>Sonora for {current.label}</h3>
-					{#if current.main.detail || version}
+					{#if current.main.detail || current.version}
 						<p class="fine">
 							{#if current.main.detail}<span>{current.main.detail}</span>{/if}
-							{#if current.main.detail && version}<span class="dot">·</span>{/if}
-							{#if version}<span class="mono">{version}</span>{/if}
+							{#if current.main.detail && current.version}<span class="dot">·</span>{/if}
+							{#if current.version}<span class="mono">{current.version}</span>{/if}
 						</p>
 					{/if}
 					<div class="actions">
@@ -197,8 +194,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: 64px;
-		align-items: center;
-		animation: swap-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+		align-items: start;
 	}
 
 	@keyframes swap-in {
@@ -284,6 +280,7 @@
 
 	.options {
 		grid-template-columns: minmax(0, 1fr);
+		animation: swap-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -380,7 +377,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.body {
+		.options {
 			animation: none;
 		}
 	}
@@ -390,7 +387,15 @@
 			padding-bottom: 56px;
 		}
 
+		/* five systems are wider than a phone, so the row scrolls out to its edges */
+		.tabs {
+			max-width: 100%;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+
 		.tab {
+			flex: none;
 			padding: 0 14px;
 		}
 

@@ -12,7 +12,8 @@
 		drift = 0,
 		soften = 0,
 		paused = false,
-		upscale = false
+		upscale = false,
+		vivid = 0
 	}: {
 		tint?: Tint;
 		moving?: boolean;
@@ -28,6 +29,8 @@
 		paused?: boolean;
 		/** Draws the field small and stretches it in a second pass at full size, which costs little more and leaves no banding at a large `downscale`. */
 		upscale?: boolean;
+		/** From 0 to 1, how far the field is lit past the desktop's fullscreen player, for a stage with little text on it. */
+		vivid?: number;
 	} = $props();
 
 	/** The field is a heavy blur, so it is drawn at a fraction of the size and stretched. */
@@ -38,6 +41,17 @@
 	const SOFTEST = 3.5;
 	/** How much the dark sheet over the field cuts each colour, as the desktop's `SHADE`. */
 	const SHADE = 0.55;
+	/** What the constants of the field come to at full `vivid`. */
+	const VIVID = {
+		shade: 0,
+		ceiling: 0.34,
+		over: 0.15,
+		vignette: 0.3,
+		peak: 0.88,
+		density: 2.3,
+		softness: 1.7,
+		speed: 1.7
+	};
 	const BACKGROUND = 10 / 255;
 	/** Seconds a colour change takes to wash across, as the desktop's `WASH`. */
 	const WASH = 0.8;
@@ -51,6 +65,8 @@
 	const SOFTNESS = 2.2;
 	const VIGNETTE = 0.6;
 	const CEILING = 0.18;
+	/** How much of the brightness past the ceiling stays. */
+	const OVER = 0.35;
 
 	/** A WebGL port of the desktop's waves.wgsl: five soft pools of colour morphing over a stage. */
 	const FRAGMENT = `
@@ -62,6 +78,7 @@ uniform vec3 colors[5];
 uniform vec4 shape;
 uniform vec4 field;
 uniform float dither;
+uniform float over;
 
 vec2 hash(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -124,7 +141,7 @@ void main() {
 	float ceiling = field.w;
 	float level = dot(color, vec3(0.2126, 0.7152, 0.0722));
 	if (ceiling > 0.0 && level > ceiling) {
-		color *= (ceiling + (level - ceiling) * 0.35) / level;
+		color *= (ceiling + (level - ceiling) * over) / level;
 	}
 
 	float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -185,7 +202,24 @@ void main() {
 		];
 	}
 
-	const shaded = (color: number[]) => color.map((channel) => channel * (1 - SHADE));
+	/** The colours at full `vivid`: bright and deep shades of the tint, with the runner-up as the one other hue. */
+	function rich(): [number, number, number][] {
+		if (!tint) return colors();
+		const hue = tint.hue / 360;
+		const strength = clamp(tint.saturation, 0.55, 0.8);
+		const other = tint.second ?? tint;
+		return [
+			rgb(hue, strength, 0.42),
+			rgb(hue, strength, 0.58),
+			rgb(hue, strength, 0.26),
+			rgb((hue + 0.04) % 1, strength * 0.9, 0.16),
+			rgb(other.hue / 360, clamp(other.saturation, 0.5, 0.75), 0.42)
+		];
+	}
+
+	const lit = (from: number, to: number) => from + (to - from) * vivid;
+	const shaded = (color: number[]) =>
+		color.map((channel) => channel * (1 - lit(SHADE, VIVID.shade)));
 
 	let painted: number[][] | null = null;
 
@@ -247,10 +281,10 @@ void main() {
 
 		const at = (name: string) => gl.getUniformLocation(program, name);
 		gl.useProgram(program);
-		gl.uniform4f(at('shape'), SPEED, SWELL, MORPH, PEAK);
+		gl.uniform4f(at('shape'), lit(SPEED, VIVID.speed), SWELL, MORPH, lit(PEAK, VIVID.peak));
 		// an 8-bit field still needs its own dither under the upscale, a half-float one does not
 		gl.uniform1f(at('dither'), blit && deep ? 0 : 1);
-		gl.uniform4f(at('field'), DENSITY, SOFTNESS, VIGNETTE, CEILING);
+		gl.uniform1f(at('over'), lit(OVER, VIVID.over));
 		const [r, g, b] = shaded([BACKGROUND, BACKGROUND, BACKGROUND]);
 		gl.uniform3f(at('stage'), r, g, b);
 
@@ -326,7 +360,10 @@ void main() {
 
 		const draw = (now: number) => {
 			const animates = moving && !still;
-			const goal = colors().map(shaded);
+			const bright = rich();
+			const goal = colors()
+				.map((color, index) => color.map((channel, at) => lit(channel, bright[index][at])))
+				.map(shaded);
 			const step = (now - stepped) / 1000;
 			stepped = now;
 			const delta = !still && painted ? 1 - Math.exp(-step / WASH) : 1;
@@ -343,10 +380,10 @@ void main() {
 			gl.uniform3fv(at('colors'), new Float32Array(painted.flat()));
 			gl.uniform4f(
 				at('field'),
-				DENSITY,
-				SOFTNESS * (1 + (SOFTEST - 1) * soften),
-				VIGNETTE,
-				CEILING
+				lit(DENSITY, VIVID.density),
+				lit(SOFTNESS, VIVID.softness) * (1 + (SOFTEST - 1) * soften),
+				lit(VIGNETTE, VIVID.vignette),
+				lit(CEILING, VIVID.ceiling)
 			);
 			gl.uniform1f(at('time'), clock + eased);
 			gl.bindFramebuffer(gl.FRAMEBUFFER, target);

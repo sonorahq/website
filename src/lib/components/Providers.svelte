@@ -8,6 +8,7 @@
 		{ glyph: 'youtubemusic', text: 'YouTube Music' },
 		{ glyph: 'tidal', text: 'Tidal' },
 		{ glyph: 'deezer', text: 'Deezer' },
+		{ glyph: 'soundcloud', text: 'SoundCloud' },
 		{ glyph: 'jellyfin', text: 'Jellyfin' },
 		{ glyph: 'plex', text: 'Plex' },
 		{ glyph: 'subsonic', text: 'Subsonic' },
@@ -39,7 +40,6 @@
 			</li>
 		{/each}
 	</ul>
-	<h2>One app.</h2>
 </section>
 
 <style>
@@ -47,8 +47,8 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding-top: 120px;
-		padding-bottom: 48px;
+		padding-top: 88px;
+		padding-bottom: 64px;
 		text-align: center;
 	}
 
@@ -88,14 +88,7 @@
 
 	.label {
 		font-size: 12px;
-		color: var(--muted-fg);
-	}
-
-	h2 {
-		margin-top: 56px;
-		font-size: clamp(48px, 6vw, 80px);
-		line-height: 1;
-		letter-spacing: -0.05em;
+		color: var(--fg);
 	}
 
 	@keyframes pop {
@@ -107,8 +100,24 @@
 
 	@media (max-width: 900px) {
 		.providers {
-			padding-top: 72px;
+			padding-top: 56px;
 			padding-bottom: 32px;
+		}
+
+		.row {
+			display: grid;
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+			gap: 24px 8px;
+			align-self: stretch;
+		}
+
+		.mark :global(svg) {
+			width: 32px;
+			height: 32px;
+		}
+
+		.label {
+			font-size: 11px;
 		}
 	}
 </style>

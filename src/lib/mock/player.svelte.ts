@@ -46,8 +46,10 @@ let rotation = 0;
 let hand = $state(0);
 const liked = new SvelteSet(['t2', 'n2', 'b3']);
 let ticker = 0;
-/** Whether the window is mounted, so the song may run. */
+/** Whether a window is mounted, so the song may run. */
 let mounted = false;
+/** How many windows play this song, the desktop mock and the phones. */
+let windows = 0;
 let anchor = 0;
 let base = 0;
 
@@ -394,10 +396,14 @@ export const player = {
 		from = { name, kind, seed: kind === 'Radio' ? ids[0] : undefined };
 		this.resume();
 	},
-	/** Stops the clock as the window goes, with the song left where it stood. */
-	release() {
-		elapsed = running();
-		mounted = false;
-		stop();
+	/** Counts a window in until the returned function runs. The last one to go stops the clock, with the song left where it stood. */
+	join(): () => void {
+		windows++;
+		return () => {
+			if (--windows) return;
+			elapsed = running();
+			mounted = false;
+			stop();
+		};
 	}
 };

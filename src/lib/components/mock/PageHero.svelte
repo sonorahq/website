@@ -243,7 +243,7 @@
 	let fill = $state<string | null>(null);
 
 	$effect(() => {
-		void site.tint;
+		void site.cover;
 		void settings.theme;
 		void settings.adaptive;
 		if (band !== 'accent' || !stage) return;

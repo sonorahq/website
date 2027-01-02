@@ -112,7 +112,7 @@
 	const LINK_DIALOG = 560;
 
 	const store = settings as unknown as Record<string, unknown>;
-	const running = $derived(page.data.version?.replace(/^v/, '') ?? version);
+	const running = $derived(page.data.versions?.desktop?.replace(/^v/, '') ?? version);
 	const locales = $derived(['System', ...(page.data.locales ?? [])]);
 	const listener = { name: 'Alex Rivera', id: '31mfqtv7xk2dwrbn4hpz8ecajlyu' };
 

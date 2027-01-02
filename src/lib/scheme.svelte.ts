@@ -6,7 +6,7 @@ import { DEFAULT_TINT, site } from '$lib/tint.svelte';
 /** The scheme that takes its colours from the cover, the way Sonora's adaptive theme does. */
 export const ADAPTIVE = 'Adaptive';
 
-/** Every colour scheme the picker offers: the adaptive one first, then Sonora's built-in themes. */
+/** Every colour scheme the site can wear: the adaptive one first, then Sonora's built-in themes. */
 export const schemes = [ADAPTIVE, ...themes.filter((name) => name !== 'System')];
 
 const KEY = 'scheme';
@@ -71,16 +71,6 @@ export function stylesheet(): string {
 			)
 		)
 		.join('\n');
-}
-
-/** A scheme's own colours for its swatch in the picker. */
-export function swatch(name: string) {
-	if (name === ADAPTIVE) {
-		const values = tokens(ADAPTIVE);
-		return { bg: values['--bg'], accent: values['--primary'] };
-	}
-	const colors = colorsOf(name);
-	return { bg: colors.background, accent: colors.primary };
 }
 
 let current = $state(ADAPTIVE);
@@ -180,11 +170,5 @@ export const scheme = {
 		root.classList.add('instant');
 		const transition = document.startViewTransition(apply);
 		transition.finished.finally(() => root.classList.remove('instant'));
-	},
-
-	/** Moves `by` places through the list, wrapping at either end. */
-	step(by: number) {
-		const at = schemes.indexOf(current);
-		this.select(schemes[(at + by + schemes.length) % schemes.length]);
 	}
 };

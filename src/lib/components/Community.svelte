@@ -87,6 +87,8 @@
 
 	.cols {
 		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: 0;
+		background: var(--bg);
 	}
 
 	.talk {
@@ -177,6 +179,7 @@
 	.langs {
 		display: flex;
 		flex-direction: column;
+		border-left: 1px solid var(--line);
 	}
 
 	.head {
@@ -286,6 +289,10 @@
 			min-height: 0;
 			aspect-ratio: 4 / 3;
 			border-bottom: 1px solid var(--line);
+		}
+
+		.langs {
+			border-left: none;
 		}
 
 		.block,

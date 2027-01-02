@@ -66,8 +66,7 @@
 
 <style>
 	.preview {
-		margin-top: -10vh;
-		padding: 0 0 72px;
+		padding: 0;
 	}
 
 	.preview .page {
@@ -116,8 +115,7 @@
 
 	@media (max-width: 900px) {
 		.preview {
-			margin-top: 0;
-			padding: 0 0 48px;
+			padding: 0;
 		}
 	}
 </style>

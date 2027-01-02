@@ -12,7 +12,7 @@
 	} from '$lib/mock/equalizer.svelte';
 	import { still } from '$lib/mock/motion';
 	import { player } from '$lib/mock/player.svelte';
-	import { sight } from '$lib/mock/sight.svelte';
+	import { spot } from '$lib/mock/sight.svelte';
 
 	/**
 	 * The desktop's equalizer graph: the live response heard under a spectrum of what plays, a node
@@ -361,6 +361,10 @@
 		return () => node.removeEventListener('wheel', widen);
 	});
 
+	/** Whether the graph is on the screen, as it also stands on pages without a window of the mock. */
+	let near = $state(false);
+	$effect(() => (box ? spot(box, (shown) => (near = shown)) : undefined));
+
 	/** The mock's stand-in for a read of the spectrum: a music-like tilt that moves while it plays. */
 	let bars = $state<number[]>([]);
 	let since = 0;
@@ -371,7 +375,7 @@
 			since = 0;
 			return;
 		}
-		if (!sight.seen) return;
+		if (!near) return;
 		let frame = 0;
 		const run = (now: number) => {
 			if (!since) since = now;

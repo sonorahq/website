@@ -2,7 +2,7 @@ declare global {
 	namespace App {
 		interface PageData {
 			stars: number | null;
-			version: string | null;
+			versions?: import('$lib/data/platforms').Versions;
 			locales?: string[];
 		}
 	}

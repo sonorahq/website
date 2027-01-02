@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { TransitionConfig } from 'svelte/transition';
 	import { site } from '$lib/tint.svelte';
 	import { player } from '$lib/mock/player.svelte';
@@ -108,7 +108,7 @@
 	const whole = $derived(extent());
 
 	/** The cover's colour, which the window wears once adaptive colours are turned on in its settings. */
-	const tint = $derived(site.tint);
+	const tint = $derived(site.cover);
 	/** The colours before a picture behind the window thins them. */
 	const drawn = $derived(
 		colors
@@ -377,10 +377,11 @@
 		}
 	}
 
+	onMount(() => player.join());
+
 	onDestroy(() => {
 		leftSlide.stop();
 		rightSlide.stop();
-		player.release();
 		together.release();
 		downloads.release();
 		menu.close();
