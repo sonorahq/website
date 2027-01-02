@@ -6,7 +6,6 @@
 	import { repo } from '$lib/data/links';
 	import Logo from './Logo.svelte';
 	import Mark from './Mark.svelte';
-	import SchemePicker from './SchemePicker.svelte';
 
 	let { stars = null }: { stars?: number | null } = $props();
 
@@ -14,16 +13,18 @@
 	let open = $state(false);
 	let header = $state<HTMLElement | null>(null);
 	let duration = $state(200);
+	let scrolled = $state(0);
 
 	/** Prefix for the home page anchors, so they still resolve from other routes. */
 	const home = $derived(page.url.pathname === '/' ? '' : '/');
 
 	/** Site links shared by the inline nav and the narrow screen menu. */
 	const links = $derived([
-		{ href: `${home}#steps`, label: 'Install' },
-		{ href: `${home}#community`, label: 'Community' },
+		{ href: `${home}#mobile`, label: 'Mobile' },
+		{ href: `${home}#sonors`, label: 'sono.rs' },
+		{ href: `${home}#about`, label: 'Features' },
 		{ href: '/docs', label: 'Docs' },
-		{ href: '/themes', label: 'Themes', fresh: true },
+		{ href: '/themes', label: 'Themes' },
 		{ href: '/faq', label: 'FAQ' },
 		{ href: '/changelog', label: 'Changelog' }
 	]);
@@ -50,6 +51,7 @@
 </script>
 
 <svelte:window
+	bind:scrollY={scrolled}
 	onkeydown={(event) => {
 		if (open && event.key === 'Escape') open = false;
 	}}
@@ -57,32 +59,31 @@
 		if (open && header && !event.composedPath().includes(header)) open = false;
 	}}
 	onscroll={() => {
-		// the menu hangs off the header, which scrolls away with the page
-		if (open && scrollY > 0) open = false;
+		// the menu hangs off the header, which scrolls away with every page but the home one
+		if (open && home && scrollY > 0) open = false;
 	}}
 />
 
 <div class="slot"></div>
 
-<header bind:this={header}>
+<header bind:this={header} class:stays={!home} class:lifted={scrolled > 24} class:open>
+	{#if !home}
+		<div class="veil" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+	{/if}
 	<div class="bar">
-		<div class="left">
-			<a href="{home}#top" class="brand">
-				<Logo size={20} />
-				<span>Sonora</span>
-			</a>
-			<nav>
-				{#each links as link (link.label)}
-					<a href={link.href}>
-						{link.label}
-						{#if link.fresh}<span class="new">New</span>{/if}
-					</a>
-				{/each}
-			</nav>
-		</div>
+		<a href="{home}#top" class="brand">
+			<Logo size={22} />
+			<span>Sonora</span>
+		</a>
+		<nav class="links">
+			{#each links as link (link.label)}
+				<a href={link.href}>
+					{link.label}
+				</a>
+			{/each}
+		</nav>
 
 		<div class="right">
-			<SchemePicker />
 			<a href={repo} class="star">
 				<Mark name="github" />
 				GitHub
@@ -90,7 +91,7 @@
 					<span class="count">{label}</span>
 				{/if}
 			</a>
-			<a href="{home}#steps" class="download">Install</a>
+			<a href="{home}#steps" class="download">Download</a>
 			<button
 				type="button"
 				class="toggle"
@@ -118,7 +119,6 @@
 			{#each links as link (link.label)}
 				<a href={link.href} onclick={() => (open = false)}>
 					{link.label}
-					{#if link.fresh}<span class="new">New</span>{/if}
 				</a>
 			{/each}
 			<a href={repo} class="repo" onclick={() => (open = false)}>
@@ -147,29 +147,78 @@
 		top: 0;
 		left: 0;
 		right: 0;
-		z-index: 10;
+		z-index: 200;
 		height: var(--header);
+	}
+
+	.stays {
+		position: fixed;
+	}
+
+	/*
+	 * Blurs what scrolls under the links, fully behind them and ever less below, so it has no edge. Each
+	 * layer is solid where a stronger one fades out, or the sharp page would show through the blur.
+	 */
+	.veil i {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: -1;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 0.25s ease;
+	}
+
+	/* each layer fades by itself, since a see-through parent would leave them nothing to blur */
+	.lifted .veil i {
+		opacity: 1;
+	}
+
+	.veil i:nth-child(1) {
+		height: 92px;
+		backdrop-filter: blur(3px);
+		mask-image: linear-gradient(#000 82%, transparent);
+	}
+
+	.veil i:nth-child(2) {
+		height: 80px;
+		backdrop-filter: blur(8px);
+		mask-image: linear-gradient(#000 80%, transparent);
+	}
+
+	.veil i:nth-child(3) {
+		height: 68px;
+		backdrop-filter: blur(24px);
+		mask-image: linear-gradient(#000 76%, transparent);
+	}
+
+	/* the page's own colour, so over a plain section the header is not there at all */
+	.veil i:nth-child(4) {
+		height: 92px;
+		background: var(--bg);
+		mask-image: linear-gradient(
+			rgb(0 0 0 / 0.55),
+			rgb(0 0 0 / 0.46) 40%,
+			rgb(0 0 0 / 0.22) 68%,
+			rgb(0 0 0 / 0.05) 90%,
+			transparent
+		);
 	}
 
 	.bar {
 		height: 100%;
 		max-width: var(--page);
 		margin: 0 auto;
-		display: flex;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		justify-content: space-between;
+		gap: 20px;
 		padding-inline: var(--gutter);
-	}
-
-	.left {
-		display: flex;
-		align-items: center;
-		gap: 36px;
 	}
 
 	.right {
 		display: flex;
 		align-items: center;
+		justify-content: flex-end;
 		gap: 10px;
 	}
 
@@ -177,33 +226,22 @@
 		display: flex;
 		align-items: center;
 		gap: 9px;
-		font-size: 15px;
+		width: fit-content;
+		font-size: 16px;
 		font-weight: 600;
 		letter-spacing: -0.02em;
 	}
 
-	.left nav {
+	.links {
 		display: flex;
-		gap: 22px;
-		font-size: 13px;
-		color: var(--muted-fg);
+		font-size: 14px;
+		font-weight: 500;
+		color: color-mix(in srgb, var(--fg) 92%, transparent);
 	}
 
-	.left nav a {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-	}
-
-	/* marks a link to something just added */
-	.new {
-		padding: 2px 6px;
-		border-radius: 999px;
-		background: var(--primary);
-		color: var(--primary-fg);
-		font-size: 10px;
-		font-weight: 600;
-		line-height: 1.2;
+	.links a {
+		padding: 8px 13px;
+		transition: color 0.18s ease;
 	}
 
 	nav a:hover,
@@ -216,17 +254,13 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		padding: 0 12px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		font-size: 13px;
-		color: var(--chip-fg);
+		padding: 0 8px;
+		font-size: 14px;
+		color: color-mix(in srgb, var(--fg) 88%, transparent);
 	}
 
 	.count {
-		padding-left: 8px;
-		border-left: 1px solid var(--border);
-		color: var(--dim);
+		color: color-mix(in srgb, var(--fg) 84%, transparent);
 	}
 
 	.star:hover .count {
@@ -238,15 +272,15 @@
 		display: flex;
 		align-items: center;
 		padding: 0 14px;
-		border-radius: var(--radius);
-		background: var(--primary);
-		color: var(--primary-fg);
+		border-radius: 999px;
+		background: var(--fg);
+		color: var(--bg);
 		font-size: 13px;
 		font-weight: 500;
 	}
 
 	.download:hover {
-		background: var(--primary-hover);
+		background: color-mix(in srgb, var(--fg) 86%, transparent);
 	}
 
 	.toggle {
@@ -313,10 +347,16 @@
 	.scrim {
 		position: fixed;
 		inset: var(--header) 0 0;
-		z-index: 9;
+		z-index: 199;
 		display: none;
 		background: rgb(0 0 0 / 0.4);
 		backdrop-filter: blur(8px);
+	}
+
+	@media (max-width: 1080px) {
+		.star {
+			display: none;
+		}
 	}
 
 	@media (max-width: 900px) {
@@ -324,7 +364,11 @@
 			display: block;
 		}
 
-		.left nav,
+		.bar {
+			grid-template-columns: 1fr auto;
+		}
+
+		.links,
 		.star {
 			display: none;
 		}
@@ -332,6 +376,15 @@
 		.toggle,
 		.menu {
 			display: flex;
+		}
+
+		/* joins the bar and the menu into one surface */
+		.open {
+			background: var(--bg);
+		}
+
+		.open .veil {
+			display: none;
 		}
 	}
 </style>

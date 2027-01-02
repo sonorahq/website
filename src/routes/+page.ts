@@ -1,8 +1,10 @@
 import { fallback, flags, readme } from '$lib/data/languages';
+import { releases } from '$lib/data/releases';
 
 const ROW = /\|\s*([^|]+?)\s*\(`([^`]+)`\)\s*\|\s*(\d+)\/(\d+)\s*\|/g;
 
-export async function load({ fetch }) {
+/** Translation progress from the table in the Sonora readme. */
+async function progress(fetch: typeof globalThis.fetch) {
 	try {
 		const res = await fetch(readme);
 		if (!res.ok) return fallback;
@@ -33,4 +35,9 @@ export async function load({ fetch }) {
 	} catch {
 		return fallback;
 	}
+}
+
+export async function load({ fetch }) {
+	const [languages, versions] = await Promise.all([progress(fetch), releases(fetch)]);
+	return { ...languages, versions };
 }

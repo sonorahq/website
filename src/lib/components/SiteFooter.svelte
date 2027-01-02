@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { discord, matrix, repo, signingPolicy } from '$lib/data/links';
+	import { android, discord, ios, matrix, repo, signingPolicy, sonors } from '$lib/data/links';
 	import Logo from './Logo.svelte';
 
 	/** Prefix for the home page anchors, so they still resolve from other routes. */
@@ -9,60 +9,73 @@
 
 <footer class="section">
 	<div class="page">
-		<div class="cols">
-			<div class="about">
-				<a href="{home}#top" class="brand">
-					<Logo size={18} />
-					<span>Sonora</span>
-				</a>
-				<p>A native, familiar music streaming client.</p>
+		<div class="card">
+			<div class="cols">
+				<div class="about">
+					<a href="{home}#top" class="brand">
+						<Logo size={18} />
+						<span>Sonora</span>
+					</a>
+					<p>A native, familiar music streaming client.</p>
+				</div>
+
+				<div class="links">
+					<div>
+						<h3>Apps</h3>
+						<a href="{home}#steps">Desktop</a>
+						<a href="{home}#mobile">iPhone</a>
+						<a href="{home}#mobile">Android</a>
+						<a href={sonors}>sono.rs</a>
+					</div>
+					<div>
+						<h3>Help</h3>
+						<a href="/docs">Docs</a>
+						<a href="/faq">FAQ</a>
+						<a href="/themes">Themes</a>
+						<a href="/changelog">Changelog</a>
+					</div>
+					<div>
+						<h3>Source</h3>
+						<a href={repo}>Desktop</a>
+						<a href={ios}>iPhone</a>
+						<a href={android}>Android</a>
+						<a href="https://github.com/sonorahq/sono.rs">sono.rs</a>
+					</div>
+					<div>
+						<h3>Project</h3>
+						<a href="{repo}/blob/main/.github/CONTRIBUTING.md">Contributing</a>
+						<a href="/docs/ai">AI</a>
+						<a href="{repo}/blob/main/README.md#translations">Translations</a>
+					</div>
+					<div>
+						<h3>Talk</h3>
+						<a href={discord}>Discord</a>
+						<a href={matrix}>Matrix</a>
+						<a href="{repo}/issues">Issues</a>
+					</div>
+					<div>
+						<h3>Legal</h3>
+						<a href="{repo}/blob/main/COPYING">License</a>
+						<a href="{repo}/blob/main/docs/PRIVACY.md">Privacy</a>
+						<a href={signingPolicy}>Code signing policy</a>
+						<a href="{repo}/blob/main/docs/THIRD-PARTY.md">Third-party notices</a>
+					</div>
+				</div>
 			</div>
 
-			<div class="links">
-				<div>
-					<h3>Site</h3>
-					<a href="{home}#steps">Install</a>
-					<a href="{home}#about">Features</a>
-					<a href="{home}#community">Community</a>
-					<a href="/docs">Docs</a>
-					<a href="/faq">FAQ</a>
-				</div>
-				<div>
-					<h3>Project</h3>
-					<a href={repo}>GitHub</a>
-					<a href="/changelog">Changelog</a>
-					<a href="{repo}/blob/main/.github/CONTRIBUTING.md">Contributing</a>
-					<a href="/docs/ai">AI</a>
-					<a href="{repo}/blob/main/README.md#translations">Translations</a>
-				</div>
-				<div>
-					<h3>Talk</h3>
-					<a href={discord}>Discord</a>
-					<a href={matrix}>Matrix</a>
-					<a href="{repo}/issues">Issues</a>
-				</div>
-				<div>
-					<h3>Legal</h3>
-					<a href="{repo}/blob/main/COPYING">License</a>
-					<a href="{repo}/blob/main/docs/PRIVACY.md">Privacy</a>
-					<a href={signingPolicy}>Code signing policy</a>
-					<a href="{repo}/blob/main/docs/THIRD-PARTY.md">Third-party notices</a>
-				</div>
-			</div>
-		</div>
-
-		<div class="legal">
-			<p>
-				Sonora is free software under the GNU General Public License, version 3 or later. It is an
-				unofficial client and is not affiliated with, endorsed by or sponsored by any of the music
-				services it supports.
-			</p>
-			{#if !home}
+			<div class="legal">
 				<p>
-					The preview on this page plays public domain recordings with public domain lyrics. Its
-					covers are public domain paintings from Wikimedia Commons.
+					Sonora is free software under the GNU General Public License, version 3 or later. It is an
+					unofficial client and is not affiliated with, endorsed by or sponsored by any of the music
+					services it supports.
 				</p>
-			{/if}
+				{#if !home}
+					<p>
+						The preview on this page plays public domain recordings with public domain lyrics. Its
+						covers are public domain paintings from Wikimedia Commons.
+					</p>
+				{/if}
+			</div>
 		</div>
 	</div>
 </footer>
@@ -70,7 +83,15 @@
 <style>
 	.page {
 		padding-top: 48px;
-		padding-bottom: 40px;
+		padding-bottom: 48px;
+	}
+
+	.card {
+		padding: 36px;
+		border: 1px solid var(--border);
+		border-radius: 24px;
+		background: color-mix(in srgb, var(--card) 74%, transparent);
+		backdrop-filter: blur(30px) saturate(1.3);
 	}
 
 	.cols {
@@ -147,6 +168,12 @@
 	@media (max-width: 900px) {
 		.page {
 			padding-top: 36px;
+			padding-bottom: 20px;
+		}
+
+		.card {
+			margin-inline: -8px;
+			padding: 26px 20px;
 		}
 
 		.links {

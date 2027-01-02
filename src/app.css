@@ -204,7 +204,7 @@ button {
 
 .section {
 	position: relative;
-	scroll-margin-top: 24px;
+	scroll-margin-top: 40px;
 }
 
 .section-head {
@@ -239,7 +239,8 @@ button {
 	gap: 1px;
 	border: 1px solid var(--border);
 	border-radius: var(--radius);
-	background: var(--border);
+	/* the lines are see-through, so the page colour under them keeps the waves from shining in */
+	background: linear-gradient(var(--border), var(--border)), var(--bg);
 	overflow: hidden;
 }
 
@@ -277,6 +278,17 @@ button {
 
 .btn-primary:hover {
 	background: var(--primary-hover);
+}
+
+/* the main button over the waves, where the accent would blend into them */
+.btn-solid {
+	background: var(--fg);
+	color: var(--bg);
+	font-weight: 600;
+}
+
+.btn-solid:hover {
+	background: color-mix(in srgb, var(--fg) 86%, transparent);
 }
 
 .btn-secondary {

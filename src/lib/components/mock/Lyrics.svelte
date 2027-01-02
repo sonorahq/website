@@ -25,7 +25,7 @@
 	import { CONTROL, DIM, fade, paced, Sprung, still, type Spring } from '$lib/mock/motion';
 	import { player } from '$lib/mock/player.svelte';
 	import { settings } from '$lib/mock/settings.svelte';
-	import { sight } from '$lib/mock/sight.svelte';
+	import { sight, spot } from '$lib/mock/sight.svelte';
 	import Icon from './Icon.svelte';
 	import Perch from './Perch.svelte';
 
@@ -36,11 +36,14 @@
 	 */
 	let {
 		stripped = false,
+		phone = false,
 		foot = 0,
 		perch = 12
 	}: {
 		/** Whether the sheet stands in the fullscreen player, which sets larger verses. */
 		stripped?: boolean;
+		/** Whether the sheet is the one of the phone apps, with their type, and leaves scrolling to the page. */
+		phone?: boolean;
 		/** How far a translucent player bar reaches over the sheet's foot. */
 		foot?: number;
 		/** How far above the foot the button that follows the song again floats. */
@@ -48,15 +51,17 @@
 	} = $props();
 
 	/** Where in the view the sung line is pinned, as a share of its height from the top. */
-	const PIN = 0.3;
+	const pin = $derived(phone ? 0.095 : 0.3);
 	/** The least room above the first verse and below the last. */
 	const REST = 72;
 	/** How blurred a verse is at the edge of the view, against its size, and how fast it gets there. */
 	const BLUR = 0.13;
 	const HAZE = 0.45;
-	const VEIL = 0.3;
+	const veiled = $derived(phone ? 0.6 : 0.3);
 	const HAZE_LEAST = 0.3;
 	const HAZE_STEP = 0.25;
+	/** The iPhone app's `LyricsType`: the sung line, the size of the others against it, the gap and the line height, and its `SheetLine` blur. */
+	const PHONE = { size: 33, rest: 0.94, gap: 0.79, leading: 40, blur: 4.2 };
 	const VERSE_FADE = 1.25;
 	const VERSE_PADDING = 0.15;
 	const VERSE_SIDE_PADDING = 0.45;
@@ -113,14 +118,17 @@
 	/** Rounds a length to half a pixel, so rows rest on whole device pixels of a sharp screen. */
 	const snapped = (length: number) => Math.round(length * 2) / 2;
 	const verse = $derived(
-		stripped
-			? (text(1.69) + FULLSCREEN_GROWTH) * settings.fullscreenLyrics * grown
-			: text(1.38) * settings.panelLyrics
+		phone
+			? PHONE.size * PHONE.rest
+			: stripped
+				? (text(1.69) + FULLSCREEN_GROWTH) * settings.fullscreenLyrics * grown
+				: text(1.38) * settings.panelLyrics
 	);
-	const big = $derived(verse + ACTIVE_GROWTH);
-	const leading = $derived(snapped(big * LEADING));
-	const between = $derived(snapped(verse * VERSE_GAP));
-	const pad = $derived(snapped(verse * VERSE_PADDING));
+	const big = $derived(phone ? PHONE.size : verse + ACTIVE_GROWTH);
+	const leading = $derived(phone ? PHONE.leading : snapped(big * LEADING));
+	const between = $derived(snapped(phone ? PHONE.size * PHONE.gap : verse * VERSE_GAP));
+	const pad = $derived(phone ? 0 : snapped(verse * VERSE_PADDING));
+	const side = $derived(phone ? 0 : verse * VERSE_SIDE_PADDING);
 	const dot = $derived(snapped(verse * DOT));
 	const dotGap = $derived(snapped(verse * DOT_GAP));
 
@@ -135,6 +143,8 @@
 
 	let view = $state<HTMLElement | null>(null);
 	let sheet = $state<HTMLElement | null>(null);
+	/** Whether this sheet itself is on the screen, since `sight` covers every window of the mock. */
+	let near = $state(true);
 	let width = $state(0);
 	let tall = $state(0);
 	let pinned = $state(true);
@@ -142,7 +152,7 @@
 	let credit = $state<HTMLElement | null>(null);
 
 	/** The width a verse wraps at, set at its active size, which a smaller verse keeps its breaks to. */
-	const wrap = $derived(Math.max(width - SHEET_PAD * 2 - verse * VERSE_SIDE_PADDING * 2, 0));
+	const wrap = $derived(Math.max(width - SHEET_PAD * 2 - side * 2, 0));
 
 	type Moving = { x: number; v: number };
 
@@ -233,6 +243,8 @@
 		void song;
 		forget();
 	});
+
+	$effect(() => (view ? spot(view, (shown) => (near = shown)) : undefined));
 
 	$effect(() => {
 		void settings.theme;
@@ -419,7 +431,7 @@
 			closing += shut.room;
 			if (shut.row < focus) above += shut.room;
 		}
-		const goal = clamp(height * PIN - (tops[focus] - above), -Math.max(reach - closing, 0), 0);
+		const goal = clamp(height * pin - (tops[focus] - above), -Math.max(reach - closing, 0), 0);
 		if (!follow.aiming) {
 			if (follow.put?.row === focus && Math.abs(goal - follow.put.at) > 0.5) {
 				follow.flying = false;
@@ -587,8 +599,8 @@
 
 		const last = spots[rows.length - 1]?.offsetHeight ?? 0;
 		interludes(position, scrubbing, now);
-		const over = Math.max(height * PIN, REST);
-		const under = Math.max(height * (1 - PIN) - last, REST);
+		const over = Math.max(height * pin, REST);
+		const under = Math.max(height * (1 - pin) - last, REST);
 		put(paper, 'padding-top', `${Math.round(over)}px`);
 		put(paper, 'padding-bottom', `${Math.round(under + foot)}px`);
 
@@ -619,7 +631,7 @@
 
 		const sharpness = clear.follow(player.dragged ? 1 : 0, RESPONSIVE, 1e-3, now);
 		const hazing = settings.blurLyrics && pinned;
-		const blur = verse * BLUR;
+		const blur = phone ? PHONE.blur : verse * BLUR;
 		const sharpen = easeInOut(clamp((now - follow.since) / paced(DIM), 0, 1));
 		if (follow.fading >= 0 && sharpen >= 1) follow.fading = -1;
 		const most = Math.min(verse * LAG, height * LAG_SHARE);
@@ -654,15 +666,15 @@
 			let softness = 0;
 			if (hazing && row.line !== sungAt) {
 				const place = top + drift;
-				const travel = place - height * PIN;
-				const span = height * (travel >= 0 ? 1 - PIN : PIN);
+				const travel = place - height * pin;
+				const span = height * (travel >= 0 ? 1 - pin : pin);
 				const outside = place + tall + blur < 0 || place - blur > full;
 				softness = outside ? 0 : Math.abs(clamp(travel / Math.max(span, 1), -1, 1)) ** HAZE;
 				softness *= 1 - clamp(sharpness, 0, 1);
 				if (index === follow.hovered) softness = 0;
 				else if (index === follow.fading) softness *= sharpen;
 			}
-			const veil = softness > 0 ? 1 - VEIL * softness : 1;
+			const veil = softness > 0 ? 1 - veiled * softness : 1;
 			const haze = stepped(blur * softness);
 			put(spot, 'opacity', veil < 1 ? veil.toFixed(3) : '');
 			put(spot, 'filter', haze > HAZE_LEAST ? `blur(${haze}px)` : '');
@@ -699,7 +711,7 @@
 	/** Runs the frame loop, or keeps it running. */
 	function rouse() {
 		moved = performance.now();
-		if (handle || !sight.seen || !lines.length) return;
+		if (handle || !sight.seen || !near || !lines.length) return;
 		follow.beat = moved;
 		handle = requestAnimationFrame(function loop(now) {
 			frame(now);
@@ -714,7 +726,7 @@
 	}
 
 	$effect(() => {
-		if (!sight.seen || !lines.length) return;
+		if (!sight.seen || !near || !lines.length) return;
 		untrack(rouse);
 		return halt;
 	});
@@ -729,7 +741,7 @@
 
 	/** Lets the reader scroll the sheet away from the song, unless the window holds the wheel for the page. */
 	function wheel(event: WheelEvent) {
-		if (!view || !sheet || view.style.overflow === 'hidden') return;
+		if (phone || !view || !sheet || view.style.overflow === 'hidden') return;
 		event.preventDefault();
 		const reach = Math.max(sheet.offsetHeight - view.clientHeight, 0);
 		pinned = false;
@@ -744,6 +756,7 @@
 	}
 
 	function warm(index: number) {
+		if (phone) return;
 		rouse();
 		if (follow.hovered >= 0 && follow.hovered !== index) cool(follow.hovered);
 		follow.hovered = index;
@@ -766,14 +779,15 @@
 	/** Sets the first haze of a row as it comes in, so a new sheet never shows sharp for a frame. */
 	function hazed(node: HTMLElement, sharp: boolean) {
 		if (sharp || !settings.blurLyrics || still()) return;
-		put(node, 'opacity', `${1 - VEIL}`);
-		put(node, 'filter', `blur(${stepped(verse * BLUR)}px)`);
+		put(node, 'opacity', `${1 - veiled}`);
+		put(node, 'filter', `blur(${stepped(phone ? PHONE.blur : verse * BLUR)}px)`);
 	}
 </script>
 
 {#if lines.length}
 	<div
 		class="verses"
+		class:phone
 		bind:this={view}
 		bind:clientWidth={width}
 		bind:clientHeight={tall}
@@ -781,6 +795,8 @@
 		onscroll={() => view && (view.scrollTop = 0)}
 		style:--verse="{verse}px"
 		style:--pad="{pad}px"
+		style:--side="{side}px"
+		style:--rest={PHONE.rest}
 		style:--leading="{leading}px"
 		style:--fade="{verse * VERSE_FADE}px"
 		style:--dot="{dot}px"
@@ -814,7 +830,7 @@
 				{:else}
 					{@const lead = row.line === sung}
 					{@const worded = karaoke && line.words.length > 0}
-					{@const size = lead ? big : verse}
+					{@const size = lead || phone ? big : verse}
 					<div
 						class="spot verse"
 						class:sung={lead}
@@ -916,7 +932,7 @@
 	.content {
 		display: flex;
 		min-width: 0;
-		padding: var(--pad) calc(var(--verse) * 0.45);
+		padding: var(--pad) var(--side);
 		border-radius: var(--m-round);
 		corner-shape: var(--m-corner);
 		transition:
@@ -929,7 +945,11 @@
 		width: 100%;
 	}
 
-	.spot:hover .content {
+	.spot:focus-visible {
+		outline: none;
+	}
+
+	.verses:not(.phone) .spot:hover .content {
 		background: var(--m-table-hover);
 		transition-duration: 0s, var(--m-quick);
 	}
@@ -972,6 +992,28 @@
 			font-size var(--m-base) var(--m-ease-out-expo),
 			max-width var(--m-base) var(--m-ease-out-expo),
 			color var(--m-base) var(--m-ease-out-expo);
+	}
+
+	.phone {
+		--quiet: color-mix(in srgb, var(--m-foreground) 50%, transparent);
+		--past: color-mix(in srgb, var(--m-foreground) 40%, transparent);
+		--ahead: color-mix(in srgb, var(--m-foreground) 60%, transparent);
+		overflow: hidden;
+	}
+
+	/* a line grows as it is sung without being set anew, so its breaks and its neighbours stand still */
+	.phone .words {
+		font-weight: 700;
+		letter-spacing: -0.022em;
+		transform: scale(var(--rest));
+		transform-origin: left center;
+		transition:
+			transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+			color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.phone .sung .words {
+		transform: none;
 	}
 
 	.past .words {
@@ -1018,7 +1060,7 @@
 		flex: none;
 		flex-direction: column;
 		align-items: flex-start;
-		padding: 7px calc(var(--verse) * 0.45) 0;
+		padding: 7px var(--side) 0;
 		font-size: 12px;
 		line-height: 1.618;
 		color: var(--quiet);
